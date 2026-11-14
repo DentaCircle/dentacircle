@@ -10,6 +10,7 @@ test("shows all metrics and explains recorded attendance and bucket counts", () 
   render(<AnalyticsReport report={report} />);
   expect(screen.getByText(/first recorded attendance/)).toBeInTheDocument();
   expect(screen.getByText(/Patient counts across periods must not be summed/)).toBeInTheDocument();
+  expect(screen.getByRole("region", { name: "Period details table, scroll horizontally" })).toHaveAttribute("tabindex", "0");
   const table = screen.getByRole("table");
   expect(within(table).getByRole("columnheader", { name: "Cancelled" })).toBeInTheDocument();
   expect(within(table).getByRole("rowheader", { name: "2026-01-01" })).toBeInTheDocument();

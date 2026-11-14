@@ -154,3 +154,59 @@ def test_other_clinic_appointments_are_not_reported(api: TestClient) -> None:
     assert own.json()["summary"]["appointments"] == 0
     assert other.json()["summary"]["appointments"] == 1
     assert other.json()["summary"]["new_patients"] == 1
+
+
+def test_inactive_history_and_moved_visit(api: TestClient) -> None:
+    from uuid import UUID
+
+    from dentacircle.models.patient import Patient
+
+    auth = cookie(api, "receptionist@x.test")
+    patient_id = UUID(
+        api.post(
+            "/patients", cookies=auth, json={"full_name": "Synthetic A", "phone": "9000000001"}
+        ).json()["id"]
+    )
+    now = datetime.now(UTC).replace(hour=4, minute=0, second=0, microsecond=0)
+    with Session(get_engine()) as session:
+        clinician = session.scalars(
+            select(AppUser).where(AppUser.email == "clinician@x.test")
+        ).one()
+        kind = session.scalars(
+            select(AppointmentType).where(AppointmentType.clinic_id == clinician.clinic_id)
+        ).first()
+        patient = session.get(Patient, patient_id)
+        assert kind is not None and patient is not None
+        patient.status = "inactive"
+        clinician.is_active = False
+        kind.is_active = False
+        for days in (40, 2, 1):
+            start = now - timedelta(days=days)
+            session.add(
+                Appointment(
+                    id=uuid4(),
+                    clinic_id=clinician.clinic_id,
+                    patient_id=patient_id,
+                    clinician_user_id=clinician.id,
+                    appointment_type_id=kind.id,
+                    starts_at=start,
+                    ends_at=start + timedelta(minutes=30),
+                    status="completed",
+                )
+            )
+        session.commit()
+    params = {
+        "from": (now - timedelta(days=3)).date().isoformat(),
+        "to": now.date().isoformat(),
+        "group_by": "day",
+    }
+    response = api.get("/analytics/appointments", cookies=auth, params=params)
+    assert response.status_code == 200
+    summary = response.json()["summary"]
+    assert (summary["appointments"], summary["footfall"], summary["unique_attended_patients"]) == (
+        2,
+        2,
+        1,
+    )
+    assert (summary["new_patients"], summary["returning_patients"]) == (0, 1)
+    assert sum(bucket["appointments"] for bucket in response.json()["buckets"]) == 2
