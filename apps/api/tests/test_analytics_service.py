@@ -27,6 +27,8 @@ def test_report_counts_and_bucket_attendance() -> None:
 def test_range_validation() -> None:
     today = date(2026, 1, 10)
     assert validate_range(None, None, today) == (date(2025, 12, 12), today)
+    assert validate_range(today, today, today) == (today, today)
+    assert validate_range(date(2025, 1, 10), today, today) == (date(2025, 1, 10), today)
     for start, end in [
         (today, None),
         (today, date(2026, 1, 11)),

@@ -57,6 +57,7 @@ def test_roles_and_validation(api: TestClient) -> None:
     for params in (
         {"from": "2026-01-01"},
         {"from": "bad", "to": "2026-01-01"},
+        {"from": "0", "to": "2026-01-01"},
         {"from": "2026-02-01", "to": "2026-01-01"},
         {"from": "2000-01-01", "to": "2026-01-01"},
         {"group_by": "year"},
