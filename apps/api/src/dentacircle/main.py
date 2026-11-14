@@ -11,6 +11,7 @@ from uuid import UUID
 from fastapi import FastAPI
 from starlette.types import Receive, Scope, Send
 
+from dentacircle.api.analytics import router as analytics_router
 from dentacircle.api.appointment_types import router as appointment_types_router
 from dentacircle.api.appointments import router as appointments_router
 from dentacircle.api.auth import router as auth_router
@@ -83,6 +84,7 @@ def create_app() -> FastAPI:
     application = FastAPI(lifespan=lifespan)
     register_exception_handlers(application)
     application.add_middleware(RequestContextMiddleware)
+    application.include_router(analytics_router)
     application.include_router(health_router)
     application.include_router(auth_router)
     application.include_router(clinic_day_router)
