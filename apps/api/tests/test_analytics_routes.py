@@ -210,3 +210,69 @@ def test_inactive_history_and_moved_visit(api: TestClient) -> None:
     )
     assert (summary["new_patients"], summary["returning_patients"]) == (0, 1)
     assert sum(bucket["appointments"] for bucket in response.json()["buckets"]) == 2
+
+
+def test_report_uses_one_consistent_view_during_a_status_change(api: TestClient) -> None:
+    from typing import Any
+
+    from sqlalchemy import event, text
+    from sqlalchemy.engine import Connection
+
+    auth = cookie(api, "receptionist@x.test")
+    patient_id = api.post(
+        "/patients", cookies=auth, json={"full_name": "Synthetic A", "phone": "9000000001"}
+    ).json()["id"]
+    start = datetime.now(UTC).replace(hour=4, minute=0, second=0, microsecond=0) - timedelta(days=2)
+    with Session(get_engine()) as session:
+        clinician = session.scalars(
+            select(AppUser).where(AppUser.email == "clinician@x.test")
+        ).one()
+        kind = session.scalars(
+            select(AppointmentType).where(AppointmentType.clinic_id == clinician.clinic_id)
+        ).first()
+        assert kind is not None
+        row = Appointment(
+            id=uuid4(),
+            clinic_id=clinician.clinic_id,
+            patient_id=patient_id,
+            clinician_user_id=clinician.id,
+            appointment_type_id=kind.id,
+            starts_at=start,
+            ends_at=start + timedelta(minutes=30),
+            status="completed",
+        )
+        session.add(row)
+        session.commit()
+        row_id = row.id
+    engine = get_engine()
+    changed = False
+
+    def change_after_read(
+        conn: Connection,
+        cursor: Any,
+        statement: str,
+        parameters: Any,
+        context: Any,
+        executemany: bool,
+    ) -> None:
+        nonlocal changed
+        if not changed and "LEFT OUTER JOIN appointment" in statement:
+            changed = True
+            with engine.begin() as other:
+                other.execute(
+                    text("UPDATE appointment SET status = 'cancelled' WHERE id = :id"),
+                    {"id": row_id},
+                )
+
+    event.listen(engine, "after_cursor_execute", change_after_read)
+    try:
+        first = api.get("/analytics/appointments", cookies=auth).json()
+    finally:
+        event.remove(engine, "after_cursor_execute", change_after_read)
+    assert changed
+    assert first["summary"]["status_counts"]["completed"] == 1
+    assert first["summary"]["footfall"] == 1
+    assert sum(bucket["footfall"] for bucket in first["buckets"]) == 1
+    second = api.get("/analytics/appointments", cookies=auth).json()
+    assert second["summary"]["status_counts"]["cancelled"] == 1
+    assert second["summary"]["footfall"] == 0
