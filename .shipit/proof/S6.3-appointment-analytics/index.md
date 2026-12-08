@@ -1,6 +1,6 @@
 # S6.3 visual proof
 
-All images use an isolated throwaway PostgreSQL database populated by `seed.py` with synthetic records. App code: `af32a29`.
+All images use an isolated throwaway PostgreSQL database populated by `seed.py` with synthetic records. App code: `af32a29` (now `b7dee7d` after the 2026-12-09 rebase; the later tidy does not change the rendered HTML).
 
 To reproduce, start the local PostgreSQL container, then from `apps/api` run `PYTHONPATH=. uv run python ../../.shipit/proof/S6.3-appointment-analytics/seed.py`. The generated database URL is written to `/private/tmp/s63_proof_db_url`. Run the API with `DATABASE_URL="$(cat /private/tmp/s63_proof_db_url)" COOKIE_SECURE=false uv run uvicorn dentacircle.main:app --port 18000 --no-access-log` and the web app with `API_BASE_URL=http://127.0.0.1:18000 pnpm dev --port 13000`. Sign in with the synthetic account in `seed.py`. Use a disposable database only.
 
