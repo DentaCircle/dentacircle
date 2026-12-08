@@ -1,7 +1,7 @@
 # UI.4 Dashboard hierarchy
 
-Status: approved
-Proposed branch: slice/UI.4-dashboard-hierarchy
+Status: done
+Branch: slice/UI.4-dashboard-hierarchy
 Size: M
 
 ## Goal
@@ -18,3 +18,5 @@ Put today's appointments and work requiring attention ahead of decorative conten
 ## Scope and verification
 
 Presentation only, no dependencies, API, permissions or business-rule changes. Map criteria to automated component tests, run web lint, type check and tests, and capture populated and empty synthetic dashboard proof at desktop and mobile sizes. Coordinate this slice with the existing unsealed UI.1 work; preserve all unrelated changes.
+
+**Done:** merged to main in the consolidated PR 32 ("Polish the clinic workspace experience"). The separate slice PR was closed unmerged because PR 32 included it. Status recorded 2026-12-08.
