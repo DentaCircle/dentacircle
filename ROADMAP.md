@@ -3,7 +3,7 @@
 The tracker. Phases are made of slices. A slice is one reviewable change, about half a day
 to a day of work, with a visible result. Tick a slice only after `/ship-seal`.
 
-**Now:** S6.3 Footfall and appointment analytics; S5.2c remains a draft. S5.2 sealed 2026-12-08. S6.2 sealed 2026-11-14. S6.1 sealed 2026-11-12. S5.3 sealed 2026-11-11. S5.1 sealed 2026-11-03. S4.4 sealed 2026-10-31. S4.3 sealed 2026-10-26. S4.2 sealed 2026-10-26. S4.1 sealed 2026-10-25. M1 reached 2026-10-06. M3 reached 2026-10-21. S2.8 sealed 2026-10-21. S3.1 sealed 2026-10-23. S3.2 sealed 2026-10-23. S3.3 sealed 2026-10-24.
+**Now:** S6.4 Care and follow-up analytics (brief not written); S5.2c remains a draft. S6.3 sealed 2026-12-09. S5.2 sealed 2026-12-08. S6.2 sealed 2026-11-14. S6.1 sealed 2026-11-12. S5.3 sealed 2026-11-11. S5.1 sealed 2026-11-03. S4.4 sealed 2026-10-31. S4.3 sealed 2026-10-26. S4.2 sealed 2026-10-26. S4.1 sealed 2026-10-25. M1 reached 2026-10-06. M3 reached 2026-10-21. S2.8 sealed 2026-10-21. S3.1 sealed 2026-10-23. S3.2 sealed 2026-10-23. S3.3 sealed 2026-10-24.
 
 Milestones are demoable. Each one is a real stopping point.
 
@@ -67,7 +67,7 @@ Milestones are demoable. Each one is a real stopping point.
 
 - [x] S6.1 Dashboard: today's appointments and attention queues, every number clickable
 - [x] [S6.2 Inventory attention on the dashboard](.shipit/slices/done/S6.2-inventory-dashboard.md)
-- [ ] S6.3 Footfall and appointment analytics
+- [x] [S6.3 Footfall and appointment analytics](.shipit/slices/done/S6.3-appointment-analytics.md)
 - [ ] S6.4 Care and follow-up analytics
 
 ## Phase 7: Roles and hardening (M5)
