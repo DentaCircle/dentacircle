@@ -2,9 +2,11 @@
 
 - **Automatic first-contact WhatsApp invitations.** The pinned OpenWA bridge fails to send
   the first invitation when no chat exists, even for the saved test contact. Invitations to
-  an existing chat and patient-initiated BOOK were verified live. Next action: investigate a
-  supported provider path or Meta integration in [S5.2c](slices/S5.2c-first-contact-invitations.md), then test first
-  contact with dedicated test phones. Until then, ask the patient to message BOOK first.
+  an existing chat and patient-initiated BOOK were verified live. Parked 2026-12-08: Meta
+  Cloud API is blocked until DentaCircle's business is verified, and OpenWA needs a paid
+  restricted licence for this (findings in [S5.2c](slices/S5.2c-first-contact-invitations.md)). Next action: complete Meta
+  business verification once the business is registered. Until then, ask the patient to
+  message BOOK first.
 
 - **Appointment status undo.** A mistaken arrived, no-show, start or complete cannot be reversed
   from the calendar. Care sessions do not undo the visit either. Next action: a small slice
