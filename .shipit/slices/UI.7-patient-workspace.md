@@ -1,7 +1,7 @@
 # UI.7 Patient workspace
 
-Status: approved
-Proposed branch: slice/UI.7-patient-workspace
+Status: done
+Branch: slice/UI.7-patient-workspace
 Size: M
 
 ## Goal
@@ -19,3 +19,5 @@ Give staff a consistent patient workspace so care, documents, lab work and timel
 ## Scope and verification
 
 Use existing routes, authorized API reads and installed components. No new dependency, migration, API, permission change or business rules. If patient identity cannot be shared without altering access or duplicating expensive reads, stop and propose an amendment. Map all criteria to component and route tests; run web lint, type check and tests. Capture desktop and mobile proof with synthetic data and inspect deep links and permission-limited states. Build on reviewed predecessor slices so the diff remains separate.
+
+**Done:** merged to main in the consolidated PR 32 ("Polish the clinic workspace experience"). The separate slice PR was closed unmerged because PR 32 included it. Status recorded 2026-12-08.

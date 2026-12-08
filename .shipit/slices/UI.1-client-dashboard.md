@@ -1,6 +1,6 @@
 # UI.1 Client presentation dashboard
 
-Status: built
+Status: done
 Branch: slice/UI.1-client-dashboard
 Size: M
 
@@ -92,3 +92,5 @@ Environment notes: the first unrestricted-concurrency web test run exhausted ava
 Visual proof and click-through: `.shipit/proof/UI.1/README.md`.
 
 Developer review remains required before sealing, creating the final slice PR, or changing roadmap completion.
+
+**Done:** merged to main in the consolidated PR 32 ("Polish the clinic workspace experience"). Status recorded 2026-12-08.

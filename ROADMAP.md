@@ -3,7 +3,7 @@
 The tracker. Phases are made of slices. A slice is one reviewable change, about half a day
 to a day of work, with a visible result. Tick a slice only after `/ship-seal`.
 
-**Now:** S6.3 Footfall and appointment analytics; S5.2 remains in progress. S6.2 sealed 2026-11-14. S6.1 sealed 2026-11-12. S5.3 sealed 2026-11-11. S5.1 sealed 2026-11-03. S4.4 sealed 2026-10-31. S4.3 sealed 2026-10-26. S4.2 sealed 2026-10-26. S4.1 sealed 2026-10-25. M1 reached 2026-10-06. M3 reached 2026-10-21. S2.8 sealed 2026-10-21. S3.1 sealed 2026-10-23. S3.2 sealed 2026-10-23. S3.3 sealed 2026-10-24.
+**Now:** S6.3 Footfall and appointment analytics; S5.2c remains a draft. S5.2 sealed 2026-12-08. S6.2 sealed 2026-11-14. S6.1 sealed 2026-11-12. S5.3 sealed 2026-11-11. S5.1 sealed 2026-11-03. S4.4 sealed 2026-10-31. S4.3 sealed 2026-10-26. S4.2 sealed 2026-10-26. S4.1 sealed 2026-10-25. M1 reached 2026-10-06. M3 reached 2026-10-21. S2.8 sealed 2026-10-21. S3.1 sealed 2026-10-23. S3.2 sealed 2026-10-23. S3.3 sealed 2026-10-24.
 
 Milestones are demoable. Each one is a real stopping point.
 
@@ -59,7 +59,7 @@ Milestones are demoable. Each one is a real stopping point.
 ## Phase 5: Messages and reminders (M4)
 
 - [x] [S5.1 Local WhatsApp inbox](.shipit/slices/S5.1-openwa-inbox.md): replaceable messaging provider interface, local OpenWA adapter and inbox; live account verification deferred
-- [ ] S5.2 Coordinator flow: send message, patient picks a slot, appointment booked
+- [x] [S5.2 WhatsApp booking](.shipit/slices/S5.2-coordinator-booking.md): patient starts a chat or answers an invitation, picks a slot and the appointment is booked (S5.2a and S5.2b)
 - [ ] [S5.2c First-contact invitations](.shipit/slices/S5.2c-first-contact-invitations.md): investigate and support automatic invitations when no WhatsApp conversation exists
 - [x] [S5.3 Reminders](.shipit/slices/done/S5.3-reminders.md): staff-scheduled appointment reminders with due and pending queues
 
@@ -93,6 +93,9 @@ Drop these first if time runs short: medicines as a separate module, patient-beh
 analytics, supplier management.
 
 ## Notes
+
+- Interface polish slices UI.1 to UI.7 (briefs in `.shipit/slices/`) sit outside the phases.
+  All seven merged together in PR 32 on 2026-10-28.
 
 - The spec puts RBAC and audit in the last phase. Here role checks start in S0.4, audit
   events start with the first patient write in S1.1, and Phase 7 is a review, not a
