@@ -619,6 +619,63 @@
         "title": "CalendarItemResponse",
         "type": "object"
       },
+      "CareFollowUpReport": {
+        "properties": {
+          "buckets": {
+            "items": {
+              "$ref": "#/components/schemas/StepBucket"
+            },
+            "title": "Buckets",
+            "type": "array"
+          },
+          "from": {
+            "format": "date",
+            "title": "From",
+            "type": "string"
+          },
+          "group_by": {
+            "enum": [
+              "day",
+              "week",
+              "month"
+            ],
+            "title": "Group By",
+            "type": "string"
+          },
+          "open_care": {
+            "$ref": "#/components/schemas/OpenCare"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/StepCounts"
+          },
+          "timezone": {
+            "title": "Timezone",
+            "type": "string"
+          },
+          "to": {
+            "format": "date",
+            "title": "To",
+            "type": "string"
+          },
+          "today": {
+            "format": "date",
+            "title": "Today",
+            "type": "string"
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "today",
+          "timezone",
+          "group_by",
+          "open_care",
+          "summary",
+          "buckets"
+        ],
+        "title": "CareFollowUpReport",
+        "type": "object"
+      },
       "CareItemResponse": {
         "properties": {
           "created_at": {
@@ -732,6 +789,36 @@
           "item_names"
         ],
         "title": "CareSessionSubjectBody",
+        "type": "object"
+      },
+      "CareStepCounts": {
+        "properties": {
+          "added": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Added",
+            "type": "integer"
+          },
+          "cancelled": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Cancelled",
+            "type": "integer"
+          },
+          "completed": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Completed",
+            "type": "integer"
+          },
+          "started": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Started",
+            "type": "integer"
+          }
+        },
+        "title": "CareStepCounts",
         "type": "object"
       },
       "CategoryBody": {
@@ -1369,6 +1456,48 @@
           "follow_up"
         ],
         "title": "FollowUpResponse",
+        "type": "object"
+      },
+      "FollowUpStepCounts": {
+        "properties": {
+          "booked": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Booked",
+            "type": "integer"
+          },
+          "cancelled": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Cancelled",
+            "type": "integer"
+          },
+          "completed": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Completed",
+            "type": "integer"
+          },
+          "contacted": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Contacted",
+            "type": "integer"
+          },
+          "opened": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Opened",
+            "type": "integer"
+          },
+          "returned": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Returned",
+            "type": "integer"
+          }
+        },
+        "title": "FollowUpStepCounts",
         "type": "object"
       },
       "FollowUpSubjectBody": {
@@ -2159,6 +2288,32 @@
           "name"
         ],
         "title": "NameBody",
+        "type": "object"
+      },
+      "OpenCare": {
+        "properties": {
+          "patients": {
+            "minimum": 0.0,
+            "title": "Patients",
+            "type": "integer"
+          },
+          "planned": {
+            "minimum": 0.0,
+            "title": "Planned",
+            "type": "integer"
+          },
+          "started": {
+            "minimum": 0.0,
+            "title": "Started",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "planned",
+          "started",
+          "patients"
+        ],
+        "title": "OpenCare",
         "type": "object"
       },
       "PartyResponse": {
@@ -3205,6 +3360,50 @@
         "title": "StatusCounts",
         "type": "object"
       },
+      "StepBucket": {
+        "properties": {
+          "care": {
+            "$ref": "#/components/schemas/CareStepCounts"
+          },
+          "follow_ups": {
+            "$ref": "#/components/schemas/FollowUpStepCounts"
+          },
+          "from": {
+            "format": "date",
+            "title": "From",
+            "type": "string"
+          },
+          "to": {
+            "format": "date",
+            "title": "To",
+            "type": "string"
+          }
+        },
+        "required": [
+          "care",
+          "follow_ups",
+          "from",
+          "to"
+        ],
+        "title": "StepBucket",
+        "type": "object"
+      },
+      "StepCounts": {
+        "properties": {
+          "care": {
+            "$ref": "#/components/schemas/CareStepCounts"
+          },
+          "follow_ups": {
+            "$ref": "#/components/schemas/FollowUpStepCounts"
+          }
+        },
+        "required": [
+          "care",
+          "follow_ups"
+        ],
+        "title": "StepCounts",
+        "type": "object"
+      },
       "TimelineItemBody": {
         "properties": {
           "actor": {
@@ -3906,6 +4105,85 @@
           }
         },
         "summary": "Appointments Report"
+      }
+    },
+    "/analytics/care-follow-ups": {
+      "get": {
+        "operationId": "care_follow_ups_report_analytics_care_follow_ups_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "From"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "To"
+            }
+          },
+          {
+            "in": "query",
+            "name": "group_by",
+            "required": false,
+            "schema": {
+              "default": "day",
+              "enum": [
+                "day",
+                "week",
+                "month"
+              ],
+              "title": "Group By",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CareFollowUpReport"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "validation_error"
+          }
+        },
+        "summary": "Care Follow Ups Report"
       }
     },
     "/appointment-types": {
