@@ -11,8 +11,11 @@ from dentacircle.services.provisioning_service import create_user, get_or_create
 from tests.support import create_throwaway_database
 from tests.test_migrations import _config
 import os
+import tempfile
+URL_FILE = os.path.join(tempfile.gettempdir(), 's63_proof_db_url')
 url = create_throwaway_database('postgresql://dentacircle:dentacircle@127.0.0.1:5432/dentacircle')
-open('/private/tmp/s63_proof_db_url', 'w').write(url)
+open(URL_FILE, 'w').write(url)
+print(f'Database URL written to {URL_FILE}')
 os.environ['DATABASE_URL'] = url
 command.upgrade(_config(), 'head')
 clear_engine()
