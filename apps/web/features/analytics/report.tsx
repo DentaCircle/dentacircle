@@ -1,4 +1,5 @@
 import type { Report } from "@/features/analytics/client";
+import { TrendBar } from "@/features/analytics/filters";
 
 type Metrics = Report["summary"];
 type Bucket = Report["buckets"][number];
@@ -92,19 +93,6 @@ function TrendSection({ buckets }: { buckets: Bucket[] }) {
         ))}
       </div>
     </section>
-  );
-}
-
-function TrendBar({ label, value, max, color }: { label: string; value: number; max: number; color: string }) {
-  const width = `${(value / max) * 100}%`;
-  return (
-    <div className="flex items-center gap-2">
-      <span className="w-24">{label}</span>
-      <div className="flex-1">
-        <div className={`h-2 ${color}`} style={{ width }} />
-      </div>
-      <span className="tabular-nums">{value}</span>
-    </div>
   );
 }
 
