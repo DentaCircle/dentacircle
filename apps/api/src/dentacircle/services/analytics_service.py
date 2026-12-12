@@ -63,6 +63,23 @@ def validate_range(start: date | None, end: date | None, today: date) -> tuple[d
     return start, end
 
 
+def bucket_edges(start: date, end: date, group: Group) -> list[tuple[date, date]]:
+    """Chronological day, Monday-Sunday week or calendar month buckets, clipped to the range."""
+    edges: list[tuple[date, date]] = []
+    cursor = start
+    while cursor <= end:
+        if group == "day":
+            last = cursor
+        elif group == "week":
+            last = cursor + timedelta(days=6 - cursor.weekday())
+        else:
+            last = (cursor.replace(day=28) + timedelta(days=4)).replace(day=1) - timedelta(days=1)
+        last = min(last, end)
+        edges.append((cursor, last))
+        cursor = last + timedelta(days=1)
+    return edges
+
+
 def _metrics(
     visits: list[tuple[Visit, date]], first: dict[UUID, date], start: date, end: date
 ) -> Metrics:
@@ -99,19 +116,14 @@ def build_report(
         if visit.status in ATTENDED:
             first[visit.patient_id] = min(first.get(visit.patient_id, day), day)
     range_visits = [(visit, day) for visit, day in local_visits if start <= day <= end]
-    buckets: list[Bucket] = []
-    cursor = start
-    while cursor <= end:
-        if group == "day":
-            last = cursor
-        elif group == "week":
-            last = cursor + timedelta(days=6 - cursor.weekday())
-        else:
-            last = (cursor.replace(day=28) + timedelta(days=4)).replace(day=1) - timedelta(days=1)
-        last = min(last, end)
-        metrics = _metrics(range_visits, first, cursor, last)
-        buckets.append(Bucket(**metrics.model_dump(), from_date=cursor, to=last))
-        cursor = last + timedelta(days=1)
+    buckets = [
+        Bucket(
+            **_metrics(range_visits, first, first_day, last).model_dump(),
+            from_date=first_day,
+            to=last,
+        )
+        for first_day, last in bucket_edges(start, end, group)
+    ]
     return Report(
         from_date=start,
         to=end,
