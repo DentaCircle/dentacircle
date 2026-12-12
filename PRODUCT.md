@@ -373,7 +373,7 @@ Beyond the defaults in AGENTS.md, no extra project stops yet.
 
 ## Current state
 
-S0.1 through S5.3, S6.1 and S6.2 are done, plus interface polish UI.1 to UI.7. S5.2 lets a linked patient book over WhatsApp, by starting a chat or answering a receptionist's invitation (see `docs/whatsapp-booking.md`). Automatic first contact with a number that has no chat yet is not supported (S5.2c draft); until then the patient messages BOOK first. S5.1 adds a clinic-scoped WhatsApp inbox through a replaceable provider interface, with an optional local OpenWA bridge. Automated checks and local fake-provider proof pass; live pairing, delivery and provider licensing remain deferred until a dedicated test account and phones are available (tracked in `.shipit/open.md`). `make dev` starts PostgreSQL, applies migrations, and runs
+S0.1 through S5.3 and S6.1 to S6.3 are done, plus interface polish UI.1 to UI.7. S5.2 lets a linked patient book over WhatsApp, by starting a chat or answering a receptionist's invitation (see `docs/whatsapp-booking.md`). Automatic first contact with a number that has no chat yet is not supported (S5.2c draft); until then the patient messages BOOK first. S5.1 adds a clinic-scoped WhatsApp inbox through a replaceable provider interface, with an optional local OpenWA bridge. Automated checks and local fake-provider proof pass; live pairing, delivery and provider licensing remain deferred until a dedicated test account and phones are available (tracked in `.shipit/open.md`). `make dev` starts PostgreSQL, applies migrations, and runs
 the API and the web app. Sign in at `/login`. The browser posts through the `/api` rewrite,
 so `dc_session` stays on the web origin. The dashboard shows the signed-in user's name,
 roles and clinic from `GET /auth/me`. Coordination staff see today's clinic-wide agenda
@@ -381,7 +381,7 @@ and links to due follow-ups, recalls, reminders and open lab work. Counts use th
 queue totals, and a failed section shows unavailable. Inventory-only users see inventory
 shortcuts and four clickable active-item attention counts (out of stock, low stock, expiring
 soon and expired); coordination users with inventory access see the same section. Counts use
-the inventory filters, fail independently, and may overlap. `/` and `/status` require that session. Create a
+the inventory filters, fail independently, and may overlap. Receptionists, clinicians and clinic admins can open `/analytics` (linked from the dashboard) for a clinic-local date range of up to 366 days, grouped by day, week or month: appointments by current status, footfall (visits currently arrived, in progress or completed) and unique attended patients split into new and returning by first recorded attendance. It is a live read of current appointment rows, not a historical snapshot, and reads the clinic's full appointment history per request. `/` and `/status` require that session. Create a
 user with `make create-user`. Deployment is still deferred to the end of Phase 1.
 
 Each clinic has a timezone, weekly working hours, a default appointment duration and

@@ -4,6 +4,23 @@
  */
 
 export interface paths {
+    "/analytics/appointments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Appointments Report */
+        get: operations["appointments_report_analytics_appointments_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/appointment-types": {
         parameters: {
             query?: never;
@@ -1341,6 +1358,30 @@ export interface components {
             /** Expiry On */
             expiry_on?: string | null;
         };
+        /** Bucket */
+        Bucket: {
+            /** Appointments */
+            appointments: number;
+            /** Footfall */
+            footfall: number;
+            /**
+             * From
+             * Format: date
+             */
+            from: string;
+            /** New Patients */
+            new_patients: number;
+            /** Returning Patients */
+            returning_patients: number;
+            status_counts: components["schemas"]["StatusCounts"];
+            /**
+             * To
+             * Format: date
+             */
+            to: string;
+            /** Unique Attended Patients */
+            unique_attended_patients: number;
+        };
         /** CalendarItemResponse */
         CalendarItemResponse: {
             appointment_type: components["schemas"]["TypeNameResponse"];
@@ -1978,6 +2019,20 @@ export interface components {
              */
             updated_at: string;
         };
+        /** Metrics */
+        Metrics: {
+            /** Appointments */
+            appointments: number;
+            /** Footfall */
+            footfall: number;
+            /** New Patients */
+            new_patients: number;
+            /** Returning Patients */
+            returning_patients: number;
+            status_counts: components["schemas"]["StatusCounts"];
+            /** Unique Attended Patients */
+            unique_attended_patients: number;
+        };
         /** NameBody */
         NameBody: {
             /** Name */
@@ -2299,6 +2354,34 @@ export interface components {
             /** Total */
             total: number;
         };
+        /** Report */
+        Report: {
+            /** Buckets */
+            buckets: components["schemas"]["Bucket"][];
+            /**
+             * From
+             * Format: date
+             */
+            from: string;
+            /**
+             * Group By
+             * @enum {string}
+             */
+            group_by: "day" | "week" | "month";
+            summary: components["schemas"]["Metrics"];
+            /** Timezone */
+            timezone: string;
+            /**
+             * To
+             * Format: date
+             */
+            to: string;
+            /**
+             * Today
+             * Format: date
+             */
+            today: string;
+        };
         /** RescheduleBody */
         RescheduleBody: {
             /** Clinician Id */
@@ -2425,6 +2508,39 @@ export interface components {
              * Format: date-time
              */
             starts_at: string;
+        };
+        /** StatusCounts */
+        StatusCounts: {
+            /**
+             * Arrived
+             * @default 0
+             */
+            arrived: number;
+            /**
+             * Cancelled
+             * @default 0
+             */
+            cancelled: number;
+            /**
+             * Completed
+             * @default 0
+             */
+            completed: number;
+            /**
+             * In Progress
+             * @default 0
+             */
+            in_progress: number;
+            /**
+             * No Show
+             * @default 0
+             */
+            no_show: number;
+            /**
+             * Scheduled
+             * @default 0
+             */
+            scheduled: number;
         };
         /** TimelineItemBody */
         TimelineItemBody: {
@@ -2673,6 +2789,39 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    appointments_report_analytics_appointments_get: {
+        parameters: {
+            query?: {
+                from?: string | null;
+                to?: string | null;
+                group_by?: "day" | "week" | "month";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Report"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_appointment_types_appointment_types_get: {
         parameters: {
             query?: {

@@ -95,7 +95,7 @@ function CoordinationDashboard({ data }: { data: DashboardData }) {
         <p className="font-medium">{data.today === null ? "Clinic date unavailable" : formatDay(data.today)}
           {data.timezone === null ? null : <span className="ml-2 text-muted-foreground">{data.timezone}</span>}
         </p>
-        <Link href={calendarHref} className="font-medium text-primary">Open today’s calendar</Link>
+        <div className="flex flex-wrap gap-4"><Link href="/analytics" className="font-medium text-primary">Appointment analytics</Link><Link href={calendarHref} className="font-medium text-primary">Open today’s calendar</Link></div>
       </div>
       <div className="dashboard-columns">
         <div className="min-w-0"><Agenda visits={data.appointments} href={calendarHref} /></div>

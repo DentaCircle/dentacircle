@@ -29,3 +29,7 @@
   and sends to an existing conversation. Disconnect/reconnect behavior and provider licence
   requirements need a separate live check. First-contact sending is tracked above. Next action:
   exercise restart and disconnect recovery using test phones, with synthetic data only.
+- **Analytics reads the full appointment history.** `GET /analytics/appointments` loads every
+  appointment row for the clinic to find first recorded attendance. Fine for the demo. Next
+  action: measure with realistic volumes before a pilot, and move the first-attendance lookup
+  into SQL if it is slow.

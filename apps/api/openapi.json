@@ -514,6 +514,60 @@
         "title": "BatchUpdate",
         "type": "object"
       },
+      "Bucket": {
+        "properties": {
+          "appointments": {
+            "minimum": 0.0,
+            "title": "Appointments",
+            "type": "integer"
+          },
+          "footfall": {
+            "minimum": 0.0,
+            "title": "Footfall",
+            "type": "integer"
+          },
+          "from": {
+            "format": "date",
+            "title": "From",
+            "type": "string"
+          },
+          "new_patients": {
+            "minimum": 0.0,
+            "title": "New Patients",
+            "type": "integer"
+          },
+          "returning_patients": {
+            "minimum": 0.0,
+            "title": "Returning Patients",
+            "type": "integer"
+          },
+          "status_counts": {
+            "$ref": "#/components/schemas/StatusCounts"
+          },
+          "to": {
+            "format": "date",
+            "title": "To",
+            "type": "string"
+          },
+          "unique_attended_patients": {
+            "minimum": 0.0,
+            "title": "Unique Attended Patients",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "appointments",
+          "status_counts",
+          "footfall",
+          "unique_attended_patients",
+          "new_patients",
+          "returning_patients",
+          "from",
+          "to"
+        ],
+        "title": "Bucket",
+        "type": "object"
+      },
       "CalendarItemResponse": {
         "properties": {
           "appointment_type": {
@@ -2049,6 +2103,48 @@
         "title": "MessageBody",
         "type": "object"
       },
+      "Metrics": {
+        "properties": {
+          "appointments": {
+            "minimum": 0.0,
+            "title": "Appointments",
+            "type": "integer"
+          },
+          "footfall": {
+            "minimum": 0.0,
+            "title": "Footfall",
+            "type": "integer"
+          },
+          "new_patients": {
+            "minimum": 0.0,
+            "title": "New Patients",
+            "type": "integer"
+          },
+          "returning_patients": {
+            "minimum": 0.0,
+            "title": "Returning Patients",
+            "type": "integer"
+          },
+          "status_counts": {
+            "$ref": "#/components/schemas/StatusCounts"
+          },
+          "unique_attended_patients": {
+            "minimum": 0.0,
+            "title": "Unique Attended Patients",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "appointments",
+          "status_counts",
+          "footfall",
+          "unique_attended_patients",
+          "new_patients",
+          "returning_patients"
+        ],
+        "title": "Metrics",
+        "type": "object"
+      },
       "NameBody": {
         "additionalProperties": false,
         "properties": {
@@ -2742,6 +2838,59 @@
         "title": "ReminderList",
         "type": "object"
       },
+      "Report": {
+        "properties": {
+          "buckets": {
+            "items": {
+              "$ref": "#/components/schemas/Bucket"
+            },
+            "title": "Buckets",
+            "type": "array"
+          },
+          "from": {
+            "format": "date",
+            "title": "From",
+            "type": "string"
+          },
+          "group_by": {
+            "enum": [
+              "day",
+              "week",
+              "month"
+            ],
+            "title": "Group By",
+            "type": "string"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/Metrics"
+          },
+          "timezone": {
+            "title": "Timezone",
+            "type": "string"
+          },
+          "to": {
+            "format": "date",
+            "title": "To",
+            "type": "string"
+          },
+          "today": {
+            "format": "date",
+            "title": "Today",
+            "type": "string"
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "today",
+          "timezone",
+          "group_by",
+          "summary",
+          "buckets"
+        ],
+        "title": "Report",
+        "type": "object"
+      },
       "RescheduleBody": {
         "additionalProperties": false,
         "properties": {
@@ -3012,6 +3161,48 @@
           "ends_at"
         ],
         "title": "SlotResponse",
+        "type": "object"
+      },
+      "StatusCounts": {
+        "properties": {
+          "arrived": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Arrived",
+            "type": "integer"
+          },
+          "cancelled": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Cancelled",
+            "type": "integer"
+          },
+          "completed": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Completed",
+            "type": "integer"
+          },
+          "in_progress": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "In Progress",
+            "type": "integer"
+          },
+          "no_show": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "No Show",
+            "type": "integer"
+          },
+          "scheduled": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Scheduled",
+            "type": "integer"
+          }
+        },
+        "title": "StatusCounts",
         "type": "object"
       },
       "TimelineItemBody": {
@@ -3638,6 +3829,85 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/analytics/appointments": {
+      "get": {
+        "operationId": "appointments_report_analytics_appointments_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "From"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "To"
+            }
+          },
+          {
+            "in": "query",
+            "name": "group_by",
+            "required": false,
+            "schema": {
+              "default": "day",
+              "enum": [
+                "day",
+                "week",
+                "month"
+              ],
+              "title": "Group By",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Report"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Appointments Report"
+      }
+    },
     "/appointment-types": {
       "get": {
         "operationId": "get_appointment_types_appointment_types_get",
