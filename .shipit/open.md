@@ -33,3 +33,11 @@
   appointment row for the clinic to find first recorded attendance. Fine for the demo. Next
   action: measure with realistic volumes before a pilot, and move the first-attendance lookup
   into SQL if it is slow.
+- **Care analytics scans the clinic's timeline window.** `GET /analytics/care-follow-ups`
+  counts steps in SQL, but the timeline index starts with `clinic_id` and has no
+  `occurred_at` prefix, so a range reads every clinic step in it. Fine for the demo. Next
+  action: measure with realistic volumes before a pilot; any new index needs a brief.
+- **"Opened" follow-ups include automatic ones.** The care report counts every
+  `follow_up_created`, including follow-ups opened when a visit completes with care left or
+  when lab work is ready. Next action: confirm with the desk; split by source only in a new
+  slice (source breakdown was out of scope for S6.4).
