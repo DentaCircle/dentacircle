@@ -6,7 +6,8 @@ To reproduce with a disposable database only:
 
 1. Start the local PostgreSQL container (`make db-up`).
 2. In a terminal in `apps/api`, seed the database. The script writes the database URL to
-   `s63_proof_db_url` in Python's temporary folder (`tempfile.gettempdir()`) and prints the path:
+   `s63_proof_db_url` in a private folder, `dentacircle-proof-<your user id>`, inside Python's
+   temporary folder (`tempfile.gettempdir()`), and prints the path:
 
    ```bash
    PYTHONPATH=. uv run python ../../.shipit/proof/S6.3-appointment-analytics/seed.py
@@ -15,7 +16,7 @@ To reproduce with a disposable database only:
 3. In the same `apps/api` terminal, start the API with that URL:
 
    ```bash
-   DATABASE_URL="$(cat "$(uv run python -c 'import tempfile; print(tempfile.gettempdir())')/s63_proof_db_url")" COOKIE_SECURE=false uv run uvicorn dentacircle.main:app --port 18000 --no-access-log
+   DATABASE_URL="$(cat "$(uv run python -c 'import os, tempfile; print(os.path.join(tempfile.gettempdir(), f"dentacircle-proof-{os.getuid()}"))')/s63_proof_db_url")" COOKIE_SECURE=false uv run uvicorn dentacircle.main:app --port 18000 --no-access-log
    ```
 
 4. In a second terminal in `apps/web`, start the web app:
