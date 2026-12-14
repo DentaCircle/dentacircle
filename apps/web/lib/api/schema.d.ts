@@ -21,6 +21,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/analytics/care-follow-ups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Care Follow Ups Report */
+        get: operations["care_follow_ups_report_analytics_care_follow_ups_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/appointment-types": {
         parameters: {
             query?: never;
@@ -1408,6 +1425,35 @@ export interface components {
              */
             status: "scheduled" | "arrived" | "in_progress" | "completed" | "cancelled" | "no_show";
         };
+        /** CareFollowUpReport */
+        CareFollowUpReport: {
+            /** Buckets */
+            buckets: components["schemas"]["StepBucket"][];
+            /**
+             * From
+             * Format: date
+             */
+            from: string;
+            /**
+             * Group By
+             * @enum {string}
+             */
+            group_by: "day" | "week" | "month";
+            open_care: components["schemas"]["OpenCare"];
+            summary: components["schemas"]["StepCounts"];
+            /** Timezone */
+            timezone: string;
+            /**
+             * To
+             * Format: date
+             */
+            to: string;
+            /**
+             * Today
+             * Format: date
+             */
+            today: string;
+        };
         /** CareItemResponse */
         CareItemResponse: {
             /**
@@ -1466,6 +1512,29 @@ export interface components {
             care_session_id: string;
             /** Item Names */
             item_names: string[];
+        };
+        /** CareStepCounts */
+        CareStepCounts: {
+            /**
+             * Added
+             * @default 0
+             */
+            added: number;
+            /**
+             * Cancelled
+             * @default 0
+             */
+            cancelled: number;
+            /**
+             * Completed
+             * @default 0
+             */
+            completed: number;
+            /**
+             * Started
+             * @default 0
+             */
+            started: number;
         };
         /** CategoryBody */
         CategoryBody: {
@@ -1731,6 +1800,39 @@ export interface components {
         /** FollowUpResponse */
         FollowUpResponse: {
             follow_up: components["schemas"]["FollowUpBody"] | null;
+        };
+        /** FollowUpStepCounts */
+        FollowUpStepCounts: {
+            /**
+             * Booked
+             * @default 0
+             */
+            booked: number;
+            /**
+             * Cancelled
+             * @default 0
+             */
+            cancelled: number;
+            /**
+             * Completed
+             * @default 0
+             */
+            completed: number;
+            /**
+             * Contacted
+             * @default 0
+             */
+            contacted: number;
+            /**
+             * Opened
+             * @default 0
+             */
+            opened: number;
+            /**
+             * Returned
+             * @default 0
+             */
+            returned: number;
         };
         /** FollowUpSubjectBody */
         FollowUpSubjectBody: {
@@ -2037,6 +2139,15 @@ export interface components {
         NameBody: {
             /** Name */
             name: string;
+        };
+        /** OpenCare */
+        OpenCare: {
+            /** Patients */
+            patients: number;
+            /** Planned */
+            planned: number;
+            /** Started */
+            started: number;
         };
         /** PartyResponse */
         PartyResponse: {
@@ -2542,6 +2653,26 @@ export interface components {
              */
             scheduled: number;
         };
+        /** StepBucket */
+        StepBucket: {
+            care: components["schemas"]["CareStepCounts"];
+            follow_ups: components["schemas"]["FollowUpStepCounts"];
+            /**
+             * From
+             * Format: date
+             */
+            from: string;
+            /**
+             * To
+             * Format: date
+             */
+            to: string;
+        };
+        /** StepCounts */
+        StepCounts: {
+            care: components["schemas"]["CareStepCounts"];
+            follow_ups: components["schemas"]["FollowUpStepCounts"];
+        };
         /** TimelineItemBody */
         TimelineItemBody: {
             actor: components["schemas"]["dentacircle__api__timeline__ActorBody"];
@@ -2811,13 +2942,46 @@ export interface operations {
                     "application/json": components["schemas"]["Report"];
                 };
             };
-            /** @description Validation Error */
+            /** @description validation_error */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    care_follow_ups_report_analytics_care_follow_ups_get: {
+        parameters: {
+            query?: {
+                from?: string | null;
+                to?: string | null;
+                group_by?: "day" | "week" | "month";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CareFollowUpReport"];
+                };
+            };
+            /** @description validation_error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };

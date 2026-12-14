@@ -95,3 +95,12 @@ test("all clear requires four successful zero counts", () => {
   expect(screen.queryByText("No inventory items need attention.")).not.toBeInTheDocument();
   expect(screen.getByRole("link", { name: "Expired: unavailable" })).toHaveTextContent("Unavailable");
 });
+
+test("analytics links appear for coordination roles only", () => {
+  const { unmount } = render(<DashboardScreen user={user} data={blank} />);
+  expect(screen.getByRole("link", { name: "Appointment analytics" })).toHaveAttribute("href", "/analytics");
+  expect(screen.getByRole("link", { name: "Care and follow-up analytics" })).toHaveAttribute("href", "/analytics/care-follow-ups");
+  unmount();
+  render(<DashboardScreen user={{ ...user, roles: ["inventory_admin"] }} data={{ ...blank, mode: "inventory" }} />);
+  expect(screen.queryByRole("link", { name: /analytics/i })).not.toBeInTheDocument();
+});
