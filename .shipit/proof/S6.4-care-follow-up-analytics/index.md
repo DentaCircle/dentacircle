@@ -14,8 +14,8 @@ sixth patient is made inactive: their steps still count, their planned item is n
 To reproduce with a disposable database only:
 
 1. Start local PostgreSQL (`make db-up`, or any server at `127.0.0.1:5432` with the dev role).
-2. In `apps/api`, seed. The script writes the database URL to `s64_proof_db_url` in Python's
-   temporary folder and prints the path:
+2. In `apps/api`, seed. The script writes the database URL to `s64_proof_db_url` in a private folder,
+   `dentacircle-proof-<your user id>`, inside Python's temporary folder, and prints the path:
 
    ```bash
    PYTHONPATH=. uv run python ../../.shipit/proof/S6.4-care-follow-up-analytics/seed.py
@@ -24,7 +24,7 @@ To reproduce with a disposable database only:
 3. In the same `apps/api` terminal, start the API with that URL:
 
    ```bash
-   DATABASE_URL="$(cat "$(uv run python -c 'import tempfile; print(tempfile.gettempdir())')/s64_proof_db_url")" COOKIE_SECURE=false uv run uvicorn dentacircle.main:app --port 18000 --no-access-log
+   DATABASE_URL="$(cat "$(uv run python -c 'import os, tempfile; print(os.path.join(tempfile.gettempdir(), f"dentacircle-proof-{os.getuid()}"))')/s64_proof_db_url")" COOKIE_SECURE=false uv run uvicorn dentacircle.main:app --port 18000 --no-access-log
    ```
 
 4. In `apps/web`:
