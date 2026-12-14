@@ -9,9 +9,12 @@ import {
   getPatient,
   getReadiness,
   listAppointments,
+  listReminderTotal,
   listDocuments,
+  listInventoryItems,
   listDocumentsInBrowser,
   listPatients,
+  listTimeline,
   uploadDocument,
 } from "@/lib/api/client";
 import { GENERIC_ERROR_MESSAGE } from "@/lib/api/errors";
@@ -471,3 +474,38 @@ function stubFetch(value: unknown): ReturnType<typeof vi.fn> {
   vi.stubGlobal("fetch", fetchMock);
   return fetchMock;
 }
+
+
+test("inventory reads validate alert fields and send the alert filter", async () => {
+  const item = { id: "item", name: "Synthetic", category: { id: "category", name: "Supplies" },
+    unit: "box", low_stock_threshold: 2, status: "active", batch_count: 1, stock: 3,
+    usable_stock: 1, alerts: ["low_stock", "expired"] };
+  const fetchMock = stubFetch(jsonResponse(200, { items: [item], total: 1, page: 1, page_size: 20 }));
+  const result = await listInventoryItems("dc_session=x", "active", "", "", 1, 20, "attention");
+  expect(result.ok).toBe(true);
+  expect(fetchMock).toHaveBeenCalledWith(expect.stringContaining("alert=attention"), expect.anything());
+  stubFetch(jsonResponse(200, { items: [{ ...item, alerts: ["unknown"] }], total: 1, page: 1, page_size: 20 }));
+  expect((await listInventoryItems("dc_session=x", "active", "", "", 1)).ok).toBe(false);
+});
+
+
+test("timeline accepts a patient WhatsApp actor with no staff id", async () => {
+  stubFetch(jsonResponse(200, { items: [{ id: "event", kind: "patient_registered",
+    occurred_at: "2026-01-01T00:00:00Z",
+    actor: { id: null, name: "Patient via WhatsApp", kind: "whatsapp" }, subject: null }],
+    total: 1, page: 1, page_size: 20 }));
+  const result = await listTimeline("session", "patient", 1);
+  expect(result.ok).toBe(true);
+  if (result.ok) expect(result.data.items[0].actor).toEqual({
+    id: null, name: "Patient via WhatsApp", kind: "whatsapp",
+  });
+});
+
+
+test("reminder totals use the due list, forward the session and reject invalid totals", async () => {
+  const fetcher = stubFetch(jsonResponse(200, { items: [], total: 42, page: 1, page_size: 20 }));
+  await expect(listReminderTotal("dc_session=synthetic")).resolves.toEqual({ ok: true, data: { total: 42 } });
+  expect(fetcher).toHaveBeenCalledWith(expect.stringContaining("/reminders?view=due&page=1"), expect.objectContaining({ headers: { cookie: "dc_session=synthetic" } }));
+  stubFetch(jsonResponse(200, { items: [], total: -1 }));
+  expect((await listReminderTotal("dc_session=synthetic")).ok).toBe(false);
+});

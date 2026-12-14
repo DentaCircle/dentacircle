@@ -3,7 +3,7 @@
 The tracker. Phases are made of slices. A slice is one reviewable change, about half a day
 to a day of work, with a visible result. Tick a slice only after `/ship-seal`.
 
-**Now:** S4.4 (not started). S4.3 sealed 2026-10-26. S4.2 sealed 2026-10-26. S4.1 sealed 2026-10-25. M1 reached 2026-10-06. M3 reached 2026-10-21. S2.8 sealed 2026-10-21. S3.1 sealed 2026-10-23. S3.2 sealed 2026-10-23. S3.3 sealed 2026-10-24.
+**Now:** S7.1 Role-based navigation and access review (brief not written); S5.2c remains a draft. S6.4 sealed 2026-12-13 (PR stacked on #47). S6.3 sealed 2026-12-09. S5.2 sealed 2026-12-08. S6.2 sealed 2026-11-14. S6.1 sealed 2026-11-12. S5.3 sealed 2026-11-11. S5.1 sealed 2026-11-03. S4.4 sealed 2026-10-31. S4.3 sealed 2026-10-26. S4.2 sealed 2026-10-26. S4.1 sealed 2026-10-25. M1 reached 2026-10-06. M3 reached 2026-10-21. S2.8 sealed 2026-10-21. S3.1 sealed 2026-10-23. S3.2 sealed 2026-10-23. S3.3 sealed 2026-10-24.
 
 Milestones are demoable. Each one is a real stopping point.
 
@@ -54,20 +54,21 @@ Milestones are demoable. Each one is a real stopping point.
 - [x] S4.1 Inventory items, categories, batches, expiry
 - [x] S4.2 Restock and transactions (append-only)
 - [x] S4.3 Procedure resource rules and consumption when a visit is completed
-- [ ] S4.4 Alerts: low stock, expiring soon, out of stock
+- [x] S4.4 Alerts: low stock, expiring soon, out of stock
 
 ## Phase 5: Messages and reminders (M4)
 
-- [ ] S5.1 Simulated inbox behind a messaging interface
-- [ ] S5.2 Coordinator flow: send message, patient picks a slot, appointment booked
-- [ ] S5.3 Reminders: model, states, due list
+- [x] [S5.1 Local WhatsApp inbox](.shipit/slices/S5.1-openwa-inbox.md): replaceable messaging provider interface, local OpenWA adapter and inbox; live account verification deferred
+- [x] [S5.2 WhatsApp booking](.shipit/slices/S5.2-coordinator-booking.md): patient starts a chat or answers an invitation, picks a slot and the appointment is booked (S5.2a and S5.2b)
+- [ ] [S5.2c First-contact invitations](.shipit/slices/S5.2c-first-contact-invitations.md): investigate and support automatic invitations when no WhatsApp conversation exists
+- [x] [S5.3 Reminders](.shipit/slices/done/S5.3-reminders.md): staff-scheduled appointment reminders with due and pending queues
 
 ## Phase 6: Dashboard and analytics (M4)
 
-- [ ] S6.1 Dashboard: today's appointments and attention queues, every number clickable
-- [ ] S6.2 Inventory attention on the dashboard
-- [ ] S6.3 Footfall and appointment analytics
-- [ ] S6.4 Care and follow-up analytics
+- [x] S6.1 Dashboard: today's appointments and attention queues, every number clickable
+- [x] [S6.2 Inventory attention on the dashboard](.shipit/slices/done/S6.2-inventory-dashboard.md)
+- [x] [S6.3 Footfall and appointment analytics](.shipit/slices/done/S6.3-appointment-analytics.md)
+- [x] [S6.4 Care and follow-up analytics](.shipit/slices/done/S6.4-care-follow-up-analytics.md)
 
 ## Phase 7: Roles and hardening (M5)
 
@@ -92,6 +93,9 @@ Drop these first if time runs short: medicines as a separate module, patient-beh
 analytics, supplier management.
 
 ## Notes
+
+- Interface polish slices UI.1 to UI.7 (briefs in `.shipit/slices/`) sit outside the phases.
+  All seven merged together in PR 32 on 2026-10-28.
 
 - The spec puts RBAC and audit in the last phase. Here role checks start in S0.4, audit
   events start with the first patient write in S1.1, and Phase 7 is a review, not a

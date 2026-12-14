@@ -1,13 +1,14 @@
 import Link from "next/link";
 import {
   ArrowRight, CalendarDays, ChevronRight, Clock3,
-  FlaskConical, Layers3, Package, PhoneCall, Plus, RotateCcw, Search,
+  Bell, FlaskConical, Layers3, Package, PhoneCall, Plus, RotateCcw, Search,
   type LucideIcon,
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { wallTime } from "@/features/appointments/wall-time";
-import type { DashboardData } from "@/features/dashboard/load-dashboard";
+import { inventoryHref } from "@/features/inventory/links";
+import type { DashboardData, InventoryCounts } from "@/features/dashboard/load-dashboard";
 import type { CalendarVisit, CurrentUser } from "@/lib/api/client";
 
 type DashboardProps = { user: CurrentUser; data: DashboardData };
@@ -22,6 +23,7 @@ export function DashboardScreen({ user, data }: DashboardProps) {
       ) : (
         <OtherDashboard mode={data.mode} />
       )}
+      {data.inventory !== null ? <InventoryAttention counts={data.inventory} /> : null}
       <footer className="dashboard-footer">
         <div className="flex flex-wrap items-center gap-2">
           <span>{user.clinic.name}</span>
@@ -33,6 +35,31 @@ export function DashboardScreen({ user, data }: DashboardProps) {
           </ul>
         </div>
       </footer>
+    </section>
+  );
+}
+
+function InventoryAttention({ counts }: { counts: InventoryCounts }) {
+  const alerts = [
+    { code: "out_of_stock", label: "Out of stock" },
+    { code: "low_stock", label: "Low stock" },
+    { code: "expiring_soon", label: "Expiring soon" },
+    { code: "expired", label: "Expired" },
+  ] as const;
+  const baseFilter = { status: "active" as const, categoryId: "", query: "" };
+  return (
+    <section aria-label="Inventory attention" className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-xl font-semibold">Inventory attention</h2>
+        <Link href={inventoryHref(baseFilter)} className="font-medium text-primary">Open inventory</Link>
+      </div>
+      <p className="text-sm text-muted-foreground">An item can appear in more than one category.</p>
+      {alerts.every(({ code }) => counts[code] === 0) ? <p>No inventory items need attention.</p> : null}
+      <div className="metric-grid">
+        {alerts.map(({ code, label }) => <Metric key={code} label={label} value={counts[code]}
+          description="Active items" href={`${inventoryHref({ ...baseFilter, alert: code })}&page=1`}
+          icon={Package} tone="amber" />)}
+      </div>
     </section>
   );
 }
@@ -68,7 +95,7 @@ function CoordinationDashboard({ data }: { data: DashboardData }) {
         <p className="font-medium">{data.today === null ? "Clinic date unavailable" : formatDay(data.today)}
           {data.timezone === null ? null : <span className="ml-2 text-muted-foreground">{data.timezone}</span>}
         </p>
-        <Link href={calendarHref} className="font-medium text-primary">Open today’s calendar</Link>
+        <div className="flex flex-wrap gap-4"><Link href="/analytics" className="font-medium text-primary">Appointment analytics</Link><Link href="/analytics/care-follow-ups" className="font-medium text-primary">Care and follow-up analytics</Link><Link href={calendarHref} className="font-medium text-primary">Open today’s calendar</Link></div>
       </div>
       <div className="dashboard-columns">
         <div className="min-w-0"><Agenda visits={data.appointments} href={calendarHref} /></div>
@@ -78,13 +105,14 @@ function CoordinationDashboard({ data }: { data: DashboardData }) {
         <Metric label="Appointments today" value={data.appointments?.length ?? null}
           description="Your daily schedule" href={calendarHref} icon={CalendarDays} tone="teal" />
         <Metric label="Follow-ups due" value={data.followUps?.total ?? null}
-          description="Due today & overdue" href="/follow-ups" icon={PhoneCall} tone="amber" />
+          description="Due today & overdue" href="/follow-ups?view=due&page=1" icon={PhoneCall} tone="amber" />
         <Metric label="Recalls due" value={data.recalls?.total ?? null}
-          description="Time to reconnect" href="/recalls" icon={RotateCcw} tone="violet" />
+          description="Time to reconnect" href="/recalls?view=due&page=1" icon={RotateCcw} tone="violet" />
         <Metric label="Open lab work" value={data.lab?.total ?? null}
-          description="Pending & ready to collect" href="/lab" icon={FlaskConical} tone="blue" />
+          description="Pending & ready to collect" href="/lab?view=open&page=1" icon={FlaskConical} tone="blue" />
+        <Metric label="Reminders due" value={data.reminders?.total ?? null}
+          description="Due now" href="/reminders?view=due&page=1" icon={Bell} tone="violet" />
       </div>
-      <DayProgress visits={data.appointments} href={calendarHref} />
     </>
   );
 }
@@ -130,7 +158,7 @@ function PanelHeading({ title, href, link }: PanelHeadingProps) {
 }
 
 function Agenda({ visits, href }: AgendaProps) {
-  const sorted = visits?.toSorted((a, b) => a.starts_at.localeCompare(b.starts_at)) ?? [];
+  const sorted = visits?.toSorted((a, b) => Date.parse(a.starts_at) - Date.parse(b.starts_at) || a.id.localeCompare(b.id)) ?? [];
   return (
     <section className="dashboard-panel" aria-label="Today's appointments">
       <PanelHeading title="Today’s appointments" href={href} link="View calendar" />
@@ -190,34 +218,6 @@ function AgendaRow({ visit }: { visit: CalendarVisit }) {
   );
 }
 
-function DayProgress({ visits, href }: AgendaProps) {
-  const completed = visits?.filter((visit) => visit.status === "completed").length ?? 0;
-  const total = visits?.length ?? 0;
-  const summary = visits === null ? "Unavailable" : total === 0
-    ? "No appointments today" : `${completed} of ${total} visits completed`;
-  return (
-    <section className="day-progress">
-      <div className="progress-symbol"><Layers3 size={22} aria-hidden="true" /></div>
-      <div className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-sm font-semibold">Today’s visit progress</h2>
-          <Link href={href} className="text-xs font-medium text-primary">
-            {visits === null ? "Schedule unavailable" : `${completed} of ${total} visits completed`}
-          </Link>
-        </div>
-        <div className="progress-track" role="progressbar" aria-label="Today's visits completed"
-          aria-valuemin={0} aria-valuemax={total || 1} aria-valuenow={completed} aria-valuetext={summary}>
-          <span style={{ width: `${total === 0 ? 0 : completed / total * 100}%` }} />
-        </div>
-        <p className="mt-2 text-xs text-muted-foreground">
-          {visits === null ? "Open the calendar to check your day." : total === 0
-            ? "Your day’s progress will appear here." : "Completed visits today."}
-        </p>
-      </div>
-    </section>
-  );
-}
-
 function Attention({ data }: { data: DashboardData }) {
   const rows = data.followUps?.items.slice(0, 3) ?? [];
   return (
@@ -228,7 +228,7 @@ function Attention({ data }: { data: DashboardData }) {
         <div>
           <h3>Follow-ups due</h3>
           <p>{data.followUps === null ? "Queue unavailable" : data.followUps.total === 0
-            ? "You’re all caught up" : `${data.followUps.total} waiting for a next step`}</p>
+            ? "You’re all caught up" : <Link href="/follow-ups?view=due&page=1">{data.followUps.total} waiting for a next step</Link>}</p>
         </div>
       </div>
       {rows.length > 0 ? (
@@ -248,14 +248,16 @@ function Attention({ data }: { data: DashboardData }) {
           ))}
         </ul>
       ) : null}
-      <Link href="/follow-ups" className="attention-footer">
+      <Link href="/follow-ups?view=due&page=1" className="attention-footer">
         Open follow-up queue <ArrowRight size={14} aria-hidden="true" />
       </Link>
       <div className="queue-links">
-        <QueueLink href="/recalls" icon={RotateCcw} title="Recall queue"
+        <QueueLink href="/recalls?view=due&page=1" icon={RotateCcw} title="Recall queue"
           detail={data.recalls === null ? "Unavailable" : `${data.recalls.total} due`} />
-        <QueueLink href="/lab" icon={FlaskConical} title="Lab coordination"
+        <QueueLink href="/lab?view=open&page=1" icon={FlaskConical} title="Lab coordination"
           detail={data.lab === null ? "Unavailable" : `${data.lab.total} open`} />
+        <QueueLink href="/reminders?view=due&page=1" icon={Bell} title="Reminders"
+          detail={data.reminders === null ? "Unavailable" : `${data.reminders.total} due`} />
       </div>
     </section>
   );

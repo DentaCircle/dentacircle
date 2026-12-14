@@ -1,25 +1,6 @@
 {
   "components": {
     "schemas": {
-      "ActorBody": {
-        "properties": {
-          "id": {
-            "format": "uuid",
-            "title": "Id",
-            "type": "string"
-          },
-          "name": {
-            "title": "Name",
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "name"
-        ],
-        "title": "ActorBody",
-        "type": "object"
-      },
       "AdjustmentBody": {
         "additionalProperties": false,
         "properties": {
@@ -298,6 +279,24 @@
         "title": "AppointmentTypeUpdate",
         "type": "object"
       },
+      "AutomationInput": {
+        "additionalProperties": false,
+        "properties": {
+          "state": {
+            "enum": [
+              "active",
+              "staff_handling"
+            ],
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "state"
+        ],
+        "title": "AutomationInput",
+        "type": "object"
+      },
       "AvailabilityResponse": {
         "properties": {
           "date": {
@@ -382,6 +381,59 @@
         "title": "BatchLink",
         "type": "object"
       },
+      "BatchReadResponse": {
+        "properties": {
+          "batch_number": {
+            "title": "Batch Number",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "expired": {
+            "title": "Expired",
+            "type": "boolean"
+          },
+          "expiring_soon": {
+            "title": "Expiring Soon",
+            "type": "boolean"
+          },
+          "expiry_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expiry On"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "quantity": {
+            "title": "Quantity",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "batch_number",
+          "expiry_on",
+          "expired",
+          "quantity",
+          "created_at",
+          "expiring_soon"
+        ],
+        "title": "BatchReadResponse",
+        "type": "object"
+      },
       "BatchResponse": {
         "properties": {
           "batch_number": {
@@ -462,6 +514,60 @@
         "title": "BatchUpdate",
         "type": "object"
       },
+      "Bucket": {
+        "properties": {
+          "appointments": {
+            "minimum": 0.0,
+            "title": "Appointments",
+            "type": "integer"
+          },
+          "footfall": {
+            "minimum": 0.0,
+            "title": "Footfall",
+            "type": "integer"
+          },
+          "from": {
+            "format": "date",
+            "title": "From",
+            "type": "string"
+          },
+          "new_patients": {
+            "minimum": 0.0,
+            "title": "New Patients",
+            "type": "integer"
+          },
+          "returning_patients": {
+            "minimum": 0.0,
+            "title": "Returning Patients",
+            "type": "integer"
+          },
+          "status_counts": {
+            "$ref": "#/components/schemas/StatusCounts"
+          },
+          "to": {
+            "format": "date",
+            "title": "To",
+            "type": "string"
+          },
+          "unique_attended_patients": {
+            "minimum": 0.0,
+            "title": "Unique Attended Patients",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "appointments",
+          "status_counts",
+          "footfall",
+          "unique_attended_patients",
+          "new_patients",
+          "returning_patients",
+          "from",
+          "to"
+        ],
+        "title": "Bucket",
+        "type": "object"
+      },
       "CalendarItemResponse": {
         "properties": {
           "appointment_type": {
@@ -511,6 +617,63 @@
           "appointment_type"
         ],
         "title": "CalendarItemResponse",
+        "type": "object"
+      },
+      "CareFollowUpReport": {
+        "properties": {
+          "buckets": {
+            "items": {
+              "$ref": "#/components/schemas/StepBucket"
+            },
+            "title": "Buckets",
+            "type": "array"
+          },
+          "from": {
+            "format": "date",
+            "title": "From",
+            "type": "string"
+          },
+          "group_by": {
+            "enum": [
+              "day",
+              "week",
+              "month"
+            ],
+            "title": "Group By",
+            "type": "string"
+          },
+          "open_care": {
+            "$ref": "#/components/schemas/OpenCare"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/StepCounts"
+          },
+          "timezone": {
+            "title": "Timezone",
+            "type": "string"
+          },
+          "to": {
+            "format": "date",
+            "title": "To",
+            "type": "string"
+          },
+          "today": {
+            "format": "date",
+            "title": "Today",
+            "type": "string"
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "today",
+          "timezone",
+          "group_by",
+          "open_care",
+          "summary",
+          "buckets"
+        ],
+        "title": "CareFollowUpReport",
         "type": "object"
       },
       "CareItemResponse": {
@@ -626,6 +789,36 @@
           "item_names"
         ],
         "title": "CareSessionSubjectBody",
+        "type": "object"
+      },
+      "CareStepCounts": {
+        "properties": {
+          "added": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Added",
+            "type": "integer"
+          },
+          "cancelled": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Cancelled",
+            "type": "integer"
+          },
+          "completed": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Completed",
+            "type": "integer"
+          },
+          "started": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Started",
+            "type": "integer"
+          }
+        },
+        "title": "CareStepCounts",
         "type": "object"
       },
       "CategoryBody": {
@@ -777,6 +970,79 @@
           "full_name"
         ],
         "title": "ClinicianResponse",
+        "type": "object"
+      },
+      "ConnectionBody": {
+        "properties": {
+          "can_send_text": {
+            "title": "Can Send Text",
+            "type": "boolean"
+          },
+          "status": {
+            "enum": [
+              "connected",
+              "disconnected",
+              "unconfigured"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "can_send_text"
+        ],
+        "title": "ConnectionBody",
+        "type": "object"
+      },
+      "ContactBody": {
+        "properties": {
+          "automation_state": {
+            "enum": [
+              "active",
+              "needs_staff",
+              "staff_handling",
+              "stopped"
+            ],
+            "title": "Automation State",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "number": {
+            "title": "Number",
+            "type": "string"
+          },
+          "patient_id": {
+            "format": "uuid",
+            "title": "Patient Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "patient_id",
+          "number",
+          "automation_state"
+        ],
+        "title": "ContactBody",
+        "type": "object"
+      },
+      "ContactInput": {
+        "additionalProperties": false,
+        "properties": {
+          "number": {
+            "title": "Number",
+            "type": "string"
+          }
+        },
+        "required": [
+          "number"
+        ],
+        "title": "ContactInput",
         "type": "object"
       },
       "CreateFollowUpBody": {
@@ -1192,6 +1458,48 @@
         "title": "FollowUpResponse",
         "type": "object"
       },
+      "FollowUpStepCounts": {
+        "properties": {
+          "booked": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Booked",
+            "type": "integer"
+          },
+          "cancelled": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Cancelled",
+            "type": "integer"
+          },
+          "completed": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Completed",
+            "type": "integer"
+          },
+          "contacted": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Contacted",
+            "type": "integer"
+          },
+          "opened": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Opened",
+            "type": "integer"
+          },
+          "returned": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Returned",
+            "type": "integer"
+          }
+        },
+        "title": "FollowUpStepCounts",
+        "type": "object"
+      },
       "FollowUpSubjectBody": {
         "properties": {
           "due_on": {
@@ -1232,6 +1540,100 @@
         "title": "HealthResponse",
         "type": "object"
       },
+      "HistoryPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MessageBody"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "page": {
+            "title": "Page",
+            "type": "integer"
+          },
+          "page_size": {
+            "title": "Page Size",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "page",
+          "page_size"
+        ],
+        "title": "HistoryPage",
+        "type": "object"
+      },
+      "InboxPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/InboxRow"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "page": {
+            "title": "Page",
+            "type": "integer"
+          },
+          "page_size": {
+            "title": "Page Size",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "page",
+          "page_size"
+        ],
+        "title": "InboxPage",
+        "type": "object"
+      },
+      "InboxRow": {
+        "properties": {
+          "automation_state": {
+            "enum": [
+              "active",
+              "needs_staff",
+              "staff_handling",
+              "stopped"
+            ],
+            "title": "Automation State",
+            "type": "string"
+          },
+          "latest_message": {
+            "$ref": "#/components/schemas/MessageBody"
+          },
+          "message_count": {
+            "title": "Message Count",
+            "type": "integer"
+          },
+          "patient": {
+            "$ref": "#/components/schemas/PatientBody"
+          }
+        },
+        "required": [
+          "patient",
+          "latest_message",
+          "message_count",
+          "automation_state"
+        ],
+        "title": "InboxRow",
+        "type": "object"
+      },
       "ItemCreate": {
         "additionalProperties": false,
         "properties": {
@@ -1270,13 +1672,26 @@
       },
       "ItemDetailResponse": {
         "properties": {
+          "alerts": {
+            "items": {
+              "enum": [
+                "out_of_stock",
+                "low_stock",
+                "expired",
+                "expiring_soon"
+              ],
+              "type": "string"
+            },
+            "title": "Alerts",
+            "type": "array"
+          },
           "batch_count": {
             "title": "Batch Count",
             "type": "integer"
           },
           "batches": {
             "items": {
-              "$ref": "#/components/schemas/BatchResponse"
+              "$ref": "#/components/schemas/BatchReadResponse"
             },
             "title": "Batches",
             "type": "array"
@@ -1312,6 +1727,10 @@
           "unit": {
             "title": "Unit",
             "type": "string"
+          },
+          "usable_stock": {
+            "title": "Usable Stock",
+            "type": "integer"
           }
         },
         "required": [
@@ -1323,6 +1742,8 @@
           "status",
           "batch_count",
           "stock",
+          "usable_stock",
+          "alerts",
           "batches"
         ],
         "title": "ItemDetailResponse",
@@ -1332,7 +1753,7 @@
         "properties": {
           "items": {
             "items": {
-              "$ref": "#/components/schemas/ItemResponse"
+              "$ref": "#/components/schemas/ItemReadResponse"
             },
             "title": "Items",
             "type": "array"
@@ -1357,6 +1778,77 @@
           "page_size"
         ],
         "title": "ItemListResponse",
+        "type": "object"
+      },
+      "ItemReadResponse": {
+        "properties": {
+          "alerts": {
+            "items": {
+              "enum": [
+                "out_of_stock",
+                "low_stock",
+                "expired",
+                "expiring_soon"
+              ],
+              "type": "string"
+            },
+            "title": "Alerts",
+            "type": "array"
+          },
+          "batch_count": {
+            "title": "Batch Count",
+            "type": "integer"
+          },
+          "category": {
+            "$ref": "#/components/schemas/CategoryLinkBody"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "low_stock_threshold": {
+            "title": "Low Stock Threshold",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "active",
+              "inactive"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "stock": {
+            "title": "Stock",
+            "type": "integer"
+          },
+          "unit": {
+            "title": "Unit",
+            "type": "string"
+          },
+          "usable_stock": {
+            "title": "Usable Stock",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "category",
+          "unit",
+          "low_stock_threshold",
+          "status",
+          "batch_count",
+          "stock",
+          "usable_stock",
+          "alerts"
+        ],
+        "title": "ItemReadResponse",
         "type": "object"
       },
       "ItemResponse": {
@@ -1487,7 +1979,7 @@
             "type": "string"
           },
           "created_by": {
-            "$ref": "#/components/schemas/ActorBody"
+            "$ref": "#/components/schemas/dentacircle__api__lab_work__ActorBody"
           },
           "expected_on": {
             "anyOf": [
@@ -1646,6 +2138,142 @@
         "title": "LoginResponse",
         "type": "object"
       },
+      "MessageBody": {
+        "properties": {
+          "body": {
+            "title": "Body",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "created_by": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/dentacircle__api__messaging__ActorBody"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "direction": {
+            "enum": [
+              "inbound",
+              "outbound"
+            ],
+            "title": "Direction",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "origin": {
+            "enum": [
+              "staff",
+              "provider",
+              "automation"
+            ],
+            "title": "Origin",
+            "type": "string"
+          },
+          "patient_id": {
+            "format": "uuid",
+            "title": "Patient Id",
+            "type": "string"
+          },
+          "provider_sent_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Provider Sent At"
+          },
+          "state": {
+            "enum": [
+              "received",
+              "queued",
+              "sending",
+              "accepted",
+              "failed",
+              "unknown",
+              "superseded"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "patient_id",
+          "direction",
+          "origin",
+          "body",
+          "state",
+          "created_at",
+          "updated_at",
+          "provider_sent_at",
+          "created_by"
+        ],
+        "title": "MessageBody",
+        "type": "object"
+      },
+      "Metrics": {
+        "properties": {
+          "appointments": {
+            "minimum": 0.0,
+            "title": "Appointments",
+            "type": "integer"
+          },
+          "footfall": {
+            "minimum": 0.0,
+            "title": "Footfall",
+            "type": "integer"
+          },
+          "new_patients": {
+            "minimum": 0.0,
+            "title": "New Patients",
+            "type": "integer"
+          },
+          "returning_patients": {
+            "minimum": 0.0,
+            "title": "Returning Patients",
+            "type": "integer"
+          },
+          "status_counts": {
+            "$ref": "#/components/schemas/StatusCounts"
+          },
+          "unique_attended_patients": {
+            "minimum": 0.0,
+            "title": "Unique Attended Patients",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "appointments",
+          "status_counts",
+          "footfall",
+          "unique_attended_patients",
+          "new_patients",
+          "returning_patients"
+        ],
+        "title": "Metrics",
+        "type": "object"
+      },
       "NameBody": {
         "additionalProperties": false,
         "properties": {
@@ -1660,6 +2288,32 @@
           "name"
         ],
         "title": "NameBody",
+        "type": "object"
+      },
+      "OpenCare": {
+        "properties": {
+          "patients": {
+            "minimum": 0.0,
+            "title": "Patients",
+            "type": "integer"
+          },
+          "planned": {
+            "minimum": 0.0,
+            "title": "Planned",
+            "type": "integer"
+          },
+          "started": {
+            "minimum": 0.0,
+            "title": "Started",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "planned",
+          "started",
+          "patients"
+        ],
+        "title": "OpenCare",
         "type": "object"
       },
       "PartyResponse": {
@@ -1679,6 +2333,35 @@
           "full_name"
         ],
         "title": "PartyResponse",
+        "type": "object"
+      },
+      "PatientBody": {
+        "properties": {
+          "display_id": {
+            "title": "Display Id",
+            "type": "string"
+          },
+          "full_name": {
+            "title": "Full Name",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "display_id",
+          "full_name",
+          "status"
+        ],
+        "title": "PatientBody",
         "type": "object"
       },
       "PatientCreate": {
@@ -1869,12 +2552,17 @@
             "format": "uuid",
             "title": "Id",
             "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
           }
         },
         "required": [
           "id",
           "full_name",
-          "display_id"
+          "display_id",
+          "status"
         ],
         "title": "PatientSummaryResponse",
         "type": "object"
@@ -2195,6 +2883,169 @@
         "title": "RecordBody",
         "type": "object"
       },
+      "ReminderBody": {
+        "properties": {
+          "appointment_id": {
+            "format": "uuid",
+            "title": "Appointment Id",
+            "type": "string"
+          },
+          "due_at": {
+            "format": "date-time",
+            "title": "Due At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "appointment_id",
+          "due_at",
+          "status"
+        ],
+        "title": "ReminderBody",
+        "type": "object"
+      },
+      "ReminderItem": {
+        "properties": {
+          "appointment_id": {
+            "format": "uuid",
+            "title": "Appointment Id",
+            "type": "string"
+          },
+          "due_at": {
+            "format": "date-time",
+            "title": "Due At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "patient_id": {
+            "format": "uuid",
+            "title": "Patient Id",
+            "type": "string"
+          },
+          "patient_name": {
+            "title": "Patient Name",
+            "type": "string"
+          },
+          "starts_at": {
+            "format": "date-time",
+            "title": "Starts At",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "appointment_id",
+          "due_at",
+          "status",
+          "starts_at",
+          "patient_id",
+          "patient_name"
+        ],
+        "title": "ReminderItem",
+        "type": "object"
+      },
+      "ReminderList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ReminderItem"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "page": {
+            "title": "Page",
+            "type": "integer"
+          },
+          "page_size": {
+            "title": "Page Size",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "page",
+          "page_size"
+        ],
+        "title": "ReminderList",
+        "type": "object"
+      },
+      "Report": {
+        "properties": {
+          "buckets": {
+            "items": {
+              "$ref": "#/components/schemas/Bucket"
+            },
+            "title": "Buckets",
+            "type": "array"
+          },
+          "from": {
+            "format": "date",
+            "title": "From",
+            "type": "string"
+          },
+          "group_by": {
+            "enum": [
+              "day",
+              "week",
+              "month"
+            ],
+            "title": "Group By",
+            "type": "string"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/Metrics"
+          },
+          "timezone": {
+            "title": "Timezone",
+            "type": "string"
+          },
+          "to": {
+            "format": "date",
+            "title": "To",
+            "type": "string"
+          },
+          "today": {
+            "format": "date",
+            "title": "Today",
+            "type": "string"
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "today",
+          "timezone",
+          "group_by",
+          "summary",
+          "buckets"
+        ],
+        "title": "Report",
+        "type": "object"
+      },
       "RescheduleBody": {
         "additionalProperties": false,
         "properties": {
@@ -2276,6 +3127,54 @@
           "quantity"
         ],
         "title": "RuleResponse",
+        "type": "object"
+      },
+      "ScheduleBody": {
+        "additionalProperties": false,
+        "properties": {
+          "due_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due At"
+          }
+        },
+        "title": "ScheduleBody",
+        "type": "object"
+      },
+      "SendInput": {
+        "additionalProperties": false,
+        "properties": {
+          "body": {
+            "title": "Body",
+            "type": "string"
+          },
+          "purpose": {
+            "default": "chat",
+            "enum": [
+              "chat",
+              "booking_invitation"
+            ],
+            "title": "Purpose",
+            "type": "string"
+          },
+          "request_id": {
+            "format": "uuid",
+            "title": "Request Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "body",
+          "request_id"
+        ],
+        "title": "SendInput",
         "type": "object"
       },
       "SessionEnvelope": {
@@ -2419,10 +3318,96 @@
         "title": "SlotResponse",
         "type": "object"
       },
+      "StatusCounts": {
+        "properties": {
+          "arrived": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Arrived",
+            "type": "integer"
+          },
+          "cancelled": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Cancelled",
+            "type": "integer"
+          },
+          "completed": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Completed",
+            "type": "integer"
+          },
+          "in_progress": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "In Progress",
+            "type": "integer"
+          },
+          "no_show": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "No Show",
+            "type": "integer"
+          },
+          "scheduled": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Scheduled",
+            "type": "integer"
+          }
+        },
+        "title": "StatusCounts",
+        "type": "object"
+      },
+      "StepBucket": {
+        "properties": {
+          "care": {
+            "$ref": "#/components/schemas/CareStepCounts"
+          },
+          "follow_ups": {
+            "$ref": "#/components/schemas/FollowUpStepCounts"
+          },
+          "from": {
+            "format": "date",
+            "title": "From",
+            "type": "string"
+          },
+          "to": {
+            "format": "date",
+            "title": "To",
+            "type": "string"
+          }
+        },
+        "required": [
+          "care",
+          "follow_ups",
+          "from",
+          "to"
+        ],
+        "title": "StepBucket",
+        "type": "object"
+      },
+      "StepCounts": {
+        "properties": {
+          "care": {
+            "$ref": "#/components/schemas/CareStepCounts"
+          },
+          "follow_ups": {
+            "$ref": "#/components/schemas/FollowUpStepCounts"
+          }
+        },
+        "required": [
+          "care",
+          "follow_ups"
+        ],
+        "title": "StepCounts",
+        "type": "object"
+      },
       "TimelineItemBody": {
         "properties": {
           "actor": {
-            "$ref": "#/components/schemas/ActorBody"
+            "$ref": "#/components/schemas/dentacircle__api__timeline__ActorBody"
           },
           "id": {
             "format": "uuid",
@@ -2942,6 +3927,25 @@
         "title": "StatusBody",
         "type": "object"
       },
+      "dentacircle__api__lab_work__ActorBody": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "ActorBody",
+        "type": "object"
+      },
       "dentacircle__api__lab_work__StatusBody": {
         "additionalProperties": false,
         "properties": {
@@ -2961,6 +3965,60 @@
         ],
         "title": "StatusBody",
         "type": "object"
+      },
+      "dentacircle__api__messaging__ActorBody": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "ActorBody",
+        "type": "object"
+      },
+      "dentacircle__api__timeline__ActorBody": {
+        "properties": {
+          "id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "kind": {
+            "enum": [
+              "staff",
+              "whatsapp"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "kind"
+        ],
+        "title": "ActorBody",
+        "type": "object"
       }
     }
   },
@@ -2970,6 +4028,164 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/analytics/appointments": {
+      "get": {
+        "operationId": "appointments_report_analytics_appointments_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "From"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "To"
+            }
+          },
+          {
+            "in": "query",
+            "name": "group_by",
+            "required": false,
+            "schema": {
+              "default": "day",
+              "enum": [
+                "day",
+                "week",
+                "month"
+              ],
+              "title": "Group By",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Report"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "validation_error"
+          }
+        },
+        "summary": "Appointments Report"
+      }
+    },
+    "/analytics/care-follow-ups": {
+      "get": {
+        "operationId": "care_follow_ups_report_analytics_care_follow_ups_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "From"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "To"
+            }
+          },
+          {
+            "in": "query",
+            "name": "group_by",
+            "required": false,
+            "schema": {
+              "default": "day",
+              "enum": [
+                "day",
+                "week",
+                "month"
+              ],
+              "title": "Group By",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CareFollowUpReport"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "validation_error"
+          }
+        },
+        "summary": "Care Follow Ups Report"
+      }
+    },
     "/appointment-types": {
       "get": {
         "operationId": "get_appointment_types_appointment_types_get",
@@ -3752,6 +4968,76 @@
           }
         },
         "summary": "Post Care Session"
+      }
+    },
+    "/appointments/{appointment_id}/reminders": {
+      "post": {
+        "operationId": "post_reminder_appointments__appointment_id__reminders_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "appointment_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Appointment Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScheduleBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReminderBody"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "reminder_conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "invalid_due_at or validation_error"
+          }
+        },
+        "summary": "Post Reminder"
       }
     },
     "/appointments/{appointment_id}/reschedule": {
@@ -4594,6 +5880,45 @@
         "summary": "Ready"
       }
     },
+    "/integrations/messaging/openwa/events": {
+      "post": {
+        "operationId": "callback_integrations_messaging_openwa_events_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Webhook-Secret",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Webhook-Secret"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Callback"
+      }
+    },
     "/inventory/batches/{batch_id}": {
       "patch": {
         "operationId": "patch_batch_inventory_batches__batch_id__patch",
@@ -5002,6 +6327,29 @@
                 }
               ],
               "title": "Q"
+            }
+          },
+          {
+            "in": "query",
+            "name": "alert",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "attention",
+                    "out_of_stock",
+                    "low_stock",
+                    "expired",
+                    "expiring_soon"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Alert"
             }
           },
           {
@@ -5628,6 +6976,78 @@
           }
         },
         "summary": "Post Lab Work Status"
+      }
+    },
+    "/messages": {
+      "get": {
+        "operationId": "inbox_messages_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "maximum": 92233720368547758,
+              "minimum": 1,
+              "title": "Page",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Page Size",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InboxPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Inbox"
+      }
+    },
+    "/messaging/connection": {
+      "get": {
+        "operationId": "connection_messaging_connection_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionBody"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Connection"
       }
     },
     "/patients": {
@@ -6780,6 +8200,264 @@
         "summary": "Post Lab Work"
       }
     },
+    "/patients/{patient_id}/messages": {
+      "get": {
+        "operationId": "history_patients__patient_id__messages_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "patient_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Patient Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "maximum": 92233720368547758,
+              "minimum": 1,
+              "title": "Page",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Page Size",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HistoryPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "History"
+      },
+      "post": {
+        "operationId": "send_patients__patient_id__messages_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "patient_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Patient Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SendInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageBody"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Send"
+      }
+    },
+    "/patients/{patient_id}/messaging-automation": {
+      "put": {
+        "operationId": "put_automation_patients__patient_id__messaging_automation_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "patient_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Patient Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AutomationInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContactBody"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Put Automation"
+      }
+    },
+    "/patients/{patient_id}/messaging-contact": {
+      "get": {
+        "operationId": "get_contact_patients__patient_id__messaging_contact_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "patient_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Patient Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ContactBody"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Response Get Contact Patients  Patient Id  Messaging Contact Get"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Contact"
+      },
+      "put": {
+        "operationId": "put_contact_patients__patient_id__messaging_contact_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "patient_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Patient Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ContactInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContactBody"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Put Contact"
+      }
+    },
     "/patients/{patient_id}/status": {
       "put": {
         "operationId": "put_patient_status_patients__patient_id__status_put",
@@ -7203,6 +8881,168 @@
           }
         },
         "summary": "Post Contacted"
+      }
+    },
+    "/reminders": {
+      "get": {
+        "operationId": "get_reminders_reminders_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "view",
+            "required": false,
+            "schema": {
+              "default": "due",
+              "enum": [
+                "due",
+                "pending"
+              ],
+              "title": "View",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "maximum": 461168601842738790,
+              "minimum": 1,
+              "title": "Page",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReminderList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Reminders"
+      }
+    },
+    "/reminders/{reminder_id}/cancel": {
+      "post": {
+        "operationId": "post_cancel_reminders__reminder_id__cancel_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "reminder_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Reminder Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "reminder_conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Post Cancel"
+      }
+    },
+    "/reminders/{reminder_id}/complete": {
+      "post": {
+        "operationId": "post_complete_reminders__reminder_id__complete_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "reminder_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Reminder Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "reminder_conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Post Complete"
       }
     }
   }

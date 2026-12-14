@@ -1,7 +1,7 @@
 # UI.6 Workspace copy and duplication
 
-Status: approved
-Proposed branch: slice/UI.6-workspace-copy
+Status: done
+Branch: slice/UI.6-workspace-copy
 Size: S
 
 ## Goal
@@ -17,3 +17,5 @@ Remove decorative slogans and unnecessary repeated navigation from the shared wo
 ## Scope and verification
 
 Presentation and copy only; no new dependencies, API changes, permissions or workflows. Map each criterion to automated tests; run web lint, type check and tests. Verify desktop and mobile navigation and capture visual proof with synthetic data. Build against the reviewed UI.1 shell and the dashboard slice; do not silently combine their changes.
+
+**Done:** merged to main in the consolidated PR 32 ("Polish the clinic workspace experience"). The separate slice PR was closed unmerged because PR 32 included it. Status recorded 2026-12-08.

@@ -4,6 +4,40 @@
  */
 
 export interface paths {
+    "/analytics/appointments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Appointments Report */
+        get: operations["appointments_report_analytics_appointments_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/analytics/care-follow-ups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Care Follow Ups Report */
+        get: operations["care_follow_ups_report_analytics_care_follow_ups_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/appointment-types": {
         parameters: {
             query?: never;
@@ -155,6 +189,23 @@ export interface paths {
         put?: never;
         /** Post Care Session */
         post: operations["post_care_session_appointments__appointment_id__care_session_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/appointments/{appointment_id}/reminders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post Reminder */
+        post: operations["post_reminder_appointments__appointment_id__reminders_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -451,6 +502,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/integrations/messaging/openwa/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Callback */
+        post: operations["callback_integrations_messaging_openwa_events_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/inventory/batches/{batch_id}": {
         parameters: {
             query?: never;
@@ -675,6 +743,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Inbox */
+        get: operations["inbox_messages_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/messaging/connection": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Connection */
+        get: operations["connection_messaging_connection_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/patients": {
         parameters: {
             query?: never;
@@ -838,6 +940,59 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/patients/{patient_id}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** History */
+        get: operations["history_patients__patient_id__messages_get"];
+        put?: never;
+        /** Send */
+        post: operations["send_patients__patient_id__messages_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/patients/{patient_id}/messaging-automation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Put Automation */
+        put: operations["put_automation_patients__patient_id__messaging_automation_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/patients/{patient_id}/messaging-contact": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Contact */
+        get: operations["get_contact_patients__patient_id__messaging_contact_get"];
+        /** Put Contact */
+        put: operations["put_contact_patients__patient_id__messaging_contact_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/patients/{patient_id}/status": {
         parameters: {
             query?: never;
@@ -957,20 +1112,61 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/reminders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Reminders */
+        get: operations["get_reminders_reminders_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/reminders/{reminder_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post Cancel */
+        post: operations["post_cancel_reminders__reminder_id__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/reminders/{reminder_id}/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post Complete */
+        post: operations["post_complete_reminders__reminder_id__complete_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        /** ActorBody */
-        ActorBody: {
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /** Name */
-            name: string;
-        };
         /** AdjustmentBody */
         AdjustmentBody: {
             /** Quantity Change */
@@ -1087,6 +1283,14 @@ export interface components {
             /** Recall After Months */
             recall_after_months?: number | null;
         };
+        /** AutomationInput */
+        AutomationInput: {
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "active" | "staff_handling";
+        };
         /** AvailabilityResponse */
         AvailabilityResponse: {
             /**
@@ -1120,6 +1324,29 @@ export interface components {
              */
             id: string;
         };
+        /** BatchReadResponse */
+        BatchReadResponse: {
+            /** Batch Number */
+            batch_number: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Expired */
+            expired: boolean;
+            /** Expiring Soon */
+            expiring_soon: boolean;
+            /** Expiry On */
+            expiry_on: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Quantity */
+            quantity: number;
+        };
         /** BatchResponse */
         BatchResponse: {
             /** Batch Number */
@@ -1148,6 +1375,30 @@ export interface components {
             /** Expiry On */
             expiry_on?: string | null;
         };
+        /** Bucket */
+        Bucket: {
+            /** Appointments */
+            appointments: number;
+            /** Footfall */
+            footfall: number;
+            /**
+             * From
+             * Format: date
+             */
+            from: string;
+            /** New Patients */
+            new_patients: number;
+            /** Returning Patients */
+            returning_patients: number;
+            status_counts: components["schemas"]["StatusCounts"];
+            /**
+             * To
+             * Format: date
+             */
+            to: string;
+            /** Unique Attended Patients */
+            unique_attended_patients: number;
+        };
         /** CalendarItemResponse */
         CalendarItemResponse: {
             appointment_type: components["schemas"]["TypeNameResponse"];
@@ -1173,6 +1424,35 @@ export interface components {
              * @enum {string}
              */
             status: "scheduled" | "arrived" | "in_progress" | "completed" | "cancelled" | "no_show";
+        };
+        /** CareFollowUpReport */
+        CareFollowUpReport: {
+            /** Buckets */
+            buckets: components["schemas"]["StepBucket"][];
+            /**
+             * From
+             * Format: date
+             */
+            from: string;
+            /**
+             * Group By
+             * @enum {string}
+             */
+            group_by: "day" | "week" | "month";
+            open_care: components["schemas"]["OpenCare"];
+            summary: components["schemas"]["StepCounts"];
+            /** Timezone */
+            timezone: string;
+            /**
+             * To
+             * Format: date
+             */
+            to: string;
+            /**
+             * Today
+             * Format: date
+             */
+            today: string;
         };
         /** CareItemResponse */
         CareItemResponse: {
@@ -1232,6 +1512,29 @@ export interface components {
             care_session_id: string;
             /** Item Names */
             item_names: string[];
+        };
+        /** CareStepCounts */
+        CareStepCounts: {
+            /**
+             * Added
+             * @default 0
+             */
+            added: number;
+            /**
+             * Cancelled
+             * @default 0
+             */
+            cancelled: number;
+            /**
+             * Completed
+             * @default 0
+             */
+            completed: number;
+            /**
+             * Started
+             * @default 0
+             */
+            started: number;
         };
         /** CategoryBody */
         CategoryBody: {
@@ -1297,6 +1600,41 @@ export interface components {
              * Format: uuid
              */
             id: string;
+        };
+        /** ConnectionBody */
+        ConnectionBody: {
+            /** Can Send Text */
+            can_send_text: boolean;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "connected" | "disconnected" | "unconfigured";
+        };
+        /** ContactBody */
+        ContactBody: {
+            /**
+             * Automation State
+             * @enum {string}
+             */
+            automation_state: "active" | "needs_staff" | "staff_handling" | "stopped";
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Number */
+            number: string;
+            /**
+             * Patient Id
+             * Format: uuid
+             */
+            patient_id: string;
+        };
+        /** ContactInput */
+        ContactInput: {
+            /** Number */
+            number: string;
         };
         /** CreateFollowUpBody */
         CreateFollowUpBody: {
@@ -1463,6 +1801,39 @@ export interface components {
         FollowUpResponse: {
             follow_up: components["schemas"]["FollowUpBody"] | null;
         };
+        /** FollowUpStepCounts */
+        FollowUpStepCounts: {
+            /**
+             * Booked
+             * @default 0
+             */
+            booked: number;
+            /**
+             * Cancelled
+             * @default 0
+             */
+            cancelled: number;
+            /**
+             * Completed
+             * @default 0
+             */
+            completed: number;
+            /**
+             * Contacted
+             * @default 0
+             */
+            contacted: number;
+            /**
+             * Opened
+             * @default 0
+             */
+            opened: number;
+            /**
+             * Returned
+             * @default 0
+             */
+            returned: number;
+        };
         /** FollowUpSubjectBody */
         FollowUpSubjectBody: {
             /**
@@ -1480,6 +1851,40 @@ export interface components {
         HealthResponse: {
             /** Status */
             status: string;
+        };
+        /** HistoryPage */
+        HistoryPage: {
+            /** Items */
+            items: components["schemas"]["MessageBody"][];
+            /** Page */
+            page: number;
+            /** Page Size */
+            page_size: number;
+            /** Total */
+            total: number;
+        };
+        /** InboxPage */
+        InboxPage: {
+            /** Items */
+            items: components["schemas"]["InboxRow"][];
+            /** Page */
+            page: number;
+            /** Page Size */
+            page_size: number;
+            /** Total */
+            total: number;
+        };
+        /** InboxRow */
+        InboxRow: {
+            /**
+             * Automation State
+             * @enum {string}
+             */
+            automation_state: "active" | "needs_staff" | "staff_handling" | "stopped";
+            latest_message: components["schemas"]["MessageBody"];
+            /** Message Count */
+            message_count: number;
+            patient: components["schemas"]["PatientBody"];
         };
         /** ItemCreate */
         ItemCreate: {
@@ -1500,10 +1905,12 @@ export interface components {
         };
         /** ItemDetailResponse */
         ItemDetailResponse: {
+            /** Alerts */
+            alerts: ("out_of_stock" | "low_stock" | "expired" | "expiring_soon")[];
             /** Batch Count */
             batch_count: number;
             /** Batches */
-            batches: components["schemas"]["BatchResponse"][];
+            batches: components["schemas"]["BatchReadResponse"][];
             category: components["schemas"]["CategoryLinkBody"];
             /**
              * Id
@@ -1523,17 +1930,47 @@ export interface components {
             stock: number;
             /** Unit */
             unit: string;
+            /** Usable Stock */
+            usable_stock: number;
         };
         /** ItemListResponse */
         ItemListResponse: {
             /** Items */
-            items: components["schemas"]["ItemResponse"][];
+            items: components["schemas"]["ItemReadResponse"][];
             /** Page */
             page: number;
             /** Page Size */
             page_size: number;
             /** Total */
             total: number;
+        };
+        /** ItemReadResponse */
+        ItemReadResponse: {
+            /** Alerts */
+            alerts: ("out_of_stock" | "low_stock" | "expired" | "expiring_soon")[];
+            /** Batch Count */
+            batch_count: number;
+            category: components["schemas"]["CategoryLinkBody"];
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Low Stock Threshold */
+            low_stock_threshold: number;
+            /** Name */
+            name: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "active" | "inactive";
+            /** Stock */
+            stock: number;
+            /** Unit */
+            unit: string;
+            /** Usable Stock */
+            usable_stock: number;
         };
         /** ItemResponse */
         ItemResponse: {
@@ -1578,7 +2015,7 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
-            created_by: components["schemas"]["ActorBody"];
+            created_by: components["schemas"]["dentacircle__api__lab_work__ActorBody"];
             /** Expected On */
             expected_on: string | null;
             /**
@@ -1641,10 +2078,76 @@ export interface components {
         LoginResponse: {
             user: components["schemas"]["UserResponse"];
         };
+        /** MessageBody */
+        MessageBody: {
+            /** Body */
+            body: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            created_by: components["schemas"]["dentacircle__api__messaging__ActorBody"] | null;
+            /**
+             * Direction
+             * @enum {string}
+             */
+            direction: "inbound" | "outbound";
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Origin
+             * @enum {string}
+             */
+            origin: "staff" | "provider" | "automation";
+            /**
+             * Patient Id
+             * Format: uuid
+             */
+            patient_id: string;
+            /** Provider Sent At */
+            provider_sent_at: string | null;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "received" | "queued" | "sending" | "accepted" | "failed" | "unknown" | "superseded";
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** Metrics */
+        Metrics: {
+            /** Appointments */
+            appointments: number;
+            /** Footfall */
+            footfall: number;
+            /** New Patients */
+            new_patients: number;
+            /** Returning Patients */
+            returning_patients: number;
+            status_counts: components["schemas"]["StatusCounts"];
+            /** Unique Attended Patients */
+            unique_attended_patients: number;
+        };
         /** NameBody */
         NameBody: {
             /** Name */
             name: string;
+        };
+        /** OpenCare */
+        OpenCare: {
+            /** Patients */
+            patients: number;
+            /** Planned */
+            planned: number;
+            /** Started */
+            started: number;
         };
         /** PartyResponse */
         PartyResponse: {
@@ -1655,6 +2158,20 @@ export interface components {
              * Format: uuid
              */
             id: string;
+        };
+        /** PatientBody */
+        PatientBody: {
+            /** Display Id */
+            display_id: string;
+            /** Full Name */
+            full_name: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Status */
+            status: string;
         };
         /** PatientCreate */
         PatientCreate: {
@@ -1737,6 +2254,8 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            /** Status */
+            status: string;
         };
         /** PatientUpdate */
         PatientUpdate: {
@@ -1883,6 +2402,97 @@ export interface components {
             /** Items */
             items: components["schemas"]["SessionItemBody"][];
         };
+        /** ReminderBody */
+        ReminderBody: {
+            /**
+             * Appointment Id
+             * Format: uuid
+             */
+            appointment_id: string;
+            /**
+             * Due At
+             * Format: date-time
+             */
+            due_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Status */
+            status: string;
+        };
+        /** ReminderItem */
+        ReminderItem: {
+            /**
+             * Appointment Id
+             * Format: uuid
+             */
+            appointment_id: string;
+            /**
+             * Due At
+             * Format: date-time
+             */
+            due_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Patient Id
+             * Format: uuid
+             */
+            patient_id: string;
+            /** Patient Name */
+            patient_name: string;
+            /**
+             * Starts At
+             * Format: date-time
+             */
+            starts_at: string;
+            /** Status */
+            status: string;
+        };
+        /** ReminderList */
+        ReminderList: {
+            /** Items */
+            items: components["schemas"]["ReminderItem"][];
+            /** Page */
+            page: number;
+            /** Page Size */
+            page_size: number;
+            /** Total */
+            total: number;
+        };
+        /** Report */
+        Report: {
+            /** Buckets */
+            buckets: components["schemas"]["Bucket"][];
+            /**
+             * From
+             * Format: date
+             */
+            from: string;
+            /**
+             * Group By
+             * @enum {string}
+             */
+            group_by: "day" | "week" | "month";
+            summary: components["schemas"]["Metrics"];
+            /** Timezone */
+            timezone: string;
+            /**
+             * To
+             * Format: date
+             */
+            to: string;
+            /**
+             * Today
+             * Format: date
+             */
+            today: string;
+        };
         /** RescheduleBody */
         RescheduleBody: {
             /** Clinician Id */
@@ -1914,6 +2524,27 @@ export interface components {
             item_name: string;
             /** Quantity */
             quantity: number;
+        };
+        /** ScheduleBody */
+        ScheduleBody: {
+            /** Due At */
+            due_at?: string | null;
+        };
+        /** SendInput */
+        SendInput: {
+            /** Body */
+            body: string;
+            /**
+             * Purpose
+             * @default chat
+             * @enum {string}
+             */
+            purpose: "chat" | "booking_invitation";
+            /**
+             * Request Id
+             * Format: uuid
+             */
+            request_id: string;
         };
         /** SessionEnvelope */
         SessionEnvelope: {
@@ -1989,9 +2620,62 @@ export interface components {
              */
             starts_at: string;
         };
+        /** StatusCounts */
+        StatusCounts: {
+            /**
+             * Arrived
+             * @default 0
+             */
+            arrived: number;
+            /**
+             * Cancelled
+             * @default 0
+             */
+            cancelled: number;
+            /**
+             * Completed
+             * @default 0
+             */
+            completed: number;
+            /**
+             * In Progress
+             * @default 0
+             */
+            in_progress: number;
+            /**
+             * No Show
+             * @default 0
+             */
+            no_show: number;
+            /**
+             * Scheduled
+             * @default 0
+             */
+            scheduled: number;
+        };
+        /** StepBucket */
+        StepBucket: {
+            care: components["schemas"]["CareStepCounts"];
+            follow_ups: components["schemas"]["FollowUpStepCounts"];
+            /**
+             * From
+             * Format: date
+             */
+            from: string;
+            /**
+             * To
+             * Format: date
+             */
+            to: string;
+        };
+        /** StepCounts */
+        StepCounts: {
+            care: components["schemas"]["CareStepCounts"];
+            follow_ups: components["schemas"]["FollowUpStepCounts"];
+        };
         /** TimelineItemBody */
         TimelineItemBody: {
-            actor: components["schemas"]["ActorBody"];
+            actor: components["schemas"]["dentacircle__api__timeline__ActorBody"];
             /**
              * Id
              * Format: uuid
@@ -2187,6 +2871,16 @@ export interface components {
              */
             status: "active" | "inactive";
         };
+        /** ActorBody */
+        dentacircle__api__lab_work__ActorBody: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+        };
         /** StatusBody */
         dentacircle__api__lab_work__StatusBody: {
             /**
@@ -2194,6 +2888,28 @@ export interface components {
              * @enum {string}
              */
             status: "pending" | "ready" | "collected" | "cancelled";
+        };
+        /** ActorBody */
+        dentacircle__api__messaging__ActorBody: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+        };
+        /** ActorBody */
+        dentacircle__api__timeline__ActorBody: {
+            /** Id */
+            id: string | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "staff" | "whatsapp";
+            /** Name */
+            name: string;
         };
     };
     responses: never;
@@ -2204,6 +2920,72 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    appointments_report_analytics_appointments_get: {
+        parameters: {
+            query?: {
+                from?: string | null;
+                to?: string | null;
+                group_by?: "day" | "week" | "month";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Report"];
+                };
+            };
+            /** @description validation_error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    care_follow_ups_report_analytics_care_follow_ups_get: {
+        parameters: {
+            query?: {
+                from?: string | null;
+                to?: string | null;
+                group_by?: "day" | "week" | "month";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CareFollowUpReport"];
+                };
+            };
+            /** @description validation_error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     get_appointment_types_appointment_types_get: {
         parameters: {
             query?: {
@@ -2753,6 +3535,59 @@ export interface operations {
                 };
             };
             /** @description validation_error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    post_reminder_appointments__appointment_id__reminders_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                appointment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScheduleBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReminderBody"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description reminder_conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description invalid_due_at or validation_error */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -3438,6 +4273,35 @@ export interface operations {
             };
         };
     };
+    callback_integrations_messaging_openwa_events_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Webhook-Secret"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     patch_batch_inventory_batches__batch_id__patch: {
         parameters: {
             query?: never;
@@ -3727,6 +4591,7 @@ export interface operations {
                 status?: "active" | "inactive" | "all";
                 category_id?: string | null;
                 q?: string | null;
+                alert?: ("attention" | "out_of_stock" | "low_stock" | "expired" | "expiring_soon") | null;
                 page?: number;
                 page_size?: number;
             };
@@ -4171,6 +5036,58 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    inbox_messages_get: {
+        parameters: {
+            query?: {
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InboxPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    connection_messaging_connection_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConnectionBody"];
                 };
             };
         };
@@ -4896,6 +5813,176 @@ export interface operations {
             };
         };
     };
+    history_patients__patient_id__messages_get: {
+        parameters: {
+            query?: {
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path: {
+                patient_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HistoryPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    send_patients__patient_id__messages_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patient_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SendInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageBody"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_automation_patients__patient_id__messaging_automation_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patient_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AutomationInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContactBody"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_contact_patients__patient_id__messaging_contact_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patient_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContactBody"] | null;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_contact_patients__patient_id__messaging_contact_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patient_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ContactInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContactBody"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     put_patient_status_patients__patient_id__status_put: {
         parameters: {
             query?: never;
@@ -5177,6 +6264,132 @@ export interface operations {
                 };
             };
             /** @description invalid_status or patient_inactive */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_reminders_reminders_get: {
+        parameters: {
+            query?: {
+                view?: "due" | "pending";
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReminderList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_cancel_reminders__reminder_id__cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reminder_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description reminder_conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_complete_reminders__reminder_id__complete_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reminder_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description reminder_conflict */
             409: {
                 headers: {
                     [name: string]: unknown;

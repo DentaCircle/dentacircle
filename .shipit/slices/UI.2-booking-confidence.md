@@ -1,7 +1,7 @@
 # UI.2 Booking confidence
 
-Status: approved
-Proposed branch: slice/UI.2-booking-confidence
+Status: done
+Branch: slice/UI.2-booking-confidence
 Size: M
 
 ## Goal
@@ -20,3 +20,5 @@ Keep the patient and selected appointment details visible while staff book, and 
 ## Scope and verification
 
 No new dependency, migration, API, role change or business rule. First verify existing responses provide the necessary patient identity and duration; if they do not, stop and propose a brief amendment. Map each criterion to automated tests; run web lint, type check and tests. Inspect synthetic-data booking screens at desktop and mobile sizes and save visual proof.
+
+**Done:** merged to main in the consolidated PR 32 ("Polish the clinic workspace experience"). The separate slice PR was closed unmerged because PR 32 included it. Status recorded 2026-12-08.

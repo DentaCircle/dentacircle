@@ -17,12 +17,15 @@ from dentacircle.models.inventory_category import InventoryCategory
 from dentacircle.models.inventory_item import InventoryItem
 from dentacircle.models.inventory_transaction import InventoryTransaction
 from dentacircle.models.lab_work import LabWork
+from dentacircle.models.messaging import Message, MessagingContact
 from dentacircle.models.patient import Patient
 from dentacircle.models.patient_number_counter import PatientNumberCounter
 from dentacircle.models.procedure_resource_rule import ProcedureResourceRule
 from dentacircle.models.recall import Recall
+from dentacircle.models.reminder import Reminder
 from dentacircle.models.timeline_event import TimelineEvent
 from dentacircle.models.user_role import UserRole
+from dentacircle.models.whatsapp_booking_session import WhatsAppBookingSession
 from dentacircle.models.working_hours import ClinicWorkingHours
 
 __all__ = [
@@ -44,10 +47,14 @@ __all__ = [
     "InventoryItem",
     "InventoryTransaction",
     "LabWork",
+    "Message",
+    "MessagingContact",
     "Patient",
     "PatientNumberCounter",
     "ProcedureResourceRule",
     "Recall",
+    "Reminder",
     "TimelineEvent",
     "UserRole",
+    "WhatsAppBookingSession",
 ]

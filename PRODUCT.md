@@ -339,6 +339,8 @@ Also not needed for the MVP: microservices, Kubernetes, multi-region.
   `clinician` read; `receptionist` has no access. Rule changes are audited with field names
   only, and rule delete is a real delete.
 
+- **Inventory alerts (decided in S4.4):** total stock remains the sum of every ledger movement; usable stock excludes batches expired before clinic-local today. Active items alert when usable stock is zero, or at/below a positive threshold, and independently for positive-quantity batches expired before today or expiring today through 30 days ahead. Inactive items show no alerts. Alerts are calculated on reads; no state or migration is added.
+
 ## Open decisions (need the developer's call)
 
 Recommendations are mine, not decisions.
@@ -371,10 +373,15 @@ Beyond the defaults in AGENTS.md, no extra project stops yet.
 
 ## Current state
 
-S0.1 through S1.4 are done. `make dev` starts PostgreSQL, applies migrations, and runs
+S0.1 through S5.3 and S6.1 to S6.4 are done, plus interface polish UI.1 to UI.7. S5.2 lets a linked patient book over WhatsApp, by starting a chat or answering a receptionist's invitation (see `docs/whatsapp-booking.md`). Automatic first contact with a number that has no chat yet is not supported (S5.2c draft); until then the patient messages BOOK first. S5.1 adds a clinic-scoped WhatsApp inbox through a replaceable provider interface, with an optional local OpenWA bridge. Automated checks and local fake-provider proof pass; live pairing, delivery and provider licensing remain deferred until a dedicated test account and phones are available (tracked in `.shipit/open.md`). `make dev` starts PostgreSQL, applies migrations, and runs
 the API and the web app. Sign in at `/login`. The browser posts through the `/api` rewrite,
 so `dc_session` stays on the web origin. The dashboard shows the signed-in user's name,
-roles and clinic from `GET /auth/me`. `/` and `/status` require that session. Create a
+roles and clinic from `GET /auth/me`. Coordination staff see today's clinic-wide agenda
+and links to due follow-ups, recalls, reminders and open lab work. Counts use the existing
+queue totals, and a failed section shows unavailable. Inventory-only users see inventory
+shortcuts and four clickable active-item attention counts (out of stock, low stock, expiring
+soon and expired); coordination users with inventory access see the same section. Counts use
+the inventory filters, fail independently, and may overlap. Receptionists, clinicians and clinic admins can open `/analytics` (linked from the dashboard) for a clinic-local date range of up to 366 days, grouped by day, week or month: appointments by current status, footfall (visits currently arrived, in progress or completed) and unique attended patients split into new and returning by first recorded attendance. It is a live read of current appointment rows, not a historical snapshot, and reads the clinic's full appointment history per request. The same roles can open `/analytics/care-follow-ups` (linked from the dashboard and from `/analytics`) with the same range and grouping: care items added, started, completed and cancelled, and follow-ups opened, contacted, booked, returned, completed and cancelled. These count recorded timeline steps by the clinic-local day they happened, so past periods stay stable; steps from before the timeline began (2026-10-21) are missing. Due-date updates and recalls are not counted. The page also shows care open now (planned and started items, and patients with either) for active patients, independent of the range. `/` and `/status` require that session. Create a
 user with `make create-user`. Deployment is still deferred to the end of Phase 1.
 
 Each clinic has a timezone, weekly working hours, a default appointment duration and
@@ -523,9 +530,10 @@ a change that would go below zero. Each transaction writes one `inventory_transa
 audit event in the same transaction. The item page shows calculated stock, batch quantities,
 and a paginated history; the list shows a Stock column. A clinician can read stock and history
 and cannot use the forms. A receptionist is refused. A batch is a number plus an optional expiry;
-`expired` is calculated from the clinic-local date and is not stored. Expired batches still
-count in stock until S4.4. Items are deactivated, never deleted. Item and batch setup writes
-audit events with field names only (migration `0018`).
+`expired` is calculated from the clinic-local date and is not stored. Total stock includes
+expired batches, while usable stock excludes batches expired before clinic-local today. Items
+are deactivated, never deleted. Item and batch setup writes audit events with field names only
+(migration `0018`).
 
 `inventory_admin` and `clinic_admin` can set visit-type rules on
 `/inventory/rules`: each rule names one active item and a whole quantity from 1 to 1,000
@@ -535,5 +543,12 @@ the API writes `consumption` transactions in the same transaction as the status 
 linked by `inventory_transaction.appointment_id`, taking earliest unexpired batch stock
 first and never blocking completion on short stock. Item history shows "Used in visit"
 with a link to that visit's calendar day. Rule writes and each consumption write audit
-events with field names only. A care session does not consume stock. Low-stock and
-expiring alerts are not in yet (S4.4).
+events with field names only. A care session does not consume stock.
+
+Inventory list and detail reads include calculated usable stock and low-stock, out-of-stock,
+expired and expiring-soon alerts. Alerts use the clinic-local date, inactive items show none,
+and list filtering happens before count and paging. No alert state is stored. Inventory writers
+can restock or adjust batches from item detail; clinicians see the same stock attention
+information without write controls.
+
+For a future scheduled visit of an active patient, receptionist, clinician and clinic admin can schedule one staff reminder for now or a chosen time before the visit. Due and All pending queues use clinic-local time. Staff complete or cancel reminders manually. Rescheduling to a different start, cancelling, arrival and no-show cancel a pending reminder, with audit recorded in the same transaction. Reminders do not message patients or change follow-up, recall or appointment state. Migration `0024` adds the clinic-scoped reminder table.

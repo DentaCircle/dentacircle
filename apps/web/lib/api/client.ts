@@ -87,7 +87,7 @@ export type CalendarVisit = {
   starts_at: string;
   ends_at: string;
   status: string;
-  patient: { id: string; full_name: string; display_id: string };
+  patient: { id: string; full_name: string; display_id: string; status?: string };
   clinician: { id: string; full_name: string };
   appointment_type: { id: string; name: string };
 };
@@ -112,6 +112,17 @@ export function listAppointments(
   const params = new URLSearchParams({ from: rangeFrom, to: rangeTo });
   if (clinicianId !== null && clinicianId !== "") params.set("clinician_id", clinicianId);
   return getJson(`/appointments?${params.toString()}`, calendarListData, cookieHeaders(cookieHeader));
+}
+
+// The dashboard needs the authoritative total, even when the list has more pages.
+export type ReminderTotal = Pick<components["schemas"]["ReminderList"], "total">;
+
+export function listReminderTotal(cookieHeader: string): Promise<ApiResult<ReminderTotal>> {
+  return getJson("/reminders?view=due&page=1", (value) => {
+    if (!isRecord(value) || !Array.isArray(value.items)) return null;
+    const total = numberField(value, "total");
+    return total === null || !Number.isSafeInteger(total) || total < 0 ? null : { total };
+  }, cookieHeaders(cookieHeader));
 }
 
 export type AppointmentStatusTarget = "arrived" | "in_progress" | "completed" | "no_show";
@@ -262,7 +273,7 @@ export type TimelineItem = {
   id: string;
   kind: TimelineKind;
   occurred_at: string;
-  actor: { id: string; name: string };
+  actor: { id: string | null; name: string; kind: "staff" | "whatsapp" };
   subject: TimelineSubject;
 };
 
@@ -517,6 +528,8 @@ export function listClinicLabWork(
 export type InventoryCategory = { id: string; name: string; item_count: number };
 export type InventoryItemStatus = "active" | "inactive";
 export type InventoryListStatus = "active" | "inactive" | "all";
+export type InventoryAlert = "out_of_stock" | "low_stock" | "expired" | "expiring_soon";
+export type InventoryAlertFilter = InventoryAlert | "attention" | "";
 export type InventoryItem = {
   id: string;
   name: string;
@@ -526,12 +539,15 @@ export type InventoryItem = {
   status: InventoryItemStatus;
   batch_count: number;
   stock: number;
+  usable_stock: number;
+  alerts: InventoryAlert[];
 };
 export type InventoryBatch = {
   id: string;
   batch_number: string;
   expiry_on: string | null;
   expired: boolean;
+  expiring_soon: boolean;
   quantity: number;
   created_at: string;
 };
@@ -575,12 +591,14 @@ export function listInventoryItems(
   query: string,
   page: number,
   pageSize = 20,
+  alert: InventoryAlertFilter = "",
 ): Promise<ApiResult<InventoryItemPage>> {
   const params = new URLSearchParams({
     status,
     page: String(page),
     page_size: String(pageSize),
   });
+  if (alert !== "") params.set("alert", alert);
   if (categoryId !== "") params.set("category_id", categoryId);
   if (query !== "") params.set("q", query);
   return getJson(
@@ -1123,13 +1141,14 @@ function calendarVisitData(value: unknown): CalendarVisit | null {
 
 function patientSummaryData(
   value: unknown,
-): { id: string; full_name: string; display_id: string } | null {
+): { id: string; full_name: string; display_id: string; status?: string } | null {
   if (!isRecord(value)) return null;
   const id = stringField(value, "id");
   const fullName = stringField(value, "full_name");
   const displayId = stringField(value, "display_id");
   if (id === null || fullName === null || displayId === null) return null;
-  return { id, full_name: fullName, display_id: displayId };
+  const status = stringField(value, "status");
+  return { id, full_name: fullName, display_id: displayId, ...(status === null ? {} : { status }) };
 }
 
 function upcomingListData(value: unknown): UpcomingVisit[] | null {
@@ -1262,12 +1281,23 @@ function isTimelineKind(value: unknown): value is TimelineKind {
   return typeof value === "string" && TIMELINE_KINDS.some((kind) => kind === value);
 }
 
-function timelineActorData(value: unknown): { id: string; name: string } | null {
+function timelineActorData(value: unknown): TimelineItem["actor"] | null {
+  if (!isRecord(value)) return null;
+  const name = stringField(value, "name");
+  if (name === null) return null;
+  if (value.kind === "whatsapp" && value.id === null) {
+    return { id: null, name, kind: "whatsapp" };
+  }
+  const id = stringField(value, "id");
+  if (value.kind !== "staff" || id === null) return null;
+  return { id, name, kind: "staff" };
+}
+
+function staffActorData(value: unknown): { id: string; name: string } | null {
   if (!isRecord(value)) return null;
   const id = stringField(value, "id");
   const name = stringField(value, "name");
-  if (id === null || name === null) return null;
-  return { id, name };
+  return id === null || name === null ? null : { id, name };
 }
 
 function timelineSubjectData(kind: TimelineKind, value: unknown): TimelineSubject | undefined {
@@ -1370,7 +1400,7 @@ function documentItemData(value: unknown): DocumentItem | null {
   const contentType = value.content_type;
   if (id === null || filename === null || sizeBytes === null || uploadedAt === null) return null;
   if (!isDocumentContentType(contentType)) return null;
-  const uploadedBy = timelineActorData(value.uploaded_by);
+  const uploadedBy = staffActorData(value.uploaded_by);
   const appointment = documentAppointmentData(value.appointment);
   const followUp = documentFollowUpData(value.follow_up);
   const labWork = documentLabWorkData(value.lab_work);
@@ -1426,7 +1456,7 @@ function labWorkItemData(value: unknown): LabWorkItem | null {
   if (expectedOn !== null && typeof expectedOn !== "string") return null;
   const appointment = documentAppointmentData(value.appointment);
   const patient = labPatientData(value.patient);
-  const createdBy = timelineActorData(value.created_by);
+  const createdBy = staffActorData(value.created_by);
   if (appointment === undefined || patient === null || createdBy === null) return null;
   return {
     id,
@@ -1699,6 +1729,9 @@ function inventoryItemData(value: unknown): InventoryItem | null {
   const threshold = numberField(value, "low_stock_threshold");
   const batchCount = numberField(value, "batch_count");
   const stock = numberField(value, "stock");
+  const usable = numberField(value, "usable_stock");
+  const alerts = value.alerts;
+  if (!Array.isArray(alerts) || !alerts.every((a) => a === "out_of_stock" || a === "low_stock" || a === "expired" || a === "expiring_soon")) return null;
   const status = value.status;
   const category = inventoryCategoryLinkData(value.category);
   if (
@@ -1707,7 +1740,7 @@ function inventoryItemData(value: unknown): InventoryItem | null {
     unit === null ||
     threshold === null ||
     batchCount === null ||
-    stock === null
+    stock === null || usable === null
   ) {
     return null;
   }
@@ -1721,6 +1754,8 @@ function inventoryItemData(value: unknown): InventoryItem | null {
     status,
     batch_count: batchCount,
     stock,
+    usable_stock: usable,
+    alerts,
   };
 }
 
@@ -1741,12 +1776,13 @@ function inventoryBatchData(value: unknown): InventoryBatch | null {
   if (id === null || batchNumber === null || createdAt === null) return null;
   if (expiry !== null && typeof expiry !== "string") return null;
   const quantity = numberField(value, "quantity");
-  if (typeof value.expired !== "boolean" || quantity === null) return null;
+  if (typeof value.expired !== "boolean" || typeof value.expiring_soon !== "boolean" || quantity === null) return null;
   return {
     id,
     batch_number: batchNumber,
     expiry_on: expiry,
     expired: value.expired,
+    expiring_soon: value.expiring_soon,
     quantity,
     created_at: createdAt,
   };

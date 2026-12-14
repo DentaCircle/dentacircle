@@ -1,7 +1,7 @@
 # UI.5 Calendar navigation and empty states
 
-Status: approved
-Proposed branch: slice/UI.5-calendar-navigation
+Status: done
+Branch: slice/UI.5-calendar-navigation
 Size: S–M
 
 ## Goal
@@ -18,3 +18,5 @@ Help staff move to a requested calendar date and start a booking when the calend
 ## Scope and verification
 
 No new dependency, migration, API or permissions. Map criteria to automated tests; run web lint, type check and tests. Capture calendar and queue empty states using synthetic data on desktop and mobile.
+
+**Done:** merged to main in the consolidated PR 32 ("Polish the clinic workspace experience"). The separate slice PR was closed unmerged because PR 32 included it. Status recorded 2026-12-08.
