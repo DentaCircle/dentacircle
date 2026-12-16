@@ -191,6 +191,7 @@ test("a status click updates the page and a double click sends one request", asy
     headers: { "content-type": "application/json" },
     credentials: "same-origin",
     body: JSON.stringify({ status: "inactive" }),
+    signal: expect.any(AbortSignal),
   });
   resolveFetch({ ok: true, status: 200, json: () => Promise.resolve({}) });
   await Promise.all([first, second]);
