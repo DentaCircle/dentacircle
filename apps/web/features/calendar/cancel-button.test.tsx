@@ -1,8 +1,10 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, test, vi } from "vitest";
 
 import { CancelButton } from "@/features/calendar/cancel-button";
+import { REQUEST_TIMEOUT_MS } from "@/lib/api/errors";
+import { hangingFetch, passTime } from "@/lib/test/hanging-fetch";
 
 const push = vi.hoisted(() => vi.fn());
 const refresh = vi.hoisted(() => vi.fn());
@@ -60,6 +62,7 @@ test("a double click cancels once and reloads with the notice", async () => {
   expect(fetchMock).toHaveBeenCalledWith("/api/appointments/visit-1/cancel", {
     method: "POST",
     credentials: "same-origin",
+    signal: expect.any(AbortSignal),
   });
   expect(push).toHaveBeenCalledWith(
     "/calendar?view=week&date=2026-10-14&clinician=clinician-1&notice=cancelled",
@@ -108,4 +111,34 @@ test("confirmation opens in a dialog and Escape returns to the unchanged action"
   await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
   expect(trigger).toBeInTheDocument();
   expect(fetchMock).not.toHaveBeenCalled();
+});
+
+test("a timeout clears pending, shows the fixed copy, and only a deliberate retry sends again", async () => {
+  vi.useFakeTimers();
+  try {
+    const fetchMock = hangingFetch();
+    vi.stubGlobal("fetch", fetchMock);
+    render(<CancelButton appointmentId="visit-1" returnHref="/calendar?view=day&date=2026-10-14" />);
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    const yes = screen.getByRole("button", { name: "Yes, cancel" });
+
+    fireEvent.click(yes);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(yes).toBeDisabled();
+    await passTime(REQUEST_TIMEOUT_MS - 1);
+    expect(yes).toBeDisabled();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+
+    await passTime(1);
+    expect(screen.getByRole("alert")).toHaveTextContent("Something went wrong.");
+    expect(yes).toBeEnabled();
+    expect(push).not.toHaveBeenCalled();
+    await passTime(10 * REQUEST_TIMEOUT_MS);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(yes);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  } finally {
+    vi.useRealTimers();
+  }
 });
