@@ -64,6 +64,10 @@ def test_roles_and_validation(api: TestClient) -> None:
         {"from": "2999-01-01", "to": "2999-01-02"},
     ):
         assert api.get("/analytics/appointments", cookies=auth, params=params).status_code == 422
+    reversed_range = api.get(
+        "/analytics/appointments", cookies=auth, params={"from": "2026-02-01", "to": "2026-01-01"}
+    )
+    assert reversed_range.json()["error"]["message"] == "The request is not valid."
 
 
 def test_current_values_and_clinic_isolation(api: TestClient) -> None:
