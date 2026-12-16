@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { requireUser } from "@/features/auth/current-user";
 import { sessionCookieHeader } from "@/features/patients/session";
+import { canUseReminders } from "@/features/reminders/access";
 import { ReminderActions } from "@/features/reminders/actions";
 import { apiBaseUrl, getClinicDay } from "@/lib/api/client";
 
@@ -10,7 +11,7 @@ type Data = { items: Item[]; total: number; page: number; page_size: number };
 
 export default async function RemindersPage({ searchParams }: { searchParams: Promise<{ view?: string; page?: string }> }) {
   const user = await requireUser();
-  if (!user.roles.some((role) => ["receptionist", "clinician", "clinic_admin"].includes(role))) return <p role="alert">You do not have access.</p>;
+  if (!canUseReminders(user.roles)) return <p role="alert">You do not have access.</p>;
   const params = await searchParams;
   const view = params.view === "pending" ? "pending" : "due";
   const parsed = Number(params.page ?? "1");
