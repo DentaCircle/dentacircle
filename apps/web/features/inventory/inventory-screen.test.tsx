@@ -79,6 +79,23 @@ test("the inventory page lists items and the status switch", () => {
   expect(screen.getByRole("button", { name: "Add category" })).toBeInTheDocument();
 });
 
+test("the inventory search input matches the API search limit", () => {
+  render(
+    <InventoryListScreen
+      status="ready"
+      rows={[gloves]}
+      categories={categories}
+      total={1}
+      page={1}
+      pageSize={20}
+      filter={{ status: "active", categoryId: "", query: "" }}
+      notice={null}
+      canWrite
+    />,
+  );
+  expect(screen.getByLabelText("Search by name")).toHaveAttribute("maxLength", "200");
+});
+
 test("an empty list says there are no inventory items yet", () => {
   render(
     <InventoryListScreen

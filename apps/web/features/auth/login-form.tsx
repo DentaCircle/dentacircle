@@ -58,6 +58,7 @@ export function LoginForm() {
           name="email"
           type="email"
           autoComplete="username"
+          maxLength={254}
           value={email}
           onChange={(event) => setEmail(event.target.value)}
         />
@@ -69,6 +70,7 @@ export function LoginForm() {
           name="password"
           type="password"
           autoComplete="current-password"
+          maxLength={1024}
           value={password}
           onChange={(event) => setPassword(event.target.value)}
         />

@@ -120,3 +120,9 @@ function stubFetch(value: unknown): ReturnType<typeof vi.fn> {
   vi.stubGlobal("fetch", fetchMock);
   return fetchMock;
 }
+
+test("the login inputs match the API length limits", () => {
+  render(<LoginForm />);
+  expect(screen.getByLabelText("Email")).toHaveAttribute("maxLength", "254");
+  expect(screen.getByLabelText("Password")).toHaveAttribute("maxLength", "1024");
+});

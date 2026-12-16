@@ -4,7 +4,7 @@ from datetime import time
 from typing import Annotated, Self
 
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel, Field, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from dentacircle.core.access import SessionDep, require_roles
 from dentacircle.domain.clinic_day import (
@@ -30,6 +30,8 @@ clinic_admin_only = require_roles("clinic_admin")
 
 
 class WorkingHoursInterval(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     weekday: int = Field(ge=0, le=6)
     opens_at: time
     closes_at: time
@@ -42,6 +44,8 @@ class WorkingHoursInterval(BaseModel):
 
 
 class ClinicDayBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     timezone: str
     default_appointment_minutes: int = Field(ge=MIN_DURATION_MINUTES, le=MAX_DURATION_MINUTES)
     working_hours: list[WorkingHoursInterval]
