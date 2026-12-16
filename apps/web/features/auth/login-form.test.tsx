@@ -1,8 +1,10 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, test, vi } from "vitest";
 
 import { LoginForm } from "@/features/auth/login-form";
+import { REQUEST_TIMEOUT_MS } from "@/lib/api/errors";
+import { hangingFetch, passTime } from "@/lib/test/hanging-fetch";
 
 const push = vi.hoisted(() => vi.fn());
 const refresh = vi.hoisted(() => vi.fn());
@@ -31,6 +33,7 @@ test("posts credentials and goes to the dashboard on success", async () => {
     headers: { "content-type": "application/json" },
     credentials: "same-origin",
     body: JSON.stringify({ email: "a@x.test", password: "secret-value" }),
+    signal: expect.any(AbortSignal),
   });
   expect(push).toHaveBeenCalledWith("/");
   expect(refresh).toHaveBeenCalledOnce();
@@ -125,4 +128,35 @@ test("the login inputs match the API length limits", () => {
   render(<LoginForm />);
   expect(screen.getByLabelText("Email")).toHaveAttribute("maxLength", "254");
   expect(screen.getByLabelText("Password")).toHaveAttribute("maxLength", "1024");
+});
+
+test("a timeout clears pending, shows the fixed copy, and only a deliberate retry sends again", async () => {
+  vi.useFakeTimers();
+  try {
+    const fetchMock = hangingFetch();
+    vi.stubGlobal("fetch", fetchMock);
+    render(<LoginForm />);
+    fireEvent.change(screen.getByLabelText("Email"), { target: { value: "a@x.test" } });
+    fireEvent.change(screen.getByLabelText("Password"), { target: { value: "secret-value" } });
+    const button = screen.getByRole("button", { name: "Sign in" });
+
+    fireEvent.click(button);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(button).toBeDisabled();
+    await passTime(REQUEST_TIMEOUT_MS - 1);
+    expect(button).toBeDisabled();
+
+    await passTime(1);
+    expect(screen.getByRole("alert")).toHaveTextContent("Could not reach the server.");
+    expect(button).toBeEnabled();
+    expect(push).not.toHaveBeenCalled();
+    await passTime(10 * REQUEST_TIMEOUT_MS);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    fireEvent.change(screen.getByLabelText("Password"), { target: { value: "secret-value" } });
+    fireEvent.click(button);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  } finally {
+    vi.useRealTimers();
+  }
 });

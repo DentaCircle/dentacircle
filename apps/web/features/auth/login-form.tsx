@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { fetchWithTimeout } from "@/lib/api/transport";
 
 const WRONG_CREDENTIALS_MESSAGE = "Email or password is wrong.";
 const MISSING_CREDENTIALS_MESSAGE = "Enter an email and password.";
@@ -27,7 +28,7 @@ export function LoginForm() {
     setMessage(null);
 
     try {
-      const response = await fetch("/api/auth/login", {
+      const response = await fetchWithTimeout("/api/auth/login", {
         method: "POST",
         headers: { "content-type": "application/json" },
         credentials: "same-origin",

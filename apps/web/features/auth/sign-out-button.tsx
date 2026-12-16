@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 
 import { Button } from "@/components/ui/button";
+import { fetchWithTimeout } from "@/lib/api/transport";
 
 export function SignOutButton() {
   const router = useRouter();
@@ -13,7 +14,7 @@ export function SignOutButton() {
     if (isSubmitting) return;
     setIsSubmitting(true);
     try {
-      const response = await fetch("/api/auth/logout", {
+      const response = await fetchWithTimeout("/api/auth/logout", {
         method: "POST",
         credentials: "same-origin",
       });
