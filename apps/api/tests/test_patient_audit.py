@@ -145,7 +145,7 @@ def test_audit_repository_has_no_update_or_delete() -> None:
         for name, value in vars(AuditRepository).items()
         if callable(value) and not name.startswith("_")
     }
-    assert public == {"add", "list_for_entity"}
+    assert public == {"add", "list_for_entity", "list_for_clinic"}
 
 
 def _register(clinic_id: UUID, actor_id: UUID) -> UUID:
