@@ -3,8 +3,9 @@ import { expect, test } from "vitest";
 
 import StatusLoading from "@/app/(app)/status/loading";
 
-test("shows a loading message while status is checked", () => {
+test("announces that status is being checked with the shared skeleton", () => {
   render(<StatusLoading />);
-
-  expect(screen.getByText("Checking status")).toBeInTheDocument();
+  const status = screen.getByRole("status", { name: "Checking status" });
+  expect(status).toHaveTextContent("Checking status…");
+  expect(status.querySelector("[aria-hidden='true']")).toHaveClass("motion-safe:animate-pulse");
 });
