@@ -3,6 +3,8 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, expect, test, vi } from "vitest";
 
 import { Conversation } from "@/features/messages/conversation";
+import { REQUEST_TIMEOUT_MS } from "@/lib/api/errors";
+import { hangingFetch, passTime } from "@/lib/test/hanging-fetch";
 
 const patientId = "00000000-0000-4000-8000-000000000001";
 function setup(status = "active", body = "<b>not markup</b>") {
@@ -242,4 +244,68 @@ test("an uncertain invitation reuses its request id after refresh", async () => 
   const second = JSON.parse(String(posts[1][1]?.body));
   expect(first.purpose).toBe("booking_invitation");
   expect(second).toEqual(first);
+});
+
+test("a timed-out load shows the fixed copy and does not load again by itself", async () => {
+  vi.useFakeTimers();
+  try {
+    const fetcher = hangingFetch();
+    vi.stubGlobal("fetch", fetcher);
+    render(<Conversation patientId={patientId} timezone="Asia/Kolkata" clinicName="Synthetic Clinic" />);
+    await passTime(0);
+    expect(fetcher).toHaveBeenCalledTimes(4);
+
+    await passTime(REQUEST_TIMEOUT_MS - 1);
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    await passTime(1);
+    expect(screen.getByRole("alert")).toHaveTextContent("Conversation could not be loaded.");
+
+    await passTime(10 * REQUEST_TIMEOUT_MS);
+    expect(fetcher).toHaveBeenCalledTimes(4);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+test("timed-out send and take over clear pending, show fixed copy, and send nothing more by themselves", async () => {
+  vi.useFakeTimers();
+  try {
+    const hanging = hangingFetch();
+    const fetcher = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (init?.method === "POST" || init?.method === "PUT") return hanging(input, init);
+      const path = String(input);
+      if (path.endsWith("/messaging-contact")) return Response.json({ id: "contact", patient_id: patientId, number: "+15551234567", automation_state: "active" });
+      if (path.includes("/messages?")) return Response.json({ items: [], total: 0, page: 1, page_size: 20 });
+      if (path.endsWith("/messaging/connection")) return Response.json({ status: "connected", can_send_text: true });
+      return Response.json({ id: patientId, full_name: "Synthetic Example", display_id: "P-0001", status: "active" });
+    });
+    vi.stubGlobal("fetch", fetcher);
+    render(<Conversation patientId={patientId} timezone="Asia/Kolkata" clinicName="Synthetic Clinic" />);
+    await passTime(0);
+    const writes = () => fetcher.mock.calls.filter(([, init]) => init?.method === "POST" || init?.method === "PUT");
+
+    fireEvent.change(screen.getByLabelText("Message"), { target: { value: "Hello" } });
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    expect(writes()).toHaveLength(1);
+    expect(screen.getByRole("button", { name: "Refresh" })).toBeDisabled();
+    await passTime(REQUEST_TIMEOUT_MS);
+    expect(screen.getByRole("alert")).toHaveTextContent("Send outcome is uncertain.");
+    expect(screen.getByRole("button", { name: "Refresh" })).toBeEnabled();
+
+    const takeOver = screen.getByRole("button", { name: "Take over" });
+    fireEvent.click(takeOver);
+    expect(writes()).toHaveLength(2);
+    expect(takeOver).toBeDisabled();
+    await passTime(REQUEST_TIMEOUT_MS);
+    expect(screen.getByRole("alert")).toHaveTextContent("Handling could not be confirmed. Refresh the conversation.");
+    expect(takeOver).toBeEnabled();
+
+    await passTime(10 * REQUEST_TIMEOUT_MS);
+    expect(writes()).toHaveLength(2);
+
+    fireEvent.click(takeOver);
+    expect(writes()).toHaveLength(3);
+  } finally {
+    vi.useRealTimers();
+  }
 });
