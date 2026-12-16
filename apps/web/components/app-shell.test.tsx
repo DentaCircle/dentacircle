@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
 
 import { AppShell } from "@/components/app-shell";
@@ -63,4 +63,21 @@ test("sidebar is hidden below md and the menu button is hidden from md up", () =
   expect(screen.getByRole("complementary").className).toContain("hidden");
   expect(screen.getByRole("complementary").className).toContain("md:block");
   expect(screen.getByRole("button", { name: "Open menu" }).className).toContain("md:hidden");
+});
+
+test("desktop and mobile nav both get the user's roles", async () => {
+  const { default: userEvent } = await import("@testing-library/user-event");
+  const user = userEvent.setup();
+  render(
+    <AppShell user={{ ...syntheticUser, roles: ["inventory_admin"] }}>
+      <p>page body</p>
+    </AppShell>,
+  );
+
+  const sidebarLinks = within(screen.getByRole("complementary")).getAllByRole("link").map((link) => link.textContent);
+  expect(sidebarLinks).toEqual(["Dashboard", "Inventory", "Status"]);
+
+  await user.click(screen.getByRole("button", { name: "Open menu" }));
+  const sheetLinks = within(screen.getByRole("dialog")).getAllByRole("link").map((link) => link.textContent);
+  expect(sheetLinks).toEqual(sidebarLinks);
 });
