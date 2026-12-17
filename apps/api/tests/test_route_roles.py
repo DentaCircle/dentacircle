@@ -51,6 +51,7 @@ ROUTE_ROLES: dict[tuple[str, str], frozenset[str] | str] = {
     ("PUT", "/clinic/day"): ADMIN,
     ("POST", "/appointment-types"): ADMIN,
     ("PUT", "/appointment-types/{type_id}"): ADMIN,
+    ("GET", "/audit-events"): ADMIN,
     # Analytics
     ("GET", "/analytics/appointments"): CARE_TEAM,
     ("GET", "/analytics/care-follow-ups"): CARE_TEAM,
@@ -187,8 +188,8 @@ def test_route_roles_match_the_pin(monkeypatch: pytest.MonkeyPatch) -> None:
     assert changed == {}
 
 
-def test_the_pin_covers_84_route_and_method_pairs() -> None:
-    assert len(ROUTE_ROLES) == 84
+def test_the_pin_covers_85_route_and_method_pairs() -> None:
+    assert len(ROUTE_ROLES) == 85
 
 
 def _concrete(path: str) -> str:
