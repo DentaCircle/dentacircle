@@ -14,7 +14,7 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 
-export function MobileNav() {
+export function MobileNav({ roles }: { roles: readonly string[] }) {
   const [isOpen, setIsOpen] = useState(false);
 
   return (
@@ -30,7 +30,7 @@ export function MobileNav() {
           <SheetDescription className="sr-only">Navigate your clinic workspace.</SheetDescription>
         </SheetHeader>
         <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-5">
-          <MainNav onNavigate={() => setIsOpen(false)} />
+          <MainNav roles={roles} onNavigate={() => setIsOpen(false)} />
         </div>
       </SheetContent>
     </Sheet>
