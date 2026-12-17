@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
 import { messageActor, messageState } from "@/features/messages/message-labels";
+import { fetchWithTimeout } from "@/lib/api/transport";
 
 import type { components } from "@/lib/api/schema";
 
@@ -19,10 +20,10 @@ export function Inbox({ timezone }: { timezone: string }) {
   const load = useCallback(async () => {
     setError("");
     try {
-      const options = () => ({ cache: "no-store" as const, signal: AbortSignal.timeout(10_000) });
+      const options = { cache: "no-store" as const };
       const [response, status] = await Promise.all([
-        fetch(`/api/messages?page=${page}`, options()),
-        fetch("/api/messaging/connection", options()),
+        fetchWithTimeout(`/api/messages?page=${page}`, options),
+        fetchWithTimeout("/api/messaging/connection", options),
       ]);
       if (!response.ok) {
         setError(response.status === 403
