@@ -41,10 +41,18 @@ def _strings(nodes: list[ast.expr]) -> set[str]:
 
 
 def _literal_changed_fields() -> set[str]:
-    """Every string written inside a `changed_fields=[...]` or `changed.append(...)`."""
+    """Every string in a `record(...)` changed_fields list (keyword or positional),
+    a `changed = [...]` list, or a `changed.append(...)` call."""
     found: set[str] = set()
     for path in sorted(SOURCE.rglob("*.py")):
         for node in ast.walk(ast.parse(path.read_text())):
+            if (
+                isinstance(node, ast.Call)
+                and (getattr(node.func, "id", None) or getattr(node.func, "attr", None)) == "record"
+                and len(node.args) > 6
+                and isinstance(node.args[6], ast.List)
+            ):
+                found |= _strings(node.args[6].elts)
             if isinstance(node, ast.keyword) and node.arg == "changed_fields":
                 if isinstance(node.value, ast.List):
                     found |= _strings(node.value.elts)

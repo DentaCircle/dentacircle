@@ -18,6 +18,7 @@ AUDIT_FIELD_NAMES: frozenset[str] = frozenset(
     {
         "appointment_id",
         "appointment_type_id",
+        "automation_state",
         "batch_number",
         "booked_appointment_id",
         "category_id",
@@ -36,6 +37,7 @@ AUDIT_FIELD_NAMES: frozenset[str] = frozenset(
         "resolved_at",
         "source_appointment_id",
         "starts_at",
+        "state",
         "status",
         "title",
         "unit",
