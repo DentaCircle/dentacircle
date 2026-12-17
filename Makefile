@@ -1,4 +1,4 @@
-.PHONY: lint typecheck test check db-up db-down api-dev migrate web-dev web-build api-types create-user dev
+.PHONY: lint typecheck test check db-up db-down api-dev migrate web-dev web-build api-types create-user seed-demo dev
 
 API_HOST ?= 127.0.0.1
 
@@ -40,6 +40,9 @@ web-build:
 
 create-user:
 	cd apps/api && uv run python scripts/create_user.py $(ARGS)
+
+seed-demo:
+	cd apps/api && uv run python scripts/seed_demo.py
 
 api-types:
 	cd apps/api && uv run python scripts/export_openapi.py
