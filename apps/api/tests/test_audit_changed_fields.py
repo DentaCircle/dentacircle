@@ -32,6 +32,14 @@ from tests.test_migrations import _config
 SOURCE = Path(__file__).resolve().parents[1] / "src" / "dentacircle"
 
 
+def _strings(nodes: list[ast.expr]) -> set[str]:
+    return {
+        node.value
+        for node in nodes
+        if isinstance(node, ast.Constant) and isinstance(node.value, str)
+    }
+
+
 def _literal_changed_fields() -> set[str]:
     """Every string written inside a `changed_fields=[...]` or `changed.append(...)`."""
     found: set[str] = set()
@@ -39,16 +47,12 @@ def _literal_changed_fields() -> set[str]:
         for node in ast.walk(ast.parse(path.read_text())):
             if isinstance(node, ast.keyword) and node.arg == "changed_fields":
                 if isinstance(node.value, ast.List):
-                    found |= {
-                        item.value for item in node.value.elts if isinstance(item, ast.Constant)
-                    }
+                    found |= _strings(node.value.elts)
             if isinstance(node, ast.Assign) and any(
                 isinstance(target, ast.Name) and target.id == "changed" for target in node.targets
             ):
                 if isinstance(node.value, ast.List):
-                    found |= {
-                        item.value for item in node.value.elts if isinstance(item, ast.Constant)
-                    }
+                    found |= _strings(node.value.elts)
             if (
                 isinstance(node, ast.Call)
                 and isinstance(node.func, ast.Attribute)
@@ -56,7 +60,7 @@ def _literal_changed_fields() -> set[str]:
                 and isinstance(node.func.value, ast.Name)
                 and node.func.value.id == "changed"
             ):
-                found |= {item.value for item in node.args if isinstance(item, ast.Constant)}
+                found |= _strings(node.args)
     return found
 
 
