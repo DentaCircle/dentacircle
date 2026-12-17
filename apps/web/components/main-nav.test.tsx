@@ -70,3 +70,18 @@ test("the sidebar shows only the entries the roles can open", () => {
   expect(screen.queryByRole("link", { name: "Inventory" })).not.toBeInTheDocument();
   expect(screen.getByRole("link", { name: "Messages" })).toHaveAttribute("href", "/messages");
 });
+
+test("the audit log entry links to /audit for clinic_admin and is current there", () => {
+  path.value = "/audit";
+  render(<MainNav roles={["clinic_admin"]} />);
+
+  const link = screen.getByRole("link", { name: "Audit log" });
+  expect(link).toHaveAttribute("href", "/audit");
+  expect(link).toHaveAttribute("aria-current", "page");
+});
+
+test("a clinician does not see the audit log entry", () => {
+  render(<MainNav roles={["clinician"]} />);
+
+  expect(screen.queryByRole("link", { name: "Audit log" })).toBeNull();
+});
