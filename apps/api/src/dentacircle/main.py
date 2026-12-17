@@ -14,6 +14,7 @@ from starlette.types import Receive, Scope, Send
 from dentacircle.api.analytics import router as analytics_router
 from dentacircle.api.appointment_types import router as appointment_types_router
 from dentacircle.api.appointments import router as appointments_router
+from dentacircle.api.audit import router as audit_router
 from dentacircle.api.auth import router as auth_router
 from dentacircle.api.care import router as care_router
 from dentacircle.api.care_sessions import router as care_sessions_router
@@ -103,6 +104,7 @@ def create_app() -> FastAPI:
     application.include_router(messaging_router)
     application.include_router(inventory_router)
     application.include_router(resource_rules_router)
+    application.include_router(audit_router)
     return application
 
 
