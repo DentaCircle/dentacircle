@@ -7,6 +7,7 @@ import {
 
 import { Button } from "@/components/ui/button";
 import { wallTime } from "@/features/appointments/wall-time";
+import { canReadAudit } from "@/features/audit/client";
 import { inventoryHref } from "@/features/inventory/links";
 import type { DashboardData, InventoryCounts } from "@/features/dashboard/load-dashboard";
 import type { CalendarVisit, CurrentUser } from "@/lib/api/client";
@@ -33,6 +34,12 @@ export function DashboardScreen({ user, data }: DashboardProps) {
               <li key={role} className="capitalize">{role.replaceAll("_", " ")}</li>
             ))}
           </ul>
+          {canReadAudit(user.roles) ? (
+            <>
+              <span aria-hidden="true">·</span>
+              <Link href="/audit" className="font-medium text-primary">Audit log</Link>
+            </>
+          ) : null}
         </div>
       </footer>
     </section>

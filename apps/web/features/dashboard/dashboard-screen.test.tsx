@@ -104,3 +104,14 @@ test("analytics links appear for coordination roles only", () => {
   render(<DashboardScreen user={{ ...user, roles: ["inventory_admin"] }} data={{ ...blank, mode: "inventory" }} />);
   expect(screen.queryByRole("link", { name: /analytics/i })).not.toBeInTheDocument();
 });
+
+test("shows the Audit log link to clinic_admin users only", () => {
+  const { unmount } = render(<DashboardScreen user={{ ...user, roles: ["clinic_admin"] }} data={blank} />);
+  expect(screen.getByRole("link", { name: "Audit log" })).toHaveAttribute("href", "/audit");
+  unmount();
+  for (const role of ["clinician", "receptionist", "inventory_admin"]) {
+    const view = render(<DashboardScreen user={{ ...user, roles: [role] }} data={blank} />);
+    expect(screen.queryByRole("link", { name: "Audit log" })).not.toBeInTheDocument();
+    view.unmount();
+  }
+});
