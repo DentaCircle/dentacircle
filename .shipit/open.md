@@ -41,3 +41,21 @@
   `follow_up_created`, including follow-ups opened when a visit completes with care left or
   when lab work is ready. Next action: confirm with the desk; split by source only in a new
   slice (source breakdown was out of scope for S6.4).
+- **Error page `retry` prop.** S7.2's `app/(app)/error.tsx` calls `router.refresh()` and
+  `reset()`. Next 16.3 has a stable `retry` prop that does both. Next action: switch in a
+  small tidy-up if wanted; it is a one-line change.
+- **Recall contacted button stays disabled after navigating.** S7.2a made it match the
+  follow-up button so a second click during the queue reload cannot send twice. Next action:
+  confirm in review or revert that one line.
+- **`markRecallContacted` is unused.** S7.2a moved both contacted buttons to
+  `features/contacted/mark-contacted.ts`. Next action: delete it in a tidy-up.
+- **Accessible field errors.** Form fields do not mark errors for screen readers consistently;
+  left out of S7.2. Next action: a small accessibility slice.
+- **Mobile proof for S7.2 and S7.2a.** The error panel, loading skeleton and contacted states
+  were not captured at phone width. Next action: capture during the M5 demo run.
+- **Load-sensitive API tests.** `test_taken_slot_keeps_incoming_message_and_does_not_partially_book`
+  and `test_two_moves_into_one_slot_yield_one_success` each failed once while several suites
+  shared one PostgreSQL, and pass alone. Next action: if either fails again on a quiet run, fix
+  its timing like `fix/automatic-dispatch-test-timing` did.
+- **Shared role lists.** Role lists live in each feature's `access.ts` and each API route.
+  Next action: consider one shared module only if the roles change again.

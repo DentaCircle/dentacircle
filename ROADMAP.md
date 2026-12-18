@@ -3,7 +3,7 @@
 The tracker. Phases are made of slices. A slice is one reviewable change, about half a day
 to a day of work, with a visible result. Tick a slice only after `/ship-seal`.
 
-**Now:** S7.1 Role-based navigation and access review (brief not written); S5.2c remains a draft. S6.4 sealed 2026-12-13 (PR stacked on #47). S6.3 sealed 2026-12-09. S5.2 sealed 2026-12-08. S6.2 sealed 2026-11-14. S6.1 sealed 2026-11-12. S5.3 sealed 2026-11-11. S5.1 sealed 2026-11-03. S4.4 sealed 2026-10-31. S4.3 sealed 2026-10-26. S4.2 sealed 2026-10-26. S4.1 sealed 2026-10-25. M1 reached 2026-10-06. M3 reached 2026-10-21. S2.8 sealed 2026-10-21. S3.1 sealed 2026-10-23. S3.2 sealed 2026-10-23. S3.3 sealed 2026-10-24.
+**Now:** Phase 7 is built and sealed; next is to merge the Phase 7 PRs, then reassess MAINT-1 and the S5.2c draft. S7.1, S7.2, S7.2a, S7.3a and S7.3b sealed 2026-12-18; M5 is reached when those PRs merge. S6.4 sealed 2026-12-13 (PR stacked on #47). S6.3 sealed 2026-12-09. S5.2 sealed 2026-12-08. S6.2 sealed 2026-11-14. S6.1 sealed 2026-11-12. S5.3 sealed 2026-11-11. S5.1 sealed 2026-11-03. S4.4 sealed 2026-10-31. S4.3 sealed 2026-10-26. S4.2 sealed 2026-10-26. S4.1 sealed 2026-10-25. M1 reached 2026-10-06. M3 reached 2026-10-21. S2.8 sealed 2026-10-21. S3.1 sealed 2026-10-23. S3.2 sealed 2026-10-23. S3.3 sealed 2026-10-24.
 
 Milestones are demoable. Each one is a real stopping point.
 
@@ -72,10 +72,10 @@ Milestones are demoable. Each one is a real stopping point.
 
 ## Phase 7: Roles and hardening (M5)
 
-- [ ] S7.1 Role-based navigation and access review across all routes
-- [ ] S7.2 Validation, empty states, error states
-- [ ] [S7.2a Contacted request maintenance](.shipit/slices/S7.2a-contacted-request-maintenance.md): accurate inactive-patient feedback and bounded requests for follow-up and recall contacted actions; deferred from the architecture review to hardening
-- [ ] S7.3 Audit log viewer, test gaps, seed data, demo script
+- [x] [S7.1 Role-based navigation and access review](.shipit/slices/done/S7.1-role-access-review.md): every API route's roles pinned and swept for 403 and 401; the nav shows each role only what it can open
+- [x] [S7.2 Validation, empty states, error states](.shipit/slices/done/S7.2-validation-empty-error-states.md): unknown fields refused, bounded login and search input, a shared five-second timeout on client actions, page errors inside the app shell
+- [x] [S7.2a Contacted request maintenance](.shipit/slices/done/S7.2a-contacted-request-maintenance.md): accurate inactive-patient feedback and bounded requests for follow-up and recall contacted actions
+- [x] S7.3 Audit log viewer, test gaps, seed data, demo script, split into [S7.3a Audit log viewer](.shipit/slices/done/S7.3a-audit-log-viewer.md) and [S7.3b Test gaps, seed data, demo script](.shipit/slices/done/S7.3b-test-gaps-seed-demo.md)
 
 ## Optional maintenance after the roadmap
 
