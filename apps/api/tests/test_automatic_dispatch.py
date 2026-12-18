@@ -24,6 +24,12 @@ from tests.timeline_support import world
 
 pytest_plugins = ["tests.timeline_support"]
 NUMBER = "+15551234567"
+# A send child is a fresh spawned interpreter that needs about two seconds to start and
+# import the app, and the send timeout clock starts before it does. Leave room for that
+# start-up (more under a loaded machine) so the provider call is still in flight when
+# the tests look at it.
+SLOW_SEND_SECONDS = 6.0
+MARKER_WAIT_SECONDS = 20.0
 
 
 class Provider:
@@ -162,7 +168,7 @@ def _dispatch_in_process(database_url: str, clinic: UUID, contact: UUID, marker:
     from dentacircle.core.database import to_sqlalchemy_url
     from dentacircle.services import automatic_dispatch
 
-    automatic_dispatch._SEND_SECONDS = 3
+    automatic_dispatch._SEND_SECONDS = SLOW_SEND_SECONDS
     engine = create_engine(to_sqlalchemy_url(database_url))
     dispatch_one(engine, HangingProvider(marker), clinic, contact, "demo", {NUMBER})
 
@@ -180,7 +186,7 @@ def test_killed_owner_is_fenced_until_send_child_exits(database: str, tmp_path: 
     )
     process.start()
     try:
-        deadline = time.monotonic() + 8
+        deadline = time.monotonic() + MARKER_WAIT_SECONDS
         while not marker.exists() and time.monotonic() < deadline:
             time.sleep(0.05)
         assert marker.exists()
@@ -189,7 +195,7 @@ def test_killed_owner_is_fenced_until_send_child_exits(database: str, tmp_path: 
         assert not process.is_alive()
         # The child still holds the same fence even though its dispatcher died.
         assert dispatch_one(get_engine(), Provider(), clinic, contact, "demo", {NUMBER}) == "busy"
-        deadline = time.monotonic() + 8
+        deadline = time.monotonic() + SLOW_SEND_SECONDS + 10
         while time.monotonic() < deadline:
             with contact_fence(clinic, contact) as fd:
                 if fd is not None:
@@ -247,7 +253,7 @@ def test_stale_owner_cannot_finalize_a_claim(
     from dentacircle.services import automatic_dispatch
 
     assert isinstance(tmp_path, Path) and isinstance(monkeypatch, pytest.MonkeyPatch)
-    monkeypatch.setattr(automatic_dispatch, "_SEND_SECONDS", 2.0)
+    monkeypatch.setattr(automatic_dispatch, "_SEND_SECONDS", SLOW_SEND_SECONDS)
     clinic, contact, ids = prepare()
     marker = tmp_path / "stale"
     result: list[str] = []
@@ -260,7 +266,7 @@ def test_stale_owner_cannot_finalize_a_claim(
     )
     thread.start()
     try:
-        deadline = time.monotonic() + 5
+        deadline = time.monotonic() + MARKER_WAIT_SECONDS
         while not marker.exists() and time.monotonic() < deadline:
             time.sleep(0.05)
         assert marker.exists()
@@ -280,13 +286,13 @@ def test_stale_owner_cannot_finalize_a_claim(
             replacement = uuid4()
             row.dispatch_owner = replacement
             session.commit()
-        thread.join(timeout=5)
+        thread.join(timeout=SLOW_SEND_SECONDS + 5)
         assert not thread.is_alive() and result == ["sent"]
         with Session(get_engine()) as session:
             row = session.get(Message, ids[0])
             assert row is not None and row.state == "sending" and row.dispatch_owner == replacement
     finally:
-        thread.join(timeout=5)
+        thread.join(timeout=SLOW_SEND_SECONDS + 5)
 
 
 def test_a_busy_contact_does_not_block_another_contact(database: str) -> None:
@@ -471,7 +477,7 @@ def test_automatic_send_serializes_deactivation_without_patient_row_lock(
     from dentacircle.services.patient_service import set_patient_status
 
     assert isinstance(tmp_path, Path) and isinstance(monkeypatch, pytest.MonkeyPatch)
-    monkeypatch.setattr(automatic_dispatch, "_SEND_SECONDS", 2.0)
+    monkeypatch.setattr(automatic_dispatch, "_SEND_SECONDS", SLOW_SEND_SECONDS)
     clinic, contact_id, _ids = prepare()
     marker = tmp_path / "automatic-in-flight"
     with Session(get_engine()) as session:
@@ -491,7 +497,7 @@ def test_automatic_send_serializes_deactivation_without_patient_row_lock(
     changer = threading.Thread(target=deactivate)
     sender.start()
     try:
-        deadline = time.monotonic() + 5
+        deadline = time.monotonic() + MARKER_WAIT_SECONDS
         while not marker.exists() and time.monotonic() < deadline:
             time.sleep(0.05)
         assert marker.exists()
@@ -504,10 +510,12 @@ def test_automatic_send_serializes_deactivation_without_patient_row_lock(
             )
             session.rollback()
         changer.start()
-        time.sleep(0.2)
+        # The send has seconds left, so the status change must still be waiting behind it.
+        time.sleep(0.5)
         assert changer.is_alive()
+        assert sender.is_alive()
     finally:
-        sender.join(timeout=5)
+        sender.join(timeout=SLOW_SEND_SECONDS + 5)
         if changer.ident is not None:
-            changer.join(timeout=5)
+            changer.join(timeout=SLOW_SEND_SECONDS + 5)
     assert not sender.is_alive() and not changer.is_alive()
