@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import { Button } from "@/components/ui/button";
+import { fetchWithTimeout } from "@/lib/api/transport";
 
 type PatientStatus = "active" | "inactive";
 
@@ -31,7 +32,7 @@ export function PatientStatusButton({
     setIsSubmitting(true);
     setMessage(null);
     try {
-      const response = await fetch(`/api/patients/${patientId}/status`, {
+      const response = await fetchWithTimeout(`/api/patients/${patientId}/status`, {
         method: "PUT",
         headers: { "content-type": "application/json" },
         credentials: "same-origin",

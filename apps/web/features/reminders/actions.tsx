@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
+import { fetchWithTimeout } from "@/lib/api/transport";
 
 export function ReminderActions({ id }: { id: string }) {
   const router = useRouter();
@@ -12,7 +13,7 @@ export function ReminderActions({ id }: { id: string }) {
     if (busy) return;
     setBusy(true); setError("");
     try {
-      const response = await fetch(`/api/reminders/${id}/${action}`, { method: "POST" });
+      const response = await fetchWithTimeout(`/api/reminders/${id}/${action}`, { method: "POST" });
       if (response.ok) router.refresh();
       else if (response.status === 409) setError("This reminder or visit has changed. Refresh to see the latest state.");
       else if (response.status === 403) setError("You do not have access.");

@@ -1,9 +1,11 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, test, vi } from "vitest";
 
 import { EditPatientScreen } from "@/features/patients/edit-patient-screen";
 import { PatientForm } from "@/features/patients/patient-form";
+import { REQUEST_TIMEOUT_MS } from "@/lib/api/errors";
+import { hangingFetch, passTime } from "@/lib/test/hanging-fetch";
 
 const push = vi.hoisted(() => vi.fn());
 const refresh = vi.hoisted(() => vi.fn());
@@ -41,6 +43,7 @@ test("an edit starts from the current values and can clear the date of birth", a
       phone: "9000000001",
       date_of_birth: null,
     }),
+    signal: expect.any(AbortSignal),
   });
   expect(push).toHaveBeenCalledWith(`/patients/${patientId}?saved=1`);
   expect(refresh).toHaveBeenCalledOnce();
@@ -111,3 +114,39 @@ function stubFetch(value: unknown): ReturnType<typeof vi.fn> {
   vi.stubGlobal("fetch", fetchMock);
   return fetchMock;
 }
+
+test.each([
+  {
+    mode: "create" as const,
+    // A timed-out create may have committed, so staff check the list before saving again.
+    copy: "We could not confirm the save. Check the patient list before retrying.",
+  },
+  { mode: "edit" as const, copy: "Could not reach the server." },
+])("a $mode timeout clears pending, shows its copy, and only a deliberate retry sends again", async ({ mode, copy }) => {
+  vi.useFakeTimers();
+  try {
+    const fetchMock = hangingFetch();
+    vi.stubGlobal("fetch", fetchMock);
+    render(<PatientForm mode={mode} patientId={patientId} initial={initial} />);
+    const button = screen.getByRole("button", { name: "Save patient" });
+
+    fireEvent.click(button);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(button).toBeDisabled();
+    await passTime(REQUEST_TIMEOUT_MS - 1);
+    expect(button).toBeDisabled();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+
+    await passTime(1);
+    expect(screen.getByRole("alert")).toHaveTextContent(copy);
+    expect(button).toBeEnabled();
+    expect(push).not.toHaveBeenCalled();
+    await passTime(10 * REQUEST_TIMEOUT_MS);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(button);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  } finally {
+    vi.useRealTimers();
+  }
+});

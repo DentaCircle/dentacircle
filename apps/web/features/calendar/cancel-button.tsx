@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Dialog } from "radix-ui";
 
 import { Button } from "@/components/ui/button";
+import { fetchWithTimeout } from "@/lib/api/transport";
 
 export function CancelButton({
   appointmentId,
@@ -25,7 +26,7 @@ export function CancelButton({
     setIsSubmitting(true);
     setMessage(null);
     try {
-      const response = await fetch(`/api/appointments/${appointmentId}/cancel`, {
+      const response = await fetchWithTimeout(`/api/appointments/${appointmentId}/cancel`, {
         method: "POST",
         credentials: "same-origin",
       });

@@ -36,6 +36,7 @@ _CLIENT_MESSAGES = {
     409: "That name is already in use.",
     413: "That file is too large.",
     415: "That file type is not allowed.",
+    422: "The request is not valid.",
     503: "Database is not ready.",
 }
 

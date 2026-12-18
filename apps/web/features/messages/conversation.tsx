@@ -6,14 +6,13 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from "react"
 
 import { PatientWorkspace } from "@/features/patients/patient-workspace";
 import type { components } from "@/lib/api/schema";
+import { fetchWithTimeout } from "@/lib/api/transport";
 
 type Patient = components["schemas"]["PatientResponse"];
 type Contact = components["schemas"]["ContactBody"];
 type History = components["schemas"]["HistoryPage"];
 type Connection = components["schemas"]["ConnectionBody"];
 type Message = components["schemas"]["MessageBody"];
-
-const TIMEOUT_MS = 10_000;
 
 export function Conversation({ patientId, timezone, clinicName }: { patientId: string; timezone: string; clinicName: string }) {
   const [patient, setPatient] = useState<Patient | null>(null);
@@ -36,12 +35,12 @@ export function Conversation({ patientId, timezone, clinicName }: { patientId: s
     const sequence = ++loadSequence.current;
     setError("");
     try {
-      const options = () => ({ cache: "no-store" as const, signal: AbortSignal.timeout(TIMEOUT_MS) });
+      const options = { cache: "no-store" as const };
       const responses = await Promise.all([
-        fetch(root, options()),
-        fetch(`${root}/messaging-contact`, options()),
-        fetch(`${root}/messages?page=${targetPage}`, options()),
-        fetch("/api/messaging/connection", options()),
+        fetchWithTimeout(root, options),
+        fetchWithTimeout(`${root}/messaging-contact`, options),
+        fetchWithTimeout(`${root}/messages?page=${targetPage}`, options),
+        fetchWithTimeout("/api/messaging/connection", options),
       ]);
       if (responses.some((response) => !response.ok)) {
         if (sequence === loadSequence.current) {
@@ -79,9 +78,8 @@ export function Conversation({ patientId, timezone, clinicName }: { patientId: s
     setBusy(true);
     setError("");
     try {
-      const response = await fetch(`${root}/messaging-contact`, {
+      const response = await fetchWithTimeout(`${root}/messaging-contact`, {
         method: "PUT",
-        signal: AbortSignal.timeout(TIMEOUT_MS),
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ number }),
       });
@@ -124,9 +122,8 @@ export function Conversation({ patientId, timezone, clinicName }: { patientId: s
     setBusy(true);
     setError("");
     try {
-      const response = await fetch(`${root}/messages`, {
+      const response = await fetchWithTimeout(`${root}/messages`, {
         method: "POST",
-        signal: AbortSignal.timeout(TIMEOUT_MS),
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ body: attempt.current.body, request_id: attempt.current.id, purpose: attempt.current.purpose }),
       });
@@ -164,8 +161,8 @@ export function Conversation({ patientId, timezone, clinicName }: { patientId: s
     setBusy(true);
     setError("");
     try {
-      const response = await fetch(`${root}/messaging-automation`, {
-        method: "PUT", signal: AbortSignal.timeout(TIMEOUT_MS),
+      const response = await fetchWithTimeout(`${root}/messaging-automation`, {
+        method: "PUT",
         headers: { "Content-Type": "application/json" }, body: JSON.stringify({ state }),
       });
       if (!response.ok) setError("Handling could not be changed. Refresh and check the patient status.");

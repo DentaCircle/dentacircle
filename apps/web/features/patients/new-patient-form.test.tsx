@@ -44,6 +44,7 @@ test("saves a patient and opens the saved record", async () => {
       phone: "9000000001",
       date_of_birth: "1990-04-05",
     }),
+    signal: expect.any(AbortSignal),
   });
   expect(push).toHaveBeenCalledWith("/patients/123e4567-e89b-42d3-a456-426614174000?saved=1");
   expect(refresh).toHaveBeenCalledOnce();

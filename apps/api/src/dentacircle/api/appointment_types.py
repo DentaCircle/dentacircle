@@ -4,7 +4,7 @@ from typing import Annotated, Any
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from dentacircle.core.access import SessionDep, require_roles
 from dentacircle.domain.clinic_day import MAX_DURATION_MINUTES, MIN_DURATION_MINUTES
@@ -44,6 +44,8 @@ def _whole_months(value: object) -> object:
 
 
 class AppointmentTypeCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     name: str = Field(min_length=1, max_length=MAX_TYPE_NAME_LENGTH)
     duration_minutes: int | None = Field(
         default=None, ge=MIN_DURATION_MINUTES, le=MAX_DURATION_MINUTES
@@ -64,6 +66,8 @@ class AppointmentTypeCreate(BaseModel):
 
 
 class AppointmentTypeUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     name: str = Field(min_length=1, max_length=MAX_TYPE_NAME_LENGTH)
     duration_minutes: int | None = Field(ge=MIN_DURATION_MINUTES, le=MAX_DURATION_MINUTES)
     is_active: bool

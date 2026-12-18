@@ -200,6 +200,7 @@ function SearchForm({ filter }: { filter: InventoryFilter }) {
         <input
           id="inventory-search"
           name="q"
+          maxLength={200}
           defaultValue={filter.query}
           className="h-9 rounded-md border px-2 text-sm"
         />
