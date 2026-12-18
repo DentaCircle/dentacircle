@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import { Button } from "@/components/ui/button";
+import { contactedFailureMessage, markContacted } from "@/features/contacted/mark-contacted";
 import { followUpsHref, type QueueNotice } from "@/features/follow-ups/links";
 import type { FollowUpQueueView } from "@/lib/api/client";
 
@@ -26,27 +27,13 @@ export function ContactedButton({
     isSubmittingRef.current = true;
     setIsSubmitting(true);
     setMessage(null);
-    try {
-      const response = await fetch(`/api/follow-ups/${encodeURIComponent(followUpId)}/contacted`, {
-        method: "POST",
-        credentials: "same-origin",
-      });
-      if (response.ok) {
-        go("contacted");
-        return;
-      }
-      if (response.status === 409) {
-        go("changed");
-        return;
-      }
-      if (response.status === 403) {
-        setMessage("You do not have access.");
-      } else {
-        setMessage("Something went wrong.");
-      }
-    } catch {
-      setMessage("Could not reach the server.");
+    const outcome = await markContacted("follow-ups", followUpId);
+    if (outcome === "contacted" || outcome === "changed") {
+      // The guard stays held: the queue reloads, and this row is replaced.
+      go(outcome);
+      return;
     }
+    setMessage(contactedFailureMessage(outcome));
     isSubmittingRef.current = false;
     setIsSubmitting(false);
   }
