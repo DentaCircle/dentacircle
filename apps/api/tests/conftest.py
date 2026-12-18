@@ -9,7 +9,14 @@ from sqlalchemy.orm import Session
 
 from dentacircle.core.database import clear_engine
 from dentacircle.main import create_app
+from tests.audit_field_guard import audit_field_guard
 from tests.support import create_throwaway_database, drop_database, rollback_session
+
+
+@pytest.fixture(autouse=True, scope="session")
+def _audit_fields_are_names() -> Iterator[None]:
+    with audit_field_guard():
+        yield
 
 
 @pytest.fixture(autouse=True)

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  Activity, Bell, CalendarDays, FlaskConical, LayoutDashboard, MessageSquare, Package,
+  Activity, Bell, CalendarDays, FileClock, FlaskConical, LayoutDashboard, MessageSquare, Package,
   PhoneCall, RotateCcw, Users, type LucideIcon,
 } from "lucide-react";
 
@@ -12,7 +12,8 @@ import { isNavCurrent, navItemsFor, type NavItem } from "@/lib/navigation";
 const icons: Record<NavItem["href"], LucideIcon> = {
   "/": LayoutDashboard, "/patients": Users, "/calendar": CalendarDays,
   "/reminders": Bell, "/follow-ups": PhoneCall, "/recalls": RotateCcw, "/lab": FlaskConical,
-  "/inventory": Package, "/messages": MessageSquare, "/status": Activity,
+  "/inventory": Package, "/messages": MessageSquare, "/audit": FileClock,
+  "/status": Activity,
 };
 
 type MainNavProps = { roles: readonly string[]; onNavigate?: () => void };
