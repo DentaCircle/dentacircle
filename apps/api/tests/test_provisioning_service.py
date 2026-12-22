@@ -5,6 +5,7 @@ import pytest
 from alembic import command
 from sqlalchemy.orm import Session
 
+from dentacircle.core.security import MAX_PASSWORD_LENGTH
 from dentacircle.domain.clinic_day import DEFAULT_APPOINTMENT_TYPES, DEFAULT_WORKING_HOURS
 from dentacircle.models.clinic import Clinic
 from dentacircle.repositories.appointment_type_repository import AppointmentTypeRepository
@@ -12,6 +13,7 @@ from dentacircle.repositories.clinic_day_repository import ClinicDayRepository
 from dentacircle.repositories.user_repository import UserRepository, find_for_login
 from dentacircle.services.provisioning_service import (
     DuplicateEmailError,
+    PasswordTooLongError,
     UnknownRoleError,
     create_user,
     get_or_create_clinic,
@@ -51,6 +53,19 @@ def test_create_user_rejects_an_unknown_role(migrated: None, db_session: Session
     with pytest.raises(UnknownRoleError):
         create_user(db_session, clinic.id, "a@x.test", "Synthetic Person", _PASSWORD, ["owner"])
     assert find_for_login(db_session, "a@x.test") is None
+
+
+def test_create_user_rejects_a_password_login_would_refuse(
+    migrated: None, db_session: Session
+) -> None:
+    clinic = get_or_create_clinic(db_session, "Synthetic Clinic")
+    longest = "p" * MAX_PASSWORD_LENGTH
+    with pytest.raises(PasswordTooLongError):
+        create_user(
+            db_session, clinic.id, "a@x.test", "Synthetic Person", longest + "p", ["clinician"]
+        )
+    assert find_for_login(db_session, "a@x.test") is None
+    create_user(db_session, clinic.id, "a@x.test", "Synthetic Person", longest, ["clinician"])
 
 
 def test_create_user_rejects_a_duplicate_email_ignoring_case(

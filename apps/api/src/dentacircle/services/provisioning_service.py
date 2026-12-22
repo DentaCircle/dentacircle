@@ -6,7 +6,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from dentacircle.core.security import hash_password
+from dentacircle.core.security import MAX_PASSWORD_LENGTH, hash_password
 from dentacircle.domain.roles import ROLES
 from dentacircle.models.app_user import AppUser
 from dentacircle.models.clinic import Clinic
@@ -20,6 +20,10 @@ class UnknownRoleError(Exception):
 
 class DuplicateEmailError(Exception):
     """An account with this email already exists, in any clinic."""
+
+
+class PasswordTooLongError(Exception):
+    """A password longer than login accepts."""
 
 
 def get_or_create_clinic(session: Session, name: str) -> Clinic:
@@ -46,6 +50,8 @@ def create_user(
         raise UnknownRoleError(unknown[0])
     if not roles:
         raise UnknownRoleError("")
+    if len(password) > MAX_PASSWORD_LENGTH:
+        raise PasswordTooLongError
     normalized = email.strip().lower()
     user = AppUser(
         id=uuid4(),
