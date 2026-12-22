@@ -50,3 +50,20 @@ test("a timed-out load shows the fixed copy, does not load again by itself, and 
     vi.useRealTimers();
   }
 });
+
+test("a hung connection check leaves the inbox readable", async () => {
+  vi.useFakeTimers();
+  try {
+    const hanging = hangingFetch();
+    vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => String(input).includes("connection")
+      ? hanging(input, init)
+      : Response.json({ items: [], total: 0, page: 1, page_size: 20 })));
+    render(<Inbox timezone="Asia/Kolkata" />);
+    await passTime(REQUEST_TIMEOUT_MS);
+    expect(screen.getByText("No conversations yet.")).toBeInTheDocument();
+    expect(screen.getByText(/Connection: disconnected/)).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  } finally {
+    vi.useRealTimers();
+  }
+});

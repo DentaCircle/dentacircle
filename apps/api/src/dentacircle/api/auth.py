@@ -13,6 +13,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from dentacircle.core.access import SessionDep, public, require_roles
 from dentacircle.core.config import get_settings
+from dentacircle.core.security import MAX_PASSWORD_LENGTH
 from dentacircle.domain.roles import ROLES
 from dentacircle.services.auth_service import (
     CurrentUser,
@@ -29,9 +30,8 @@ SESSION_COOKIE = "dc_session"
 any_signed_in_user = require_roles(*ROLES)
 
 
-# The email limit is the app_user.email column. The password limit keeps hashing bounded.
+# The app_user.email column.
 MAX_EMAIL_LENGTH = 254
-MAX_PASSWORD_LENGTH = 1024
 
 
 class LoginRequest(BaseModel):

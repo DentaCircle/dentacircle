@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 import { PatientStatusButton } from "@/features/patients/patient-status-button";
-import { REQUEST_TIMEOUT_MS } from "@/lib/api/errors";
+import { GATEWAY_TIMEOUT_MS } from "@/lib/api/errors";
 import { hangingFetch, passTime } from "@/lib/test/hanging-fetch";
 
 const refresh = vi.hoisted(() => vi.fn());
@@ -29,7 +29,7 @@ test("a timeout clears pending, shows the fixed copy, and only a deliberate retr
   expect(fetchMock).toHaveBeenCalledTimes(1);
   expect(button).toBeDisabled();
 
-  await passTime(REQUEST_TIMEOUT_MS - 1);
+  await passTime(GATEWAY_TIMEOUT_MS - 1);
   expect(button).toBeDisabled();
   expect(screen.queryByRole("alert")).not.toBeInTheDocument();
 
@@ -39,7 +39,7 @@ test("a timeout clears pending, shows the fixed copy, and only a deliberate retr
   expect(screen.getByText("Active")).toBeInTheDocument();
   expect(refresh).not.toHaveBeenCalled();
 
-  await passTime(10 * REQUEST_TIMEOUT_MS);
+  await passTime(10 * GATEWAY_TIMEOUT_MS);
   expect(fetchMock).toHaveBeenCalledTimes(1);
 
   fireEvent.click(button);
