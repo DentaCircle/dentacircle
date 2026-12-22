@@ -8,7 +8,8 @@ Dates are relative to the day it runs. Past steps pass a past `now` to the servi
 the same way a clock would have read on that day.
 
 The password comes from SEED_DEMO_PASSWORD or a prompt, never from an argument.
-Running it again refuses and changes nothing. It never deletes data.
+Running it again refuses and changes nothing. It never deletes data. It creates working
+logins, so it refuses a database on another machine unless SEED_DEMO_ALLOW_REMOTE=1.
 
     make seed-demo
 """
@@ -21,7 +22,7 @@ from datetime import UTC, date, datetime, time, timedelta
 from uuid import UUID
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import select
+from sqlalchemy import URL, select
 from sqlalchemy.orm import Session
 
 from dentacircle.core.database import get_engine
@@ -40,7 +41,11 @@ from dentacircle.services import (
     reminder_service,
 )
 from dentacircle.services.appointment_type_service import list_appointment_types
-from dentacircle.services.provisioning_service import create_user, get_or_create_clinic
+from dentacircle.services.provisioning_service import (
+    DuplicateEmailError,
+    create_user,
+    get_or_create_clinic,
+)
 
 DEMO_CLINIC = "Synthetic Demo Clinic"
 
@@ -70,6 +75,9 @@ LAB_RESULT_PDF = (
     b"% Synthetic demo lab result. Not a real patient.\n"
     b"trailer<</Root 1 0 R>>\n%%EOF\n"
 )
+
+
+LOCAL_HOSTS = {"localhost", "127.0.0.1", "::1"}
 
 
 class DemoClinicExistsError(Exception):
@@ -379,7 +387,22 @@ def _complete(
     )
 
 
+def is_local(url: URL) -> bool:
+    """True when every host is this machine. No host, or a path, means a local socket."""
+    query_hosts = url.query.get("host", ())
+    hosts = [query_hosts] if isinstance(query_hosts, str) else list(query_hosts)
+    if url.host:
+        hosts.append(url.host)
+    names = [name for host in hosts for name in host.split(",")]
+    return all(name in LOCAL_HOSTS or name == "" or name.startswith("/") for name in names)
+
+
 def main() -> None:
+    if not is_local(get_engine().url) and os.environ.get("SEED_DEMO_ALLOW_REMOTE") != "1":
+        sys.exit(
+            "DATABASE_URL is not a local database. Nothing was changed. "
+            "Set SEED_DEMO_ALLOW_REMOTE=1 to seed it anyway."
+        )
     password = os.environ.get("SEED_DEMO_PASSWORD") or getpass.getpass("Demo password: ")
     if not password:
         sys.exit("A password is required.")
@@ -388,6 +411,8 @@ def main() -> None:
             users = seed_demo(session, get_storage(), password, datetime.now(UTC))
         except DemoClinicExistsError:
             sys.exit(f"{DEMO_CLINIC} already exists. Nothing was changed.")
+        except DuplicateEmailError:
+            sys.exit("A demo email already exists. Nothing was changed.")
     print(f"Created {DEMO_CLINIC}. Sign in at /login as:")
     for email, role in users:
         print(f"  {email}  ({role})")

@@ -44,8 +44,6 @@ AUDIT_FIELD_NAMES: frozenset[str] = frozenset(
     }
 )
 
-SEEN_FIELD_NAMES: set[str] = set()
-
 
 class UnknownAuditFieldError(AssertionError):
     """An audit row listed something that is not a known field name."""
@@ -56,7 +54,6 @@ def check_changed_fields(fields: list[str] | None) -> None:
         if name not in AUDIT_FIELD_NAMES:
             # The entry itself is not echoed: if it is a value, it must not reach the log.
             raise UnknownAuditFieldError("audit changed_fields holds an unknown entry")
-        SEEN_FIELD_NAMES.add(name)
 
 
 def _before_insert(_mapper: Any, _connection: Any, target: AuditEvent) -> None:

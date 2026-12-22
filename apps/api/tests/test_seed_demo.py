@@ -14,7 +14,7 @@ from scripts.seed_demo import (
     DEMO_USERS,
     DemoClinicExistsError,
 )
-from sqlalchemy import func, select
+from sqlalchemy import func, make_url, select
 from sqlalchemy.orm import Session
 
 import dentacircle.models  # noqa: F401  (registers every table)
@@ -30,6 +30,7 @@ from dentacircle.models.recall import Recall
 from dentacircle.models.reminder import Reminder
 from dentacircle.models.timeline_event import TimelineEvent
 from dentacircle.services import inventory_service
+from dentacircle.services.provisioning_service import create_user, get_or_create_clinic
 from tests.test_migrations import _config
 
 ZONE = ZoneInfo("Asia/Kolkata")
@@ -226,6 +227,59 @@ def test_the_command_prints_only_emails_and_roles_and_exits_non_zero_on_rerun(
         seed_demo.main()
     assert refused.value.code not in (0, None)
     assert _row_counts() == before
+
+
+def test_a_taken_demo_email_exits_cleanly_and_changes_nothing(
+    migrated: None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("SEED_DEMO_PASSWORD", PASSWORD)
+    monkeypatch.setattr(seed_demo, "get_storage", MemoryStorage)
+    email, name, role = DEMO_USERS[-1]
+    with Session(get_engine()) as session:
+        clinic = get_or_create_clinic(session, "Other Synthetic Clinic")
+        create_user(session, clinic.id, email, name, PASSWORD, [role])
+        session.commit()
+    before = _row_counts()
+    with pytest.raises(SystemExit, match="A demo email already exists"):
+        seed_demo.main()
+    assert _row_counts() == before
+
+
+@pytest.mark.parametrize(
+    ("url", "local"),
+    [
+        ("postgresql://u:p@localhost:5432/d", True),
+        ("postgresql://u:p@127.0.0.1/d", True),
+        ("postgresql://u:p@[::1]:5432/d", True),
+        ("postgresql:///d", True),
+        ("postgresql:///d?host=/tmp", True),
+        ("postgresql://u:p@db.x.test/d", False),
+        ("postgresql://u:p@localhost.x.test/d", False),
+        ("postgresql:///d?host=db.x.test", False),
+        ("postgresql://u:p@localhost/d?host=db.x.test", False),
+        ("postgresql:///d?host=localhost&host=db.x.test", False),
+        ("postgresql:///d?host=localhost,db.x.test", False),
+    ],
+)
+def test_only_this_machine_counts_as_local(url: str, local: bool) -> None:
+    assert seed_demo.is_local(make_url(url)) is local
+
+
+def test_a_remote_database_is_refused_unless_overridden(
+    migrated: None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("SEED_DEMO_PASSWORD", PASSWORD)
+    monkeypatch.setattr(seed_demo, "get_storage", MemoryStorage)
+    monkeypatch.setattr(seed_demo, "is_local", lambda _url: False)
+    monkeypatch.delenv("SEED_DEMO_ALLOW_REMOTE", raising=False)
+    before = _row_counts()
+    with pytest.raises(SystemExit, match="not a local database"):
+        seed_demo.main()
+    assert _row_counts() == before
+
+    monkeypatch.setenv("SEED_DEMO_ALLOW_REMOTE", "1")
+    seed_demo.main()
+    assert _row_counts() != before
 
 
 def test_the_password_is_never_an_argument() -> None:

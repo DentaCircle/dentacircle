@@ -16,6 +16,9 @@ real patient data: every name and phone comes from the fixed list in
    make seed-demo
    ```
 
+   The command refuses a database that is not on this machine, because it creates working
+   logins. `SEED_DEMO_ALLOW_REMOTE=1` overrides that.
+
    The password comes from `SEED_DEMO_PASSWORD`, or a prompt. It is never an argument.
    The command prints only the four emails and their roles:
 
@@ -52,7 +55,7 @@ The demo patient is **Asha Demopatient (P-0001)**. Her timeline holds, oldest fi
 
 The other patients fill the queues: Bina Testpatient (follow-up overdue), Chetan
 Sampleperson (follow-up due today), Divya Placeholder (Scaling recall overdue), Esha
-Mockname (visit booked in two days), Farhan Fakename (visit today), Gauri Notreal (a finished
+Mockname (visit booked in the next two days), Farhan Fakename (visit today), Gauri Notreal (a finished
 consultation, nothing open).
 
 ## As the desk (receptionist)
@@ -108,7 +111,8 @@ Sign in as `stock.demo@x.test`.
 Sign in as `admin.demo@x.test`.
 
 1. The menu shows every entry, with **Audit log** just above Status.
-2. **Audit log.** The last 7 days, newest first. Every seeded write is there: patients,
+2. **Audit log.** The last 7 days, newest first. Every seeded record is there, 50 rows at a
+   time; choose **Load more** or filter by record type to reach the rest: patients,
    appointments (Created and Status changed with field `status`), care plan and items, care
    sessions, follow-ups (Updated with `due on`), recalls, lab work, the document, the
    reminder and the inventory records. Who shows Demo Desk, Dr Demo Clinician or Demo Stock

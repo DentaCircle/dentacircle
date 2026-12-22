@@ -22,7 +22,7 @@ describe("navItemsFor", () => {
     ]);
   });
 
-  test("clinician sees every entry", () => {
+  test("clinician sees every entry but the audit log", () => {
     expect(labels(["clinician"])).toEqual([...CARE_TEAM, "Inventory", "Messages", "Status"]);
   });
 
