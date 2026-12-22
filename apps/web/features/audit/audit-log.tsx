@@ -31,6 +31,10 @@ export function AuditLog({ filters, timezone }: { filters: AuditFilters; timezon
     const current = state;
     setState({ ...current, more: "loading" });
     const result = await fetchAuditPage(filters, current.cursor);
+    if (result.kind === "forbidden") {
+      setState(result);
+      return;
+    }
     setState(result.kind === "ok"
       ? { kind: "ready", items: [...current.items, ...result.page.items], cursor: result.page.next_cursor, more: "idle" }
       : { ...current, more: "failed" });
