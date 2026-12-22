@@ -12,6 +12,11 @@ from dentacircle.core.request_id import current_request_id
 
 GENERIC_ERROR_MESSAGE = "Something went wrong."
 
+# A caller can send any number of unknown fields with names of any length, and each one is
+# an error, so the message lists only the first few and shortens long locations.
+MAX_LISTED_ERRORS = 20
+MAX_LOCATION_LENGTH = 100
+
 _STATUS_CODES = {
     400: "bad_request",
     401: "unauthenticated",
@@ -83,10 +88,11 @@ def handle_http_exception(request: Request, exc: Exception) -> JSONResponse:
 def handle_validation_error(request: Request, exc: Exception) -> JSONResponse:
     if not isinstance(exc, RequestValidationError):
         return unhandled_error_response(current_request_id(request), exc)
-    # `msg` and `input` can repeat the submitted value. Locations and rule names do not.
+    # `msg` and `input` can repeat the submitted value. Locations and rule names do not,
+    # but the location of an unknown field ends with the name the caller sent.
     parts: list[str] = []
-    for error in exc.errors():
-        location = ".".join(str(part) for part in error["loc"])
+    for error in exc.errors()[:MAX_LISTED_ERRORS]:
+        location = ".".join(str(part) for part in error["loc"])[:MAX_LOCATION_LENGTH]
         parts.append(f"{location}: {error['type']}")
     message = "; ".join(parts)
     return error_response(422, "validation_error", message, current_request_id(request))

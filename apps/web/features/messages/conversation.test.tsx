@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, expect, test, vi } from "vitest";
 
 import { Conversation } from "@/features/messages/conversation";
-import { REQUEST_TIMEOUT_MS } from "@/lib/api/errors";
+import { GATEWAY_TIMEOUT_MS, REQUEST_TIMEOUT_MS } from "@/lib/api/errors";
 import { hangingFetch, passTime } from "@/lib/test/hanging-fetch";
 
 const patientId = "00000000-0000-4000-8000-000000000001";
@@ -288,7 +288,9 @@ test("timed-out send and take over clear pending, show fixed copy, and send noth
     fireEvent.click(screen.getByRole("button", { name: "Send" }));
     expect(writes()).toHaveLength(1);
     expect(screen.getByRole("button", { name: "Refresh" })).toBeDisabled();
-    await passTime(REQUEST_TIMEOUT_MS);
+    await passTime(GATEWAY_TIMEOUT_MS - 1);
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    await passTime(1);
     expect(screen.getByRole("alert")).toHaveTextContent("Send outcome is uncertain.");
     expect(screen.getByRole("button", { name: "Refresh" })).toBeEnabled();
 
@@ -305,6 +307,28 @@ test("timed-out send and take over clear pending, show fixed copy, and send noth
 
     fireEvent.click(takeOver);
     expect(writes()).toHaveLength(3);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+test("a hung connection check leaves the conversation readable and sending off", async () => {
+  vi.useFakeTimers();
+  try {
+    const hanging = hangingFetch();
+    vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const path = String(input);
+      if (path.endsWith("/messaging/connection")) return hanging(input, init);
+      if (path.endsWith("/messaging-contact")) return Response.json({ id: "contact", patient_id: patientId, number: "+15551234567" });
+      if (path.includes("/messages?")) return Response.json({ items: [], total: 0, page: 1, page_size: 20 });
+      return Response.json({ id: patientId, full_name: "Synthetic Example", display_id: "P-0001", status: "active" });
+    }));
+    render(<Conversation patientId={patientId} timezone="Asia/Kolkata" clinicName="Synthetic Clinic" />);
+    await passTime(REQUEST_TIMEOUT_MS);
+    expect(screen.getByText("No messages yet.")).toBeInTheDocument();
+    expect(screen.getByText(/Connection: disconnected/)).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Message")).toBeDisabled();
   } finally {
     vi.useRealTimers();
   }

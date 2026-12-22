@@ -12,6 +12,7 @@ from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from dentacircle.core.database import clear_engine, get_engine
+from dentacircle.core.errors import MAX_LISTED_ERRORS, MAX_LOCATION_LENGTH
 from dentacircle.main import create_app
 from dentacircle.services.provisioning_service import create_user, get_or_create_clinic
 from tests.test_access import iter_api_routes
@@ -113,6 +114,23 @@ def test_login_refuses_an_unknown_field(api: TestClient) -> None:
     _assert_refused_without_echo(response.text, response.status_code, _MARKER, _PASSWORD)
     assert response.json()["error"]["code"] == "validation_error"
     assert "dc_session" not in response.cookies
+
+
+def test_many_long_unknown_field_names_give_a_bounded_message(api: TestClient) -> None:
+    extras = {f"{index}-{'k' * 1000}": 1 for index in range(500)}
+    response = api.post("/auth/login", json={"email": _ADMIN, "password": _PASSWORD, **extras})
+    assert response.status_code == 422
+    parts = response.json()["error"]["message"].split("; ")
+    assert len(parts) == MAX_LISTED_ERRORS
+    assert all(len(part) <= MAX_LOCATION_LENGTH + len(": extra_forbidden") for part in parts)
+
+
+def test_a_body_with_many_errors_lists_only_the_first_few(api: TestClient) -> None:
+    cookie = _signed_in(api)
+    payload = {**_DAY, "working_hours": [{"weekday": "x"}] * 100}
+    response = api.put("/clinic/day", cookies=cookie, json=payload)
+    assert response.status_code == 422
+    assert len(response.json()["error"]["message"].split("; ")) == MAX_LISTED_ERRORS
 
 
 def test_patient_create_refuses_an_unknown_field(api: TestClient) -> None:
