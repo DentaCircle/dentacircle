@@ -5,6 +5,7 @@ import { messageActor, messageState } from "@/features/messages/message-labels";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 
 import { PatientWorkspace } from "@/features/patients/patient-workspace";
+import { fetchConnection } from "@/features/messages/connection";
 import type { components } from "@/lib/api/schema";
 import { fetchWithTimeout } from "@/lib/api/transport";
 
@@ -36,11 +37,11 @@ export function Conversation({ patientId, timezone, clinicName }: { patientId: s
     setError("");
     try {
       const options = { cache: "no-store" as const };
+      const connectionLoad = fetchConnection();
       const responses = await Promise.all([
         fetchWithTimeout(root, options),
         fetchWithTimeout(`${root}/messaging-contact`, options),
         fetchWithTimeout(`${root}/messages?page=${targetPage}`, options),
-        fetchWithTimeout("/api/messaging/connection", options),
       ]);
       if (responses.some((response) => !response.ok)) {
         if (sequence === loadSequence.current) {
@@ -50,12 +51,12 @@ export function Conversation({ patientId, timezone, clinicName }: { patientId: s
         }
         return false;
       }
-      const [patientResponse, contactResponse, historyResponse, connectionResponse] = responses;
+      const [patientResponse, contactResponse, historyResponse] = responses;
       const [nextPatient, nextContact, nextHistory, nextConnection] = await Promise.all([
         patientResponse.json() as Promise<Patient>,
         contactResponse.json() as Promise<Contact | null>,
         historyResponse.json() as Promise<History>,
-        connectionResponse.json() as Promise<Connection>,
+        connectionLoad,
       ]);
       if (sequence !== loadSequence.current) return false;
       setPatient(nextPatient);

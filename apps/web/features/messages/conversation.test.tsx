@@ -309,3 +309,25 @@ test("timed-out send and take over clear pending, show fixed copy, and send noth
     vi.useRealTimers();
   }
 });
+
+test("a hung connection check leaves the conversation readable and sending off", async () => {
+  vi.useFakeTimers();
+  try {
+    const hanging = hangingFetch();
+    vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const path = String(input);
+      if (path.endsWith("/messaging/connection")) return hanging(input, init);
+      if (path.endsWith("/messaging-contact")) return Response.json({ id: "contact", patient_id: patientId, number: "+15551234567" });
+      if (path.includes("/messages?")) return Response.json({ items: [], total: 0, page: 1, page_size: 20 });
+      return Response.json({ id: patientId, full_name: "Synthetic Example", display_id: "P-0001", status: "active" });
+    }));
+    render(<Conversation patientId={patientId} timezone="Asia/Kolkata" clinicName="Synthetic Clinic" />);
+    await passTime(REQUEST_TIMEOUT_MS);
+    expect(screen.getByText("No messages yet.")).toBeInTheDocument();
+    expect(screen.getByText(/Connection: disconnected/)).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Message")).toBeDisabled();
+  } finally {
+    vi.useRealTimers();
+  }
+});
