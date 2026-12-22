@@ -15,6 +15,7 @@ from fastapi import FastAPI
 from fastapi.dependencies.models import Dependant
 from fastapi.testclient import TestClient
 
+from dentacircle.core.access import public
 from dentacircle.main import create_app
 from tests.patient_harness import login, patient_api
 from tests.support import create_throwaway_database, drop_database
@@ -160,6 +161,8 @@ def declared_route_roles(application: FastAPI) -> dict[tuple[str, str], frozense
             assert len(role_sets) == 1, f"{route.path} declares {role_sets}"
             declared = role_sets.pop()
         for method in route.methods or set():
+            # The app serves the first match, so a second one would hide it from the pin.
+            assert (method, route.path) not in found, f"{method} {route.path} is declared twice"
             found[(method, route.path)] = declared
     return found
 
@@ -186,6 +189,19 @@ def test_route_roles_match_the_pin(monkeypatch: pytest.MonkeyPatch) -> None:
     assert sorted(ROUTE_ROLES.keys() - declared.keys()) == [], "pinned routes that are gone"
     changed = {key: declared[key] for key in ROUTE_ROLES if declared[key] != ROUTE_ROLES[key]}
     assert changed == {}
+
+
+def test_a_route_declared_twice_is_refused() -> None:
+    application = FastAPI()
+
+    @public
+    def open_route() -> dict[str, str]:
+        return {"status": "open"}
+
+    application.get("/twice")(open_route)
+    application.get("/twice")(open_route)
+    with pytest.raises(AssertionError, match="declared twice"):
+        declared_route_roles(application)
 
 
 def test_the_pin_covers_85_route_and_method_pairs() -> None:

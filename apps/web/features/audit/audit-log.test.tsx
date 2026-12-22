@@ -101,3 +101,13 @@ test("a failed load more keeps the rows and says so", async () => {
   expect(screen.getAllByRole("row")).toHaveLength(2);
   expect(screen.getByRole("button", { name: "Load more" })).toBeEnabled();
 });
+
+test("load more shows no access when the API refuses it", async () => {
+  vi.mocked(fetchAuditPage)
+    .mockResolvedValueOnce({ kind: "ok", page: { items: [row(1)], next_cursor: "cursor-1" } })
+    .mockResolvedValueOnce({ kind: "forbidden" });
+  render(<AuditLog filters={{}} timezone="Asia/Kolkata" />);
+  await userEvent.click(await screen.findByRole("button", { name: "Load more" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent("You do not have access.");
+  expect(screen.queryByRole("table")).not.toBeInTheDocument();
+});

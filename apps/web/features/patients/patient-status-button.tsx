@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import { Button } from "@/components/ui/button";
+import { GATEWAY_TIMEOUT_MS } from "@/lib/api/errors";
 import { fetchWithTimeout } from "@/lib/api/transport";
 
 type PatientStatus = "active" | "inactive";
@@ -37,7 +38,7 @@ export function PatientStatusButton({
         headers: { "content-type": "application/json" },
         credentials: "same-origin",
         body: JSON.stringify({ status: next }),
-      });
+      }, undefined, GATEWAY_TIMEOUT_MS);
       if (response.ok) {
         setCurrent(next);
         router.refresh();

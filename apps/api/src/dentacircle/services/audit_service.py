@@ -5,7 +5,7 @@ Callers do not assemble the row themselves.
 
 import base64
 from datetime import UTC, date, datetime, time, timedelta
-from typing import Annotated, Literal
+from typing import Annotated, Literal, NamedTuple
 from uuid import UUID, uuid4
 from zoneinfo import ZoneInfo
 
@@ -60,6 +60,14 @@ class InvalidAuditQueryError(Exception):
     """A bad range, filter or cursor. It never carries the submitted value."""
 
 
+class AuditCursor(NamedTuple):
+    """The last row already returned, and the first clinic-local date of its range."""
+
+    occurred_at: datetime
+    event_id: UUID
+    first: date
+
+
 class StaffActor(BaseModel):
     kind: Literal["staff"] = "staff"
     name: str
@@ -105,17 +113,25 @@ def list_events(
         raise LookupError("clinic missing")
     zone = ZoneInfo(clinic.timezone)
     local_today = today or datetime.now(UTC).astimezone(zone).date()
+    if after is not None and start is None and end is None:
+        # The default range moves at clinic midnight, so later pages keep the first page's start.
+        start, end = after.first, local_today
     first, last = audit_range(start, end, local_today)
     lower = datetime.combine(first, time.min, zone)
     upper = datetime.combine(last + timedelta(days=1), time.min, zone)
     rows = AuditRepository(session, clinic_id).list_for_clinic(
-        lower, upper, entity_type, action, after, AUDIT_PAGE_SIZE + 1
+        lower,
+        upper,
+        entity_type,
+        action,
+        None if after is None else (after.occurred_at, after.event_id),
+        AUDIT_PAGE_SIZE + 1,
     )
     page = rows[:AUDIT_PAGE_SIZE]
     next_cursor = None
     if len(rows) > AUDIT_PAGE_SIZE:
         last_event = page[-1][0]
-        next_cursor = encode_cursor(last_event.occurred_at, last_event.id)
+        next_cursor = encode_cursor(last_event.occurred_at, last_event.id, first)
     return AuditPage(items=[_item(event, name) for event, name in page], next_cursor=next_cursor)
 
 
@@ -129,23 +145,24 @@ def audit_range(start: date | None, end: date | None, today: date) -> tuple[date
         raise InvalidAuditQueryError from None
 
 
-def encode_cursor(occurred_at: datetime, event_id: UUID) -> str:
-    raw = f"{occurred_at.isoformat()}|{event_id}".encode()
+def encode_cursor(occurred_at: datetime, event_id: UUID, first: date) -> str:
+    raw = f"{occurred_at.isoformat()}|{event_id}|{first.isoformat()}".encode()
     return base64.urlsafe_b64encode(raw).decode().rstrip("=")
 
 
-def decode_cursor(cursor: str) -> tuple[datetime, UUID]:
+def decode_cursor(cursor: str) -> AuditCursor:
     try:
         padded = cursor + "=" * (-len(cursor) % 4)
         raw = base64.urlsafe_b64decode(padded.encode("ascii")).decode()
-        stamp, event_id = raw.split("|")
+        stamp, event_id, first_date = raw.split("|")
         occurred_at = datetime.fromisoformat(stamp)
         parsed_id = UUID(event_id)
+        first = date.fromisoformat(first_date)
     except (ValueError, UnicodeError):
         raise InvalidAuditQueryError from None
     if occurred_at.tzinfo is None:
         raise InvalidAuditQueryError
-    return occurred_at, parsed_id
+    return AuditCursor(occurred_at, parsed_id, first)
 
 
 def _item(event: AuditEvent, actor_name: str | None) -> AuditItem:

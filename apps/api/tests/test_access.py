@@ -110,6 +110,13 @@ def test_the_walk_catches_an_unmarked_route() -> None:
     assert unmarked_routes(application) == ["/forgotten"]
 
 
+def test_the_walk_refuses_a_route_it_cannot_check() -> None:
+    application = FastAPI()
+    application.mount("/sub", FastAPI())
+    with pytest.raises(AssertionError, match="/sub"):
+        unmarked_routes(application)
+
+
 def unmarked_routes(application: FastAPI) -> list[str]:
     found: list[str] = []
     for route in iter_api_routes(application):
@@ -123,6 +130,10 @@ def unmarked_routes(application: FastAPI) -> list[str]:
             continue
         found.append(route.path)
     return sorted(found)
+
+
+# FastAPI's own pages. They show the API's shape and no clinic data.
+DOCS_PATHS = {"/openapi.json", "/docs", "/docs/oauth2-redirect", "/redoc"}
 
 
 def iter_api_routes(application: FastAPI) -> Iterator[APIRoute]:
@@ -142,6 +153,10 @@ def _walk_routes(routes: Iterable[object]) -> Iterator[APIRoute]:
         original = getattr(route, "original_router", None)
         if original is not None:
             yield from _walk_routes(original.routes)
+            continue
+        # Mounts, WebSockets and raw routes carry no role check this walk could read.
+        path = getattr(route, "path", None)
+        assert path in DOCS_PATHS, f"{path} is not an API route, so its access is unchecked"
 
 
 def _login(client: TestClient, email: str) -> str:

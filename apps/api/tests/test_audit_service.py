@@ -166,6 +166,28 @@ def test_cursor_returns_every_row_once_even_with_tied_times(database: str) -> No
     assert set(seen) == expected
 
 
+def test_default_range_paging_keeps_its_first_day_across_midnight(database: str) -> None:
+    clinic_id, actor_id, zone = _clinic("Synthetic Clinic")
+    oldest = _add(clinic_id, actor_id, _local(zone, TODAY - timedelta(days=6), time(9)))
+    for _ in range(AUDIT_PAGE_SIZE):
+        _add(clinic_id, actor_id, _local(zone, TODAY, time(10)))
+    tomorrow = TODAY + timedelta(days=1)
+    with Session(get_engine()) as session:
+        page = list_events(session, clinic_id, None, None, None, None, None, today=TODAY)
+        rest = list_events(
+            session, clinic_id, None, None, None, None, page.next_cursor, today=tomorrow
+        )
+    assert [item.id for item in rest.items] == [oldest]
+    assert rest.next_cursor is None
+
+
+def test_a_cursor_cannot_widen_the_range_past_the_limit(database: str) -> None:
+    clinic_id, _, zone = _clinic("Synthetic Clinic")
+    cursor = encode_cursor(_local(zone, TODAY, time(9)), uuid4(), TODAY - timedelta(days=366))
+    with pytest.raises(InvalidAuditQueryError), Session(get_engine()) as session:
+        list_events(session, clinic_id, None, None, None, None, cursor, today=TODAY)
+
+
 def test_a_full_last_page_has_no_cursor(database: str) -> None:
     clinic_id, actor_id, zone = _clinic("Synthetic Clinic")
     for _ in range(AUDIT_PAGE_SIZE):
@@ -217,7 +239,8 @@ def test_unknown_type_or_action_is_rejected(entity_type: str | None, action: str
 def test_cursor_round_trip() -> None:
     stamp = datetime(2026, 6, 15, 4, 30, 1, 123456, tzinfo=UTC)
     event_id = uuid4()
-    assert decode_cursor(encode_cursor(stamp, event_id)) == (stamp, event_id)
+    first = date(2026, 6, 9)
+    assert decode_cursor(encode_cursor(stamp, event_id, first)) == (stamp, event_id, first)
 
 
 def _b64(text: str) -> str:
@@ -230,10 +253,12 @@ def _b64(text: str) -> str:
         "",
         "not base64 !",
         _b64("no-separator"),
-        _b64(f"2026-06-15T04:30:00|{uuid4()}|extra"),
-        _b64(f"not-a-date|{uuid4()}"),
-        _b64("2026-06-15T04:30:00+00:00|not-a-uuid"),
-        _b64(f"2026-06-15T04:30:00|{uuid4()}"),
+        _b64(f"2026-06-15T04:30:00+00:00|{uuid4()}"),
+        _b64(f"2026-06-15T04:30:00+00:00|{uuid4()}|2026-06-09|extra"),
+        _b64(f"not-a-date|{uuid4()}|2026-06-09"),
+        _b64("2026-06-15T04:30:00+00:00|not-a-uuid|2026-06-09"),
+        _b64(f"2026-06-15T04:30:00+00:00|{uuid4()}|not-a-date"),
+        _b64(f"2026-06-15T04:30:00|{uuid4()}|2026-06-09"),
         base64.urlsafe_b64encode(b"\xff\xfe").decode(),
     ],
 )

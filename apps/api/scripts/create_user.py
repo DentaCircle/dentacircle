@@ -15,9 +15,11 @@ import sys
 from sqlalchemy.orm import Session
 
 from dentacircle.core.database import get_engine
+from dentacircle.core.security import MAX_PASSWORD_LENGTH
 from dentacircle.domain.roles import ROLES
 from dentacircle.services.provisioning_service import (
     DuplicateEmailError,
+    PasswordTooLongError,
     UnknownRoleError,
     create_user,
     get_or_create_clinic,
@@ -36,6 +38,8 @@ def main() -> None:
             user = create_user(session, clinic.id, args.email, args.name, password, roles)
         except UnknownRoleError:
             sys.exit(f"Unknown role. Choose from: {', '.join(ROLES)}")
+        except PasswordTooLongError:
+            sys.exit(f"The password is longer than {MAX_PASSWORD_LENGTH} characters.")
         except DuplicateEmailError:
             sys.exit("A user with that email already exists.")
         email = user.email
