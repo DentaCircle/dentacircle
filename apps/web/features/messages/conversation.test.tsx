@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, test, vi } from "vitest";
 
-import { Conversation } from "@/features/messages/conversation";
+import { Conversation, SEND_TIMEOUT_MS } from "@/features/messages/conversation";
 import { REQUEST_TIMEOUT_MS } from "@/lib/api/errors";
 import { hangingFetch, passTime } from "@/lib/test/hanging-fetch";
 
@@ -288,7 +288,9 @@ test("timed-out send and take over clear pending, show fixed copy, and send noth
     fireEvent.click(screen.getByRole("button", { name: "Send" }));
     expect(writes()).toHaveLength(1);
     expect(screen.getByRole("button", { name: "Refresh" })).toBeDisabled();
-    await passTime(REQUEST_TIMEOUT_MS);
+    await passTime(SEND_TIMEOUT_MS - 1);
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    await passTime(1);
     expect(screen.getByRole("alert")).toHaveTextContent("Send outcome is uncertain.");
     expect(screen.getByRole("button", { name: "Refresh" })).toBeEnabled();
 

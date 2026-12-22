@@ -15,6 +15,10 @@ type History = components["schemas"]["HistoryPage"];
 type Connection = components["schemas"]["ConnectionBody"];
 type Message = components["schemas"]["MessageBody"];
 
+// The API checks the gateway and then sends, up to about five seconds each, so the shared
+// timeout would report a slow but successful send as uncertain.
+export const SEND_TIMEOUT_MS = 15_000;
+
 export function Conversation({ patientId, timezone, clinicName }: { patientId: string; timezone: string; clinicName: string }) {
   const [patient, setPatient] = useState<Patient | null>(null);
   const [contact, setContact] = useState<Contact | null>(null);
@@ -127,7 +131,7 @@ export function Conversation({ patientId, timezone, clinicName }: { patientId: s
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ body: attempt.current.body, request_id: attempt.current.id, purpose: attempt.current.purpose }),
-      });
+      }, undefined, SEND_TIMEOUT_MS);
       if (response.ok) {
         const message = await response.json() as Message;
         if (message.state === "sending" || message.state === "unknown") {
