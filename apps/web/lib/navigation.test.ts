@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 
 import { canBookAppointments } from "@/features/appointments/access";
+import { canReadAudit } from "@/features/audit/client";
 import { canUseFollowUpQueue } from "@/features/follow-ups/access";
 import { canReadInventory } from "@/features/inventory/access";
 import { canUseLab } from "@/features/lab/access";
@@ -15,11 +16,13 @@ const labels = (roles: readonly string[]) => navItemsFor(roles).map((item) => it
 const CARE_TEAM = ["Dashboard", "Patients", "Calendar", "Follow-ups", "Recalls", "Reminders", "Lab"];
 
 describe("navItemsFor", () => {
-  test("clinic_admin sees every entry", () => {
-    expect(labels(["clinic_admin"])).toEqual([...CARE_TEAM, "Inventory", "Messages", "Status"]);
+  test("clinic_admin sees every entry, including the audit log", () => {
+    expect(labels(["clinic_admin"])).toEqual([
+      ...CARE_TEAM, "Inventory", "Messages", "Audit log", "Status",
+    ]);
   });
 
-  test("clinician sees every entry", () => {
+  test("clinician sees every entry but the audit log", () => {
     expect(labels(["clinician"])).toEqual([...CARE_TEAM, "Inventory", "Messages", "Status"]);
   });
 
@@ -51,4 +54,13 @@ test("each gated nav entry uses the same helper its page uses to refuse access",
   expect(navAccess["/lab"]).toBe(canUseLab);
   expect(navAccess["/inventory"]).toBe(canReadInventory);
   expect(navAccess["/messages"]).toBe(canUseMessages);
+  expect(navAccess["/audit"]).toBe(canReadAudit);
+});
+
+test("only clinic_admin sees the audit log entry", () => {
+  for (const role of ["clinician", "receptionist", "inventory_admin"]) {
+    expect(labels([role])).not.toContain("Audit log");
+  }
+  const audit = navItemsFor(["clinic_admin"]).find((item) => item.label === "Audit log");
+  expect(audit?.href).toBe("/audit");
 });

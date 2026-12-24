@@ -1,4 +1,5 @@
 import { canBookAppointments } from "@/features/appointments/access";
+import { canReadAudit } from "@/features/audit/client";
 import { canUseFollowUpQueue } from "@/features/follow-ups/access";
 import { canReadInventory } from "@/features/inventory/access";
 import { canUseLab } from "@/features/lab/access";
@@ -8,7 +9,7 @@ import { canUseRecallQueue } from "@/features/recalls/access";
 import { canUseReminders } from "@/features/reminders/access";
 
 export type NavItem = {
-  href: "/" | "/patients" | "/calendar" | "/follow-ups" | "/recalls" | "/reminders" | "/lab" | "/inventory" | "/status" | "/messages";
+  href: "/" | "/patients" | "/calendar" | "/follow-ups" | "/recalls" | "/reminders" | "/lab" | "/inventory" | "/status" | "/messages" | "/audit";
   label: string;
 };
 
@@ -22,6 +23,7 @@ export const navItems = [
   { href: "/lab", label: "Lab" },
   { href: "/inventory", label: "Inventory" },
   { href: "/messages", label: "Messages" },
+  { href: "/audit", label: "Audit log" },
   { href: "/status", label: "Status" },
 ] as const satisfies readonly NavItem[];
 
@@ -43,6 +45,7 @@ export const navAccess: Record<NavItem["href"], AccessCheck> = {
   "/lab": canUseLab,
   "/inventory": canReadInventory,
   "/messages": canUseMessages,
+  "/audit": canReadAudit,
   "/status": everyone,
 };
 
