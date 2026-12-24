@@ -246,6 +246,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/audit-events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Audit Events */
+        get: operations["audit_events_audit_events_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/login": {
         parameters: {
             query?: never;
@@ -1282,6 +1299,39 @@ export interface components {
             name: string;
             /** Recall After Months */
             recall_after_months?: number | null;
+        };
+        /** AuditItem */
+        AuditItem: {
+            /** Action */
+            action: string;
+            /** Actor */
+            actor: components["schemas"]["StaffActor"] | components["schemas"]["WhatsAppPatientActor"];
+            /** Changed Fields */
+            changed_fields: string[];
+            /**
+             * Entity Id
+             * Format: uuid
+             */
+            entity_id: string;
+            /** Entity Type */
+            entity_type: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Occurred At
+             * Format: date-time
+             */
+            occurred_at: string;
+        };
+        /** AuditPage */
+        AuditPage: {
+            /** Items */
+            items: components["schemas"]["AuditItem"][];
+            /** Next Cursor */
+            next_cursor: string | null;
         };
         /** AutomationInput */
         AutomationInput: {
@@ -2620,6 +2670,16 @@ export interface components {
              */
             starts_at: string;
         };
+        /** StaffActor */
+        StaffActor: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "staff";
+            /** Name */
+            name: string;
+        };
         /** StatusCounts */
         StatusCounts: {
             /**
@@ -2814,6 +2874,14 @@ export interface components {
             starts_at: string;
             /** Type Name */
             type_name: string;
+        };
+        /** WhatsAppPatientActor */
+        WhatsAppPatientActor: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "whatsapp";
         };
         /** WorkingHoursInterval */
         WorkingHoursInterval: {
@@ -3691,6 +3759,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description validation_error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    audit_events_audit_events_get: {
+        parameters: {
+            query?: {
+                from?: string | null;
+                to?: string | null;
+                entity_type?: string | null;
+                action?: string | null;
+                cursor?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuditPage"];
                 };
             };
             /** @description validation_error */
