@@ -14,7 +14,7 @@ export function AppShell({ user, children }: { user: CurrentUser; children: Reac
       <a className="skip-link" href="#main-content">Skip to content</a>
       <header className="app-header">
         <div className="flex shrink-0 items-center gap-3">
-          <MobileNav />
+          <MobileNav roles={user.roles} />
           <div className="brand-mark" aria-hidden="true"><Sparkles size={22} strokeWidth={1.6} /></div>
           <p className="brand-name">
             denta<span>circle</span><span className="sr-only">Dentacircle</span>
@@ -40,7 +40,7 @@ export function AppShell({ user, children }: { user: CurrentUser; children: Reac
       <div className="app-body flex">
         <aside className="app-sidebar hidden shrink-0 md:block">
           <div className="sidebar-inner">
-            <MainNav />
+            <MainNav roles={user.roles} />
 
           </div>
         </aside>

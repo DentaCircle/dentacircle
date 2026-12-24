@@ -10,7 +10,7 @@ vi.mock("next/navigation", () => ({
 
 test("menu button opens the sheet and a link closes it", async () => {
   const user = userEvent.setup();
-  render(<MobileNav />);
+  render(<MobileNav roles={["clinic_admin"]} />);
 
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 
@@ -27,4 +27,13 @@ test("menu button opens the sheet and a link closes it", async () => {
 
   await user.click(screen.getByRole("link", { name: "Dashboard" }));
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+});
+
+test("the mobile sheet shows the same role-filtered list as the sidebar", async () => {
+  const user = userEvent.setup();
+  render(<MobileNav roles={["inventory_admin"]} />);
+  await user.click(screen.getByRole("button", { name: "Open menu" }));
+
+  const links = screen.getAllByRole("link").map((link) => link.textContent);
+  expect(links).toEqual(["Dashboard", "Inventory", "Status"]);
 });

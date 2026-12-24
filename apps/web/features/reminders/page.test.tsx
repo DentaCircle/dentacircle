@@ -2,11 +2,12 @@ import { render, screen } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import RemindersPage from "@/app/(app)/reminders/page";
 
-vi.mock("@/features/auth/current-user", () => ({ requireUser: async () => ({ roles: ["receptionist"] }) }));
+const roles = vi.hoisted(() => ({ value: ["receptionist"] }));
+vi.mock("@/features/auth/current-user", () => ({ requireUser: async () => ({ roles: roles.value }) }));
 vi.mock("@/features/patients/session", () => ({ sessionCookieHeader: async () => "dc_session=synthetic" }));
 vi.mock("@/lib/api/client", () => ({ apiBaseUrl: () => "http://api", getClinicDay: async () => ({ ok: true, data: { timezone: "Asia/Kolkata" } }) }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => { vi.unstubAllGlobals(); roles.value = ["receptionist"]; });
 
 test("distinguishes an empty queue from a load failure", async () => {
   vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true, json: async () => ({ items: [], total: 0, page: 1, page_size: 20 }) }));
@@ -25,4 +26,13 @@ test("shows the patient, clinic time, visit link, and actions", async () => {
   expect(screen.getByText(/Due.*10:00 am/i)).toBeInTheDocument();
   expect(screen.getByRole("link", { name: /Visit/ })).toHaveAttribute("href", "/calendar?view=day&date=2026-11-11");
   expect(screen.getByRole("button", { name: "Complete" })).toBeInTheDocument();
+});
+
+test("a role without reminder access sees the access screen without loading reminders", async () => {
+  roles.value = ["inventory_admin"];
+  const fetchMock = vi.fn();
+  vi.stubGlobal("fetch", fetchMock);
+  render(await RemindersPage({ searchParams: Promise.resolve({}) }));
+  expect(screen.getByRole("alert")).toHaveTextContent("You do not have access.");
+  expect(fetchMock).not.toHaveBeenCalled();
 });
