@@ -139,6 +139,7 @@
         "type": "object"
       },
       "AppointmentTypeCreate": {
+        "additionalProperties": false,
         "properties": {
           "duration_minutes": {
             "anyOf": [
@@ -233,6 +234,7 @@
         "type": "object"
       },
       "AppointmentTypeUpdate": {
+        "additionalProperties": false,
         "properties": {
           "duration_minutes": {
             "anyOf": [
@@ -881,6 +883,7 @@
         "type": "object"
       },
       "ClinicDayBody": {
+        "additionalProperties": false,
         "properties": {
           "default_appointment_minutes": {
             "maximum": 480.0,
@@ -2109,12 +2112,17 @@
         "type": "object"
       },
       "LoginRequest": {
+        "additionalProperties": false,
         "properties": {
           "email": {
+            "maxLength": 254,
+            "minLength": 1,
             "title": "Email",
             "type": "string"
           },
           "password": {
+            "maxLength": 1024,
+            "minLength": 1,
             "title": "Password",
             "type": "string"
           }
@@ -2365,6 +2373,7 @@
         "type": "object"
       },
       "PatientCreate": {
+        "additionalProperties": false,
         "properties": {
           "date_of_birth": {
             "anyOf": [
@@ -3807,6 +3816,7 @@
         "type": "object"
       },
       "WorkingHoursInterval": {
+        "additionalProperties": false,
         "properties": {
           "closes_at": {
             "format": "time",
@@ -6320,6 +6330,7 @@
             "schema": {
               "anyOf": [
                 {
+                  "maxLength": 200,
                   "type": "string"
                 },
                 {
@@ -7085,6 +7096,7 @@
             "schema": {
               "anyOf": [
                 {
+                  "maxLength": 200,
                   "type": "string"
                 },
                 {

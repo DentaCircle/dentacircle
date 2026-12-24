@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
+import { fetchConnection } from "@/features/messages/connection";
 import { messageActor, messageState } from "@/features/messages/message-labels";
+import { fetchWithTimeout } from "@/lib/api/transport";
 
 import type { components } from "@/lib/api/schema";
 
@@ -19,10 +21,10 @@ export function Inbox({ timezone }: { timezone: string }) {
   const load = useCallback(async () => {
     setError("");
     try {
-      const options = () => ({ cache: "no-store" as const, signal: AbortSignal.timeout(10_000) });
+      const options = { cache: "no-store" as const };
       const [response, status] = await Promise.all([
-        fetch(`/api/messages?page=${page}`, options()),
-        fetch("/api/messaging/connection", options()),
+        fetchWithTimeout(`/api/messages?page=${page}`, options),
+        fetchConnection(),
       ]);
       if (!response.ok) {
         setError(response.status === 403
@@ -30,11 +32,7 @@ export function Inbox({ timezone }: { timezone: string }) {
           : "Messages could not be loaded.");
         return;
       }
-      if (!status.ok) {
-        setError("Connection status could not be loaded.");
-        return;
-      }
-      setConnection(await status.json() as Connection);
+      setConnection(status);
       setData(await response.json() as InboxPage);
     } catch {
       setError("Messages could not be loaded.");

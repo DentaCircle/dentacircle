@@ -9,10 +9,11 @@ from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict, Field
 
 from dentacircle.core.access import SessionDep, public, require_roles
 from dentacircle.core.config import get_settings
+from dentacircle.core.security import MAX_PASSWORD_LENGTH
 from dentacircle.domain.roles import ROLES
 from dentacircle.services.auth_service import (
     CurrentUser,
@@ -29,9 +30,15 @@ SESSION_COOKIE = "dc_session"
 any_signed_in_user = require_roles(*ROLES)
 
 
+# The app_user.email column.
+MAX_EMAIL_LENGTH = 254
+
+
 class LoginRequest(BaseModel):
-    email: str
-    password: str
+    model_config = ConfigDict(extra="forbid")
+
+    email: str = Field(min_length=1, max_length=MAX_EMAIL_LENGTH)
+    password: str = Field(min_length=1, max_length=MAX_PASSWORD_LENGTH)
 
 
 class ClinicResponse(BaseModel):

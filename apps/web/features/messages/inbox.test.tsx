@@ -1,7 +1,9 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, test, vi } from "vitest";
 import { Inbox } from "@/features/messages/inbox";
+import { REQUEST_TIMEOUT_MS } from "@/lib/api/errors";
+import { hangingFetch, passTime } from "@/lib/test/hanging-fetch";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -21,4 +23,47 @@ test("reports a refused inbox", async () => {
   vi.stubGlobal("fetch", vi.fn(async () => new Response(null, {status: 403})));
   render(<Inbox timezone="Asia/Kolkata" />);
   expect(await screen.findByRole("alert")).toHaveTextContent("You do not have access to messages.");
+});
+
+test("a timed-out load shows the fixed copy, does not load again by itself, and Refresh loads once more", async () => {
+  vi.useFakeTimers();
+  try {
+    const fetcher = hangingFetch();
+    vi.stubGlobal("fetch", fetcher);
+    render(<Inbox timezone="Asia/Kolkata" />);
+    await passTime(0);
+    expect(fetcher).toHaveBeenCalledTimes(2);
+    expect(screen.getByText("Loading messages…")).toBeInTheDocument();
+
+    await passTime(REQUEST_TIMEOUT_MS - 1);
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    await passTime(1);
+    expect(screen.getByRole("alert")).toHaveTextContent("Messages could not be loaded.");
+
+    await passTime(10 * REQUEST_TIMEOUT_MS);
+    expect(fetcher).toHaveBeenCalledTimes(2);
+
+    fireEvent.click(screen.getByRole("button", { name: "Refresh" }));
+    await passTime(0);
+    expect(fetcher).toHaveBeenCalledTimes(4);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+test("a hung connection check leaves the inbox readable", async () => {
+  vi.useFakeTimers();
+  try {
+    const hanging = hangingFetch();
+    vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => String(input).includes("connection")
+      ? hanging(input, init)
+      : Response.json({ items: [], total: 0, page: 1, page_size: 20 })));
+    render(<Inbox timezone="Asia/Kolkata" />);
+    await passTime(REQUEST_TIMEOUT_MS);
+    expect(screen.getByText("No conversations yet.")).toBeInTheDocument();
+    expect(screen.getByText(/Connection: disconnected/)).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  } finally {
+    vi.useRealTimers();
+  }
 });
