@@ -10,6 +10,10 @@ import secrets
 from argon2 import PasswordHasher
 from argon2.exceptions import VerifyMismatchError
 
+# Keeps hashing bounded. Login and user creation share it, so no account gets a password
+# that login would refuse.
+MAX_PASSWORD_LENGTH = 1024
+
 _hasher = PasswordHasher()
 
 # Hashed on an unknown email so login takes about as long either way.

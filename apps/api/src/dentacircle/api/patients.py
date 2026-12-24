@@ -48,6 +48,8 @@ def _trimmed(value: object) -> object:
 
 
 class PatientCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     full_name: str = Field(min_length=1, max_length=MAX_NAME_LENGTH)
     phone: str = Field(min_length=1, max_length=MAX_PHONE_LENGTH)
     date_of_birth: date | None = None
@@ -176,7 +178,7 @@ def get_patients(
     session: SessionDep,
     page: Annotated[int, Query(ge=1, le=MAX_PAGE)] = 1,
     page_size: Annotated[int, Query(ge=1, le=MAX_PAGE_SIZE)] = DEFAULT_PAGE_SIZE,
-    q: str | None = None,
+    q: Annotated[str | None, Query(max_length=MAX_NAME_LENGTH)] = None,
     status: Literal["active", "inactive"] | None = None,
 ) -> PatientListResponse:
     found = list_patients(session, user.clinic.id, q, page, page_size, status)

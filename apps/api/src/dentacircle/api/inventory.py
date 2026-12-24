@@ -23,6 +23,7 @@ from dentacircle.domain.inventory import (
     MAX_UNIT_LENGTH,
     InventoryFieldError,
 )
+from dentacircle.domain.patient import MAX_NAME_LENGTH
 from dentacircle.services.auth_service import CurrentUser
 from dentacircle.services.clinic_day_service import ClinicNotFoundError
 from dentacircle.services.inventory_service import (
@@ -415,7 +416,7 @@ def get_items(
     session: SessionDep,
     status: Annotated[ItemListView, Query()] = "active",
     category_id: Annotated[UUID | None, Query()] = None,
-    q: Annotated[str | None, Query()] = None,
+    q: Annotated[str | None, Query(max_length=MAX_NAME_LENGTH)] = None,
     alert: Annotated[AlertFilter | None, Query()] = None,
     page: Annotated[int, Query(ge=1, le=MAX_PAGE)] = 1,
     page_size: Annotated[int, Query(ge=1, le=MAX_PAGE_SIZE)] = DEFAULT_PAGE_SIZE,

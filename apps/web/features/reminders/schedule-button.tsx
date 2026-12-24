@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
+import { fetchWithTimeout } from "@/lib/api/transport";
 
 // Find instants matching the clinic wall time. Ambiguous or missing times are refused.
 export function clinicInstant(wall: string, zone: string): string | null {
@@ -33,7 +34,7 @@ export function ScheduleButton({ appointmentId, timezone }: { appointmentId: str
     if (when && !instant) { setMessage("Choose a valid, unambiguous clinic time."); return; }
     setBusy(true); setMessage("");
     try {
-      const response = await fetch(`/api/appointments/${appointmentId}/reminders`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(instant ? { due_at: instant } : {}) });
+      const response = await fetchWithTimeout(`/api/appointments/${appointmentId}/reminders`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(instant ? { due_at: instant } : {}) });
       if (response.ok) { setMessage("Reminder scheduled."); setOpen(false); router.refresh(); }
       else if (response.status === 409) setMessage("This visit changed or already has a pending reminder.");
       else if (response.status === 422) setMessage("Choose a time from now until before the visit.");

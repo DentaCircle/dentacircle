@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { fieldErrors, type PatientField } from "@/features/patients/field-errors";
 import { parseErrorBody } from "@/lib/api/errors";
+import { fetchWithTimeout } from "@/lib/api/transport";
 
 const PATIENT_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const UNCERTAIN_SAVE = "We could not confirm the save. Check the patient list before retrying.";
@@ -56,7 +57,7 @@ export function PatientForm({ mode, patientId, initial = EMPTY_VALUES }: Patient
     }
 
     try {
-      const response = await fetch(request.path, {
+      const response = await fetchWithTimeout(request.path, {
         method: request.method,
         headers: { "content-type": "application/json" },
         credentials: "same-origin",

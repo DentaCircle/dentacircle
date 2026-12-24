@@ -11,9 +11,22 @@ type PatientsPageProps = {
   searchParams: Promise<{ q?: string; page?: string; created?: string; status?: string }>;
 };
 
+const FORBIDDEN: PatientListProps = {
+  status: "forbidden",
+  items: [],
+  total: 0,
+  query: "",
+  page: 1,
+  pageSize: 20,
+  statusFilter: "all",
+  canCreate: false,
+  createdDisplayId: null,
+};
+
 export default async function PatientsPage({ searchParams }: PatientsPageProps) {
   const params = await searchParams;
   const user = await requireUser();
+  if (!canRegisterPatients(user.roles)) return <PatientList {...FORBIDDEN} />;
   const query = params.q ?? "";
   const page = pageFromQuery(params.page);
   const parsedStatus = statusFromQuery(params.status);

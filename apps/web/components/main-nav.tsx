@@ -7,7 +7,7 @@ import {
   PhoneCall, RotateCcw, Users, type LucideIcon,
 } from "lucide-react";
 
-import { isNavCurrent, navItems, type NavItem } from "@/lib/navigation";
+import { isNavCurrent, navItemsFor, type NavItem } from "@/lib/navigation";
 
 const icons: Record<NavItem["href"], LucideIcon> = {
   "/": LayoutDashboard, "/patients": Users, "/calendar": CalendarDays,
@@ -15,15 +15,15 @@ const icons: Record<NavItem["href"], LucideIcon> = {
   "/inventory": Package, "/messages": MessageSquare, "/status": Activity,
 };
 
-type MainNavProps = { onNavigate?: () => void };
+type MainNavProps = { roles: readonly string[]; onNavigate?: () => void };
 
-export function MainNav({ onNavigate }: MainNavProps) {
+export function MainNav({ roles, onNavigate }: MainNavProps) {
   const pathname = usePathname();
   return (
     <nav aria-label="Main" className="main-nav">
       <p className="nav-caption">WORKSPACE</p>
       <ul className="flex flex-col gap-1.5">
-        {navItems.map((item) => {
+        {navItemsFor(roles).map((item) => {
           const Icon = icons[item.href];
           return (
             <li key={item.href} className={item.href === "/status" ? "mt-6 border-t pt-5" : undefined}>
