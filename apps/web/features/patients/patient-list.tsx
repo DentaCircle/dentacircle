@@ -25,7 +25,6 @@ export type PatientListProps = {
   query: string;
   statusFilter: PatientStatusFilter;
   canCreate: boolean;
-  createdDisplayId: string | null;
 };
 
 export function PatientList({
@@ -37,7 +36,6 @@ export function PatientList({
   query,
   statusFilter,
   canCreate,
-  createdDisplayId,
 }: PatientListProps) {
   return (
     <section className="flex flex-col gap-4">
@@ -49,9 +47,6 @@ export function PatientList({
           </Button>
         ) : null}
       </div>
-      {createdDisplayId === null ? null : (
-        <p role="status">Saved {createdDisplayId}.</p>
-      )}
       {status === "forbidden" ? <p role="alert">You do not have access.</p> : null}
       {status === "error" ? <p role="alert">Patients could not be loaded.</p> : null}
       {status === "forbidden" ? null : (
