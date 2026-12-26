@@ -49,12 +49,12 @@ _HANDOFF = (
 # These texts are also read back. The menu titles are stored in `booking.choices` and say
 # which menu a patient is answering. The heading finds the confirmation in a sent message.
 # Rewording one affects bookings already in progress.
-_DATE_TITLE = "Choose a date"
-_CLINICIAN_TITLE = "Choose a clinician"
-_CONFIRMATION_HEADING = "Please check your appointment"
+DATE_TITLE = "Choose a date"
+CLINICIAN_TITLE = "Choose a clinician"
+CONFIRMATION_HEADING = "Please check your appointment"
 
 
-def _new_session(
+def new_session(
     session: Session, actor: WhatsAppActor, contact: MessagingContact, state: str, now: datetime
 ) -> WhatsAppBookingSession:
     booking = WhatsAppBookingSession(
@@ -113,7 +113,7 @@ def _matches_booked_confirmation(
         sum(
             row.provider_message_id is not None
             and row.provider_message_id.rsplit("_", 1)[-1] == quoted
-            and _CONFIRMATION_HEADING in row.body
+            and CONFIRMATION_HEADING in row.body
             for row in rows
         )
         == 1
@@ -166,7 +166,7 @@ def process_action(session: Session, actor: WhatsAppActor) -> None:
             queue_reply(
                 session,
                 actor,
-                _result_text(session, actor, saved, now),
+                result_text(session, actor, saved, now),
                 booking=saved,
                 kind="result",
             )
@@ -182,7 +182,7 @@ def process_action(session: Session, actor: WhatsAppActor) -> None:
             queue_reply(
                 session,
                 actor,
-                _result_text(session, actor, saved, now),
+                result_text(session, actor, saved, now),
                 booking=saved,
                 kind="result",
             )
@@ -205,7 +205,7 @@ def process_action(session: Session, actor: WhatsAppActor) -> None:
     if contact.automation_state != "active":
         if command == "BOOK":
             if booking is None or booking.state != "resume_challenge":
-                booking = _new_session(session, actor, contact, "resume_challenge", now)
+                booking = new_session(session, actor, contact, "resume_challenge", now)
             queue_reply(
                 session,
                 actor,
@@ -221,7 +221,7 @@ def process_action(session: Session, actor: WhatsAppActor) -> None:
                 and booking.automation_version == contact.automation_version
             ):
                 transition(session, actor.clinic_id, contact, actor, "active")
-                _start(session, actor, contact, now)
+                start_booking(session, actor, contact, now)
             else:
                 queue_reply(
                     session, actor, "That reply is no longer valid. Send BOOK to start again."
@@ -241,7 +241,7 @@ def process_action(session: Session, actor: WhatsAppActor) -> None:
             previous = booking.acknowledged_visits
             booking.state = "stopped"
             session.flush()
-            _start(
+            start_booking(
                 session,
                 actor,
                 contact,
@@ -255,10 +255,10 @@ def process_action(session: Session, actor: WhatsAppActor) -> None:
             if booking is not None:
                 booking.state = "stopped"
                 session.flush()
-            _start(session, actor, contact, now)
+            start_booking(session, actor, contact, now)
         else:
-            _rotate(booking, now)
-            _resume_menu(session, actor, booking)
+            rotate_menu(booking, now)
+            resume_menu(session, actor, booking)
     elif (
         command.startswith(("CONFIRM", "MORE", "ANOTHER", "BOOK ", "DATE ", "TYPE ", "CLINICIANS "))
         or command.isdigit()
@@ -290,11 +290,11 @@ def process_action(session: Session, actor: WhatsAppActor) -> None:
         queue_reply(session, actor, _HANDOFF)
 
 
-def _resume_menu(session: Session, actor: WhatsAppActor, booking: WhatsAppBookingSession) -> None:
+def resume_menu(session: Session, actor: WhatsAppActor, booking: WhatsAppBookingSession) -> None:
     if booking.state == "visits":
-        _show_visits(session, actor, booking)
+        show_visits(session, actor, booking)
     elif booking.state in ("source", "type", "slots"):
-        _show_options(
+        show_options(
             session,
             actor,
             booking,
@@ -303,17 +303,17 @@ def _resume_menu(session: Session, actor: WhatsAppActor, booking: WhatsAppBookin
             booking.choices["cursor"],
         )
     elif booking.state == "confirmation":
-        _queue_confirmation(session, actor, booking)
+        queue_confirmation(session, actor, booking)
 
 
-def _queue_confirmation(
+def queue_confirmation(
     session: Session, actor: WhatsAppActor, booking: WhatsAppBookingSession
 ) -> None:
     choice = booking.choices["selected"]
     type_name = next(
         (
             item["label"]
-            for item in _all_types(session, actor)
+            for item in all_types(session, actor)
             if item["id"] == str(booking.appointment_type_id)
         ),
         "Appointment",
@@ -321,7 +321,7 @@ def _queue_confirmation(
     queue_reply(
         session,
         actor,
-        f"*{_CONFIRMATION_HEADING}*\n\n{type_name}\n{choice['label']}\n\n"
+        f"*{CONFIRMATION_HEADING}*\n\n{type_name}\n{choice['label']}\n\n"
         "Your appointment is not reserved yet.\n\n"
         "1\ufe0f\u20e3 Confirm booking\n2\ufe0f\u20e3 Change time\n"
         "3\ufe0f\u20e3 Change appointment type\n\n"
@@ -331,7 +331,7 @@ def _queue_confirmation(
     )
 
 
-def _booking_zone(session: Session, actor: WhatsAppActor) -> ZoneInfo:
+def booking_zone(session: Session, actor: WhatsAppActor) -> ZoneInfo:
     clinic = ClinicDayRepository(session, actor.clinic_id).get_clinic()
     if clinic is None:
         raise RuntimeError("clinic not found")
@@ -352,7 +352,7 @@ def _visit_entry(visit: Appointment, clinician: AppUser, kind: AppointmentType) 
     }
 
 
-def _visit_snapshot(session: Session, actor: WhatsAppActor, now: datetime) -> list[dict[str, str]]:
+def visit_snapshot(session: Session, actor: WhatsAppActor, now: datetime) -> list[dict[str, str]]:
     repo = AppointmentRepository(session, actor.clinic_id)
     cursor: tuple[datetime, UUID] | None = None
     result: list[dict[str, str]] = []
@@ -366,17 +366,17 @@ def _visit_snapshot(session: Session, actor: WhatsAppActor, now: datetime) -> li
         cursor = last.starts_at, last.id
 
 
-def _rotate(booking: WhatsAppBookingSession, now: datetime) -> None:
+def rotate_menu(booking: WhatsAppBookingSession, now: datetime) -> None:
     booking.menu_version += 1
     booking.menu_token = secrets.token_hex(4).upper()
     booking.expires_at = now + timedelta(minutes=15)
     booking.updated_at = now
 
 
-def _show_visits(
+def show_visits(
     session: Session, actor: WhatsAppActor, booking: WhatsAppBookingSession, notice: str = ""
 ) -> None:
-    zone = _booking_zone(session, actor)
+    zone = booking_zone(session, actor)
     visits = booking.choices["visits"]
     display = booking.choices["display"]
     cursor = booking.choices["cursor"]
@@ -422,7 +422,7 @@ def _show_visits(
     queue_reply(session, actor, "\n".join(lines), booking=booking, kind="menu")
 
 
-def _source_entries(session: Session, actor: WhatsAppActor) -> list[dict[str, str]]:
+def source_entries(session: Session, actor: WhatsAppActor) -> list[dict[str, str]]:
     entries = [{"id": "general", "label": "General visit"}]
     for name, source_id, due in WhatsAppBookingRepository(session, actor.clinic_id).sources(
         actor.patient_id
@@ -431,16 +431,16 @@ def _source_entries(session: Session, actor: WhatsAppActor) -> list[dict[str, st
     return entries
 
 
-def _show_source(
+def show_source(
     session: Session, actor: WhatsAppActor, booking: WhatsAppBookingSession, notice: str = ""
 ) -> None:
     booking.state = "source"
-    entries = _source_entries(session, actor)
+    entries = source_entries(session, actor)
     title = f"{notice} Choose a booking source" if notice else "Choose a booking source"
-    _show_options(session, actor, booking, entries, title, 0)
+    show_options(session, actor, booking, entries, title, 0)
 
 
-def _show_options(
+def show_options(
     session: Session,
     actor: WhatsAppActor,
     booking: WhatsAppBookingSession,
@@ -459,7 +459,7 @@ def _show_options(
     queue_reply(session, actor, page.text, booking=booking, kind="menu")
 
 
-def _all_types(session: Session, actor: WhatsAppActor) -> list[dict[str, str]]:
+def all_types(session: Session, actor: WhatsAppActor) -> list[dict[str, str]]:
     repo = WhatsAppBookingRepository(session, actor.clinic_id)
     result: list[dict[str, str]] = []
     cursor = None
@@ -469,7 +469,7 @@ def _all_types(session: Session, actor: WhatsAppActor) -> list[dict[str, str]]:
     return result
 
 
-def _all_clinicians(session: Session, actor: WhatsAppActor) -> list[dict[str, str]]:
+def all_clinicians(session: Session, actor: WhatsAppActor) -> list[dict[str, str]]:
     repo = WhatsAppBookingRepository(session, actor.clinic_id)
     result: list[dict[str, str]] = []
     cursor = None
@@ -479,35 +479,35 @@ def _all_clinicians(session: Session, actor: WhatsAppActor) -> list[dict[str, st
     return result
 
 
-def _offer_types(session: Session, actor: WhatsAppActor, booking: WhatsAppBookingSession) -> None:
+def offer_types(session: Session, actor: WhatsAppActor, booking: WhatsAppBookingSession) -> None:
     booking.state = "type"
-    entries = _all_types(session, actor)
+    entries = all_types(session, actor)
     entries.append({"id": "unsure", "label": "Not sure what to book"})
-    _show_options(session, actor, booking, entries, "Choose an appointment type", 0)
+    show_options(session, actor, booking, entries, "Choose an appointment type", 0)
 
 
-def _offer_dates(
+def offer_dates(
     session: Session, actor: WhatsAppActor, booking: WhatsAppBookingSession, now: datetime
 ) -> None:
-    today = now.astimezone(_booking_zone(session, actor)).date()
+    today = now.astimezone(booking_zone(session, actor)).date()
     entries = [{"id": "earliest", "label": "Earliest available"}]
     entries.extend(
         {"id": day.isoformat(), "label": day.strftime("%a, %d %b")}
         for day in (today + timedelta(days=i) for i in range(7))
     )
     booking.state = "slots"
-    _show_options(session, actor, booking, entries, _DATE_TITLE, 0)
+    show_options(session, actor, booking, entries, DATE_TITLE, 0)
 
 
-def _offer_clinicians(
+def offer_clinicians(
     session: Session, actor: WhatsAppActor, booking: WhatsAppBookingSession
 ) -> None:
-    entries = [{"id": "any", "label": "Any available clinician"}, *_all_clinicians(session, actor)]
+    entries = [{"id": "any", "label": "Any available clinician"}, *all_clinicians(session, actor)]
     booking.state = "slots"
-    _show_options(session, actor, booking, entries, _CLINICIAN_TITLE, 0)
+    show_options(session, actor, booking, entries, CLINICIAN_TITLE, 0)
 
 
-def _offer_slots(
+def offer_slots(
     session: Session,
     actor: WhatsAppActor,
     booking: WhatsAppBookingSession,
@@ -515,7 +515,7 @@ def _offer_slots(
     chosen_day: date | None = None,
     chosen_clinician: UUID | None = None,
 ) -> None:
-    all_entries = _slot_entries(session, actor, booking, now, chosen_day, chosen_clinician)
+    all_entries = slot_entries(session, actor, booking, now, chosen_day, chosen_clinician)
     booking.state = "slots"
     if not all_entries:
         title = "No slots found."
@@ -525,10 +525,10 @@ def _offer_slots(
         "\nTo change date, reply DATE YYYY-MM-DD.\n"
         "For another clinician, reply CLINICIANS.\nTo change type, reply TYPE."
     )
-    _show_options(session, actor, booking, all_entries, title, 0)
+    show_options(session, actor, booking, all_entries, title, 0)
 
 
-def _slot_entries(
+def slot_entries(
     session: Session,
     actor: WhatsAppActor,
     booking: WhatsAppBookingSession,
@@ -554,7 +554,7 @@ def _slot_entries(
             patient_id=actor.patient_id,
         )
     ]
-    for clinician in _all_clinicians(session, actor):
+    for clinician in all_clinicians(session, actor):
         clinician_id = UUID(clinician["id"])
         if chosen_clinician is not None and clinician_id != chosen_clinician:
             continue
@@ -594,14 +594,14 @@ def _choice_command(
     if command in ("BOOK", "START OVER", "HELP", "STOP", "STAFF", "TALK TO RECEPTION"):
         return False
     if booking.state == "confirmation" and command == f"TYPE {booking.menu_token}":
-        _rotate(booking, now)
-        _offer_types(session, actor, booking)
+        rotate_menu(booking, now)
+        offer_types(session, actor, booking)
         return True
     if booking.state == "confirmation" and command == f"TIMES {booking.menu_token}":
         booking.clinician_user_id = None
         booking.selected_date = None
-        _rotate(booking, now)
-        _offer_slots(session, actor, booking, now)
+        rotate_menu(booking, now)
+        offer_slots(session, actor, booking, now)
         return True
     if booking.state == "confirmation":
         if command.startswith("CONFIRM"):
@@ -629,51 +629,51 @@ def _choice_command(
             )
             return True
         booking.selected_date = chosen
-        _rotate(booking, now)
-        _offer_slots(session, actor, booking, now, chosen, booking.clinician_user_id)
+        rotate_menu(booking, now)
+        offer_slots(session, actor, booking, now, chosen, booking.clinician_user_id)
         return True
     if booking.state == "slots" and command == f"CLINICIANS {booking.menu_token}":
-        _rotate(booking, now)
-        _offer_clinicians(session, actor, booking)
+        rotate_menu(booking, now)
+        offer_clinicians(session, actor, booking)
         return True
     if command == f"TYPE {booking.menu_token}":
-        _rotate(booking, now)
-        _offer_types(session, actor, booking)
+        rotate_menu(booking, now)
+        offer_types(session, actor, booking)
         return True
     if command.startswith("MORE ") and command == f"MORE {booking.menu_token}":
         entries = booking.choices["entries"]
         if booking.state == "type":
-            current = _all_types(session, actor) + [
+            current = all_types(session, actor) + [
                 {"id": "unsure", "label": "Not sure what to book"}
             ]
-        elif booking.state == "slots" and booking.choices["title"] == _CLINICIAN_TITLE:
+        elif booking.state == "slots" and booking.choices["title"] == CLINICIAN_TITLE:
             current = [
                 {"id": "any", "label": "Any available clinician"},
-                *_all_clinicians(session, actor),
+                *all_clinicians(session, actor),
             ]
-        elif booking.state == "slots" and booking.choices["title"] == _DATE_TITLE:
+        elif booking.state == "slots" and booking.choices["title"] == DATE_TITLE:
             current = entries
         elif booking.state == "slots":
-            current = _slot_entries(
+            current = slot_entries(
                 session, actor, booking, now, booking.selected_date, booking.clinician_user_id
             )
         else:
             current = entries
         if current != entries:
-            _rotate(booking, now)
+            rotate_menu(booking, now)
             if booking.state == "type":
-                _offer_types(session, actor, booking)
-            elif booking.choices["title"] == _CLINICIAN_TITLE:
-                _show_options(session, actor, booking, current, _CLINICIAN_TITLE, 0)
+                offer_types(session, actor, booking)
+            elif booking.choices["title"] == CLINICIAN_TITLE:
+                show_options(session, actor, booking, current, CLINICIAN_TITLE, 0)
             else:
-                _offer_slots(
+                offer_slots(
                     session, actor, booking, now, booking.selected_date, booking.clinician_user_id
                 )
             return True
     if booking.state == "source":
-        if _source_entries(session, actor) != booking.choices["entries"]:
-            _rotate(booking, now)
-            _show_source(session, actor, booking, "Your booking options changed.")
+        if source_entries(session, actor) != booking.choices["entries"]:
+            rotate_menu(booking, now)
+            show_source(session, actor, booking, "Your booking options changed.")
             return True
     parsed, selected = parse_menu_command(command, booking.menu_token, booking.choices["count"])
     if parsed == "invalid":
@@ -689,8 +689,8 @@ def _choice_command(
             queue_reply(session, actor, "There are no more choices. Reply BOOK or STAFF.")
         else:
             entries, title = booking.choices["entries"], booking.choices["title"]
-            _rotate(booking, now)
-            _show_options(session, actor, booking, entries, title, next_cursor)
+            rotate_menu(booking, now)
+            show_options(session, actor, booking, entries, title, next_cursor)
         return True
     if parsed != "select" or selected is None:
         return False
@@ -698,8 +698,8 @@ def _choice_command(
     if booking.state == "source":
         booking.follow_up_id = UUID(choice["id"]) if choice.get("kind") == "follow-up" else None
         booking.recall_id = UUID(choice["id"]) if choice.get("kind") == "recall" else None
-        _rotate(booking, now)
-        _offer_types(session, actor, booking)
+        rotate_menu(booking, now)
+        offer_types(session, actor, booking)
     elif booking.state == "type":
         if choice["id"] == "unsure":
             transition(session, actor.clinic_id, contact, actor, "needs_staff")
@@ -708,39 +708,39 @@ def _choice_command(
             booking.appointment_type_id = UUID(choice["id"])
             booking.selected_date = None
             booking.clinician_user_id = None
-            _rotate(booking, now)
-            _offer_dates(session, actor, booking, now)
-    elif booking.choices["title"] == _DATE_TITLE:
+            rotate_menu(booking, now)
+            offer_dates(session, actor, booking, now)
+    elif booking.choices["title"] == DATE_TITLE:
         selected = choice["id"]
         booking.selected_date = None if selected == "earliest" else date.fromisoformat(selected)
-        today = now.astimezone(_booking_zone(session, actor)).date()
+        today = now.astimezone(booking_zone(session, actor)).date()
         if (
             booking.selected_date is not None
             and not today <= booking.selected_date <= today + timedelta(days=6)
         ):
-            _rotate(booking, now)
-            _offer_dates(session, actor, booking, now)
+            rotate_menu(booking, now)
+            offer_dates(session, actor, booking, now)
             return True
-        _rotate(booking, now)
-        _offer_clinicians(session, actor, booking)
-    elif booking.choices["title"] == _CLINICIAN_TITLE:
-        if choice["id"] != "any" and choice not in _all_clinicians(session, actor):
-            _rotate(booking, now)
-            _offer_clinicians(session, actor, booking)
+        rotate_menu(booking, now)
+        offer_clinicians(session, actor, booking)
+    elif booking.choices["title"] == CLINICIAN_TITLE:
+        if choice["id"] != "any" and choice not in all_clinicians(session, actor):
+            rotate_menu(booking, now)
+            offer_clinicians(session, actor, booking)
             return True
         booking.clinician_user_id = None if choice["id"] == "any" else UUID(choice["id"])
-        _rotate(booking, now)
-        _offer_slots(session, actor, booking, now, booking.selected_date, booking.clinician_user_id)
+        rotate_menu(booking, now)
+        offer_slots(session, actor, booking, now, booking.selected_date, booking.clinician_user_id)
     else:
         booking.clinician_user_id = UUID(choice["id"])
         booking.state = "confirmation"
         booking.choices = {"selected": choice}
-        _rotate(booking, now)
-        _queue_confirmation(session, actor, booking)
+        rotate_menu(booking, now)
+        queue_confirmation(session, actor, booking)
     return True
 
 
-def _start(
+def start_booking(
     session: Session,
     actor: WhatsAppActor,
     contact: MessagingContact,
@@ -748,8 +748,8 @@ def _start(
     previous: list[dict[str, str]] | None = None,
     notice: str = "",
 ) -> None:
-    booking = _new_session(session, actor, contact, "visits", now)
-    visits = _visit_snapshot(session, actor, now)
+    booking = new_session(session, actor, contact, "visits", now)
+    visits = visit_snapshot(session, actor, now)
     display = list(visits)
     current_ids = {visit["id"] for visit in visits}
     for old in previous or []:
@@ -761,10 +761,10 @@ def _start(
         visit, _, clinician, kind = detail
         display.append(_visit_entry(visit, clinician, kind))
     if not display:
-        _show_source(session, actor, booking, notice)
+        show_source(session, actor, booking, notice)
     else:
         booking.choices = {"visits": visits, "display": display, "cursor": 0}
-        _show_visits(session, actor, booking, notice)
+        show_visits(session, actor, booking, notice)
 
 
 def _visit_command(
@@ -778,10 +778,10 @@ def _visit_command(
     if not command.startswith(("MORE", "ANOTHER", "CONTINUE")):
         return False
     expected = booking.choices["visits"]
-    if _visit_snapshot(session, actor, now) != expected:
+    if visit_snapshot(session, actor, now) != expected:
         booking.state = "stopped"
         session.flush()
-        _start(session, actor, contact, now, expected)
+        start_booking(session, actor, contact, now, expected)
         return True
     token = booking.menu_token
     display = booking.choices["display"]
@@ -791,15 +791,15 @@ def _visit_command(
             "display": display,
             "cursor": booking.choices["next_cursor"],
         }
-        _rotate(booking, now)
-        _show_visits(session, actor, booking)
+        rotate_menu(booking, now)
+        show_visits(session, actor, booking)
     elif booking.choices["next_cursor"] == len(display) and (
         (command == f"ANOTHER {token}" and expected)
         or (command == f"CONTINUE {token}" and not expected)
     ):
         booking.acknowledged_visits = expected
-        _rotate(booking, now)
-        _show_source(session, actor, booking)
+        rotate_menu(booking, now)
+        show_source(session, actor, booking)
     else:
         queue_reply(
             session,
@@ -809,7 +809,7 @@ def _visit_command(
     return True
 
 
-def _result_text(
+def result_text(
     session: Session, actor: WhatsAppActor, booking: WhatsAppBookingSession, now: datetime
 ) -> str:
     if booking.booked_appointment_id is None:
@@ -840,10 +840,10 @@ def _confirm(
     if booking.automation_version != contact.automation_version or booking.expires_at <= now:
         queue_reply(session, actor, "That confirmation expired. Reply START OVER or STAFF.")
         return
-    if _visit_snapshot(session, actor, now) != booking.acknowledged_visits:
+    if visit_snapshot(session, actor, now) != booking.acknowledged_visits:
         booking.state = "stopped"
         session.flush()
-        _start(
+        start_booking(
             session,
             actor,
             contact,
@@ -911,7 +911,7 @@ def _confirm(
     ):
         booking.state = "stopped"
         session.flush()
-        _start(
+        start_booking(
             session,
             actor,
             contact,
@@ -924,7 +924,7 @@ def _confirm(
     booking.state = "booked"
     session.flush()
     queue_reply(
-        session, actor, _result_text(session, actor, booking, now), booking=booking, kind="result"
+        session, actor, result_text(session, actor, booking, now), booking=booking, kind="result"
     )
 
 
@@ -961,7 +961,7 @@ def render_queued_reply(session: Session, row: Message) -> str | None:
             row.clinic_id, contact.patient_id, row.caused_by_message_id, row.account_key
         )
         try:
-            return _result_text(session, actor, booking, datetime.now(UTC))
+            return result_text(session, actor, booking, datetime.now(UTC))
         except RuntimeError as exc:
             raise BookingResultUnavailable from exc
     if row.reply_kind == "control_ack":
