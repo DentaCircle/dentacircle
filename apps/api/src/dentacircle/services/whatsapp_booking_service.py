@@ -12,7 +12,10 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from dentacircle.domain.appointment import AppointmentFieldError
-from dentacircle.domain.whatsapp_booking import menu_page, parse_menu_command
+from dentacircle.domain.whatsapp_booking import ACTIVE_STATES, menu_page, parse_menu_command
+from dentacircle.models.app_user import AppUser
+from dentacircle.models.appointment import Appointment
+from dentacircle.models.appointment_type import AppointmentType
 from dentacircle.models.messaging import Message, MessagingContact
 from dentacircle.models.whatsapp_booking_session import WhatsAppBookingSession
 from dentacircle.repositories.appointment_repository import AppointmentRepository
@@ -40,7 +43,6 @@ from dentacircle.services.recall_service import (
 from dentacircle.services.whatsapp_actor import WhatsAppActor, require_patient
 from dentacircle.services.whatsapp_automation_service import transition
 
-_ACTIVE = ("resume_challenge", "visits", "source", "type", "slots", "confirmation")
 _HANDOFF = (
     "Reception can review your message. Clinical questions need a clinician. "
     "Reply BOOK to request booking again."
@@ -62,7 +64,7 @@ def _current(
             WhatsAppBookingSession.clinic_id == actor.clinic_id,
             WhatsAppBookingSession.contact_id == contact.id,
             WhatsAppBookingSession.account_key == actor.account_key,
-            WhatsAppBookingSession.state.in_(_ACTIVE),
+            WhatsAppBookingSession.state.in_(ACTIVE_STATES),
         )
         .with_for_update()
     )
@@ -386,6 +388,27 @@ def _queue_confirmation(
     )
 
 
+def _booking_zone(session: Session, actor: WhatsAppActor) -> ZoneInfo:
+    clinic = ClinicDayRepository(session, actor.clinic_id).get_clinic()
+    if clinic is None:
+        raise RuntimeError("clinic not found")
+    return ZoneInfo(clinic.timezone)
+
+
+def _visit_entry(visit: Appointment, clinician: AppUser, kind: AppointmentType) -> dict[str, str]:
+    """One visit as stored in `booking.choices` and `booking.acknowledged_visits`."""
+    return {
+        "id": str(visit.id),
+        "starts_at": visit.starts_at.isoformat(),
+        "ends_at": visit.ends_at.isoformat(),
+        "clinician_id": str(visit.clinician_user_id),
+        "type_id": str(visit.appointment_type_id),
+        "status": visit.status,
+        "clinician_name": clinician.full_name,
+        "type_name": kind.name,
+    }
+
+
 def _visit_snapshot(session: Session, actor: WhatsAppActor, now: datetime) -> list[dict[str, str]]:
     repo = AppointmentRepository(session, actor.clinic_id)
     cursor: tuple[datetime, UUID] | None = None
@@ -395,18 +418,7 @@ def _visit_snapshot(session: Session, actor: WhatsAppActor, now: datetime) -> li
         if not rows:
             return result
         for visit, _, clinician, kind in rows:
-            result.append(
-                {
-                    "id": str(visit.id),
-                    "starts_at": visit.starts_at.isoformat(),
-                    "ends_at": visit.ends_at.isoformat(),
-                    "clinician_id": str(visit.clinician_user_id),
-                    "type_id": str(visit.appointment_type_id),
-                    "status": visit.status,
-                    "clinician_name": clinician.full_name,
-                    "type_name": kind.name,
-                }
-            )
+            result.append(_visit_entry(visit, clinician, kind))
         last = rows[-1][0]
         cursor = last.starts_at, last.id
 
@@ -421,10 +433,7 @@ def _rotate(booking: WhatsAppBookingSession, now: datetime) -> None:
 def _show_visits(
     session: Session, actor: WhatsAppActor, booking: WhatsAppBookingSession, notice: str = ""
 ) -> None:
-    clinic = ClinicDayRepository(session, actor.clinic_id).get_clinic()
-    if clinic is None:
-        raise RuntimeError("clinic not found")
-    zone = ZoneInfo(clinic.timezone)
+    zone = _booking_zone(session, actor)
     visits = booking.choices["visits"]
     display = booking.choices["display"]
     cursor = booking.choices["cursor"]
@@ -537,10 +546,7 @@ def _offer_types(session: Session, actor: WhatsAppActor, booking: WhatsAppBookin
 def _offer_dates(
     session: Session, actor: WhatsAppActor, booking: WhatsAppBookingSession, now: datetime
 ) -> None:
-    clinic = ClinicDayRepository(session, actor.clinic_id).get_clinic()
-    if clinic is None:
-        raise RuntimeError("clinic not found")
-    today = now.astimezone(ZoneInfo(clinic.timezone)).date()
+    today = now.astimezone(_booking_zone(session, actor)).date()
     entries = [{"id": "earliest", "label": "Earliest available"}]
     entries.extend(
         {"id": day.isoformat(), "label": day.strftime("%a, %d %b")}
@@ -764,10 +770,7 @@ def _choice_command(
     elif booking.choices["title"] == _DATE_TITLE:
         selected = choice["id"]
         booking.selected_date = None if selected == "earliest" else date.fromisoformat(selected)
-        clinic = ClinicDayRepository(session, actor.clinic_id).get_clinic()
-        if clinic is None:
-            raise RuntimeError("clinic not found")
-        today = now.astimezone(ZoneInfo(clinic.timezone)).date()
+        today = now.astimezone(_booking_zone(session, actor)).date()
         if (
             booking.selected_date is not None
             and not today <= booking.selected_date <= today + timedelta(days=6)
@@ -813,18 +816,7 @@ def _start(
         if detail is None or detail[0].patient_id != actor.patient_id:
             continue
         visit, _, clinician, kind = detail
-        display.append(
-            {
-                "id": str(visit.id),
-                "starts_at": visit.starts_at.isoformat(),
-                "ends_at": visit.ends_at.isoformat(),
-                "status": visit.status,
-                "clinician_id": str(visit.clinician_user_id),
-                "type_id": str(visit.appointment_type_id),
-                "clinician_name": clinician.full_name,
-                "type_name": kind.name,
-            }
-        )
+        display.append(_visit_entry(visit, clinician, kind))
     if not display:
         _show_source(session, actor, booking, notice)
     else:
@@ -1057,4 +1049,8 @@ def render_queued_reply(session: Session, row: Message) -> str | None:
             if contact.automation_state != "active" and booking.state == "resume_challenge"
             else None
         )
-    return row.body if contact.automation_state == "active" and booking.state in _ACTIVE else None
+    return (
+        row.body
+        if contact.automation_state == "active" and booking.state in ACTIVE_STATES
+        else None
+    )

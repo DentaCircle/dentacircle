@@ -7,6 +7,7 @@ from uuid import UUID
 from sqlalchemy import update
 from sqlalchemy.orm import Session
 
+from dentacircle.domain.whatsapp_booking import ACTIVE_STATES
 from dentacircle.models.messaging import MessagingContact
 from dentacircle.models.whatsapp_booking_session import WhatsAppBookingSession
 from dentacircle.repositories.messaging_repository import MessagingRepository
@@ -36,9 +37,7 @@ def transition(
         .where(
             WhatsAppBookingSession.clinic_id == clinic_id,
             WhatsAppBookingSession.contact_id == contact.id,
-            WhatsAppBookingSession.state.in_(
-                ("resume_challenge", "visits", "source", "type", "slots", "confirmation")
-            ),
+            WhatsAppBookingSession.state.in_(ACTIVE_STATES),
         )
         .values(state="stopped", updated_at=contact.automation_changed_at)
     )

@@ -4,6 +4,9 @@ import re
 from dataclasses import dataclass
 from typing import Literal
 
+# A booking dialogue in one of these states can still be answered or stopped.
+ACTIVE_STATES = ("resume_challenge", "visits", "source", "type", "slots", "confirmation")
+
 
 @dataclass(frozen=True)
 class MenuPage:
