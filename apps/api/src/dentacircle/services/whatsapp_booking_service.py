@@ -149,36 +149,11 @@ def process_action(session: Session, actor: WhatsAppActor) -> None:
         return
     now = datetime.now(UTC)
     command = incoming.body.strip().upper().replace("\ufe0f", "").replace("\u20e3", "")
-    bookings = WhatsAppBookingRepository(session, actor.clinic_id)
-    booking = bookings.current(contact.id, actor.account_key)
-    if command == "STATUS" or command.startswith("CONFIRM "):
-        menu_token = None if command == "STATUS" else command[8:].strip()
-        saved = bookings.latest_booked(contact.id, actor.account_key, menu_token)
-        if saved is not None:
-            queue_reply(
-                session,
-                actor,
-                result_text(session, actor, saved, now),
-                booking=saved,
-                kind="result",
-            )
-            return
-        if command == "STATUS":
-            queue_reply(
-                session, actor, "No booking result is available. Reply STAFF for reception."
-            )
-            return
-    if command == "1" and actor.quoted_stanza_id is not None:
-        saved = bookings.latest_booked(contact.id, actor.account_key)
-        if saved is not None and _matches_booked_confirmation(session, actor, contact, saved):
-            queue_reply(
-                session,
-                actor,
-                result_text(session, actor, saved, now),
-                booking=saved,
-                kind="result",
-            )
-            return
+    booking = WhatsAppBookingRepository(session, actor.clinic_id).current(
+        contact.id, actor.account_key
+    )
+    if _saved_result_command(session, actor, contact, command, now):
+        return
     if booking is not None and booking.expires_at <= now:
         booking.state = "expired"
         session.flush()
@@ -195,29 +170,7 @@ def process_action(session: Session, actor: WhatsAppActor) -> None:
         )
         return
     if contact.automation_state != "active":
-        if command == "BOOK":
-            if booking is None or booking.state != "resume_challenge":
-                booking = new_session(session, actor, contact, "resume_challenge", now)
-            queue_reply(
-                session,
-                actor,
-                "To resume booking, reply to this message with 1\ufe0f\u20e3 within 15 minutes.",
-                booking=booking,
-                kind="resume_challenge",
-            )
-        elif command.startswith("BOOK "):
-            if (
-                booking is not None
-                and booking.state == "resume_challenge"
-                and command == f"BOOK {booking.menu_token}"
-                and booking.automation_version == contact.automation_version
-            ):
-                transition(session, actor.clinic_id, contact, actor, "active")
-                start_booking(session, actor, contact, now)
-            else:
-                queue_reply(
-                    session, actor, "That reply is no longer valid. Send BOOK to start again."
-                )
+        _paused_command(session, actor, contact, booking, command, now)
         return
     if (
         booking is not None
@@ -282,6 +235,78 @@ def process_action(session: Session, actor: WhatsAppActor) -> None:
         queue_reply(session, actor, _HANDOFF)
 
 
+def _saved_result_command(
+    session: Session,
+    actor: WhatsAppActor,
+    contact: MessagingContact,
+    command: str,
+    now: datetime,
+) -> bool:
+    """Answer with a booking already made. False when nothing was answered."""
+    bookings = WhatsAppBookingRepository(session, actor.clinic_id)
+    if command == "STATUS" or command.startswith("CONFIRM "):
+        menu_token = None if command == "STATUS" else command[8:].strip()
+        saved = bookings.latest_booked(contact.id, actor.account_key, menu_token)
+        if saved is not None:
+            queue_reply(
+                session,
+                actor,
+                result_text(session, actor, saved, now),
+                booking=saved,
+                kind="result",
+            )
+            return True
+        if command == "STATUS":
+            queue_reply(
+                session, actor, "No booking result is available. Reply STAFF for reception."
+            )
+            return True
+    if command == "1" and actor.quoted_stanza_id is not None:
+        saved = bookings.latest_booked(contact.id, actor.account_key)
+        if saved is not None and _matches_booked_confirmation(session, actor, contact, saved):
+            queue_reply(
+                session,
+                actor,
+                result_text(session, actor, saved, now),
+                booking=saved,
+                kind="result",
+            )
+            return True
+    return False
+
+
+def _paused_command(
+    session: Session,
+    actor: WhatsAppActor,
+    contact: MessagingContact,
+    booking: WhatsAppBookingSession | None,
+    command: str,
+    now: datetime,
+) -> None:
+    """Booking is stopped or with reception: only BOOK and its challenge are answered."""
+    if command == "BOOK":
+        if booking is None or booking.state != "resume_challenge":
+            booking = new_session(session, actor, contact, "resume_challenge", now)
+        queue_reply(
+            session,
+            actor,
+            "To resume booking, reply to this message with 1\ufe0f\u20e3 within 15 minutes.",
+            booking=booking,
+            kind="resume_challenge",
+        )
+    elif command.startswith("BOOK "):
+        if (
+            booking is not None
+            and booking.state == "resume_challenge"
+            and command == f"BOOK {booking.menu_token}"
+            and booking.automation_version == contact.automation_version
+        ):
+            transition(session, actor.clinic_id, contact, actor, "active")
+            start_booking(session, actor, contact, now)
+        else:
+            queue_reply(session, actor, "That reply is no longer valid. Send BOOK to start again.")
+
+
 def _choice_command(
     session: Session,
     actor: WhatsAppActor,
@@ -292,44 +317,10 @@ def _choice_command(
 ) -> bool:
     if command in ("BOOK", "START OVER", "HELP", "STOP", "STAFF", "TALK TO RECEPTION"):
         return False
-    if booking.state == "confirmation" and command == f"TYPE {booking.menu_token}":
-        rotate_menu(booking, now)
-        offer_types(session, actor, booking)
-        return True
-    if booking.state == "confirmation" and command == f"TIMES {booking.menu_token}":
-        booking.clinician_user_id = None
-        booking.selected_date = None
-        rotate_menu(booking, now)
-        offer_slots(session, actor, booking, now)
-        return True
     if booking.state == "confirmation":
-        if command.startswith("CONFIRM"):
-            if command == f"CONFIRM {booking.menu_token}":
-                _confirm(session, actor, contact, booking, now)
-            else:
-                queue_reply(
-                    session, actor, "That confirmation is invalid. Send BOOK or STAFF for help."
-                )
-            return True
-        return False
+        return _confirmation_command(session, actor, contact, booking, command, now)
     if booking.state == "slots" and command.startswith("DATE "):
-        parts = command.split()
-        clinic = ClinicDayRepository(session, actor.clinic_id).get_clinic()
-        try:
-            if len(parts) != 3 or parts[2] != booking.menu_token or clinic is None:
-                raise ValueError
-            chosen = date.fromisoformat(parts[1])
-            today = now.astimezone(ZoneInfo(clinic.timezone)).date()
-            if not today <= chosen <= today + timedelta(days=365):
-                raise ValueError
-        except ValueError:
-            queue_reply(
-                session, actor, "That date or reply is invalid. Send BOOK or STAFF for help."
-            )
-            return True
-        booking.selected_date = chosen
-        rotate_menu(booking, now)
-        offer_slots(session, actor, booking, now, chosen, booking.clinician_user_id)
+        _date_command(session, actor, booking, command, now)
         return True
     if booking.state == "slots" and command == f"CLINICIANS {booking.menu_token}":
         rotate_menu(booking, now)
@@ -339,36 +330,12 @@ def _choice_command(
         rotate_menu(booking, now)
         offer_types(session, actor, booking)
         return True
-    if command.startswith("MORE ") and command == f"MORE {booking.menu_token}":
-        entries = booking.choices["entries"]
-        if booking.state == "type":
-            current = all_types(session, actor) + [
-                {"id": "unsure", "label": "Not sure what to book"}
-            ]
-        elif booking.state == "slots" and booking.choices["title"] == CLINICIAN_TITLE:
-            current = [
-                {"id": "any", "label": "Any available clinician"},
-                *all_clinicians(session, actor),
-            ]
-        elif booking.state == "slots" and booking.choices["title"] == DATE_TITLE:
-            current = entries
-        elif booking.state == "slots":
-            current = slot_entries(
-                session, actor, booking, now, booking.selected_date, booking.clinician_user_id
-            )
-        else:
-            current = entries
-        if current != entries:
-            rotate_menu(booking, now)
-            if booking.state == "type":
-                offer_types(session, actor, booking)
-            elif booking.choices["title"] == CLINICIAN_TITLE:
-                show_options(session, actor, booking, current, CLINICIAN_TITLE, 0)
-            else:
-                offer_slots(
-                    session, actor, booking, now, booking.selected_date, booking.clinician_user_id
-                )
-            return True
+    if (
+        command.startswith("MORE ")
+        and command == f"MORE {booking.menu_token}"
+        and _refresh_changed_menu(session, actor, booking, now)
+    ):
+        return True
     if booking.state == "source":
         if source_entries(session, actor) != booking.choices["entries"]:
             rotate_menu(booking, now)
@@ -394,6 +361,108 @@ def _choice_command(
     if parsed != "select" or selected is None:
         return False
     choice = booking.choices["entries"][booking.choices["cursor"] + selected]
+    _apply_choice(session, actor, contact, booking, choice, now)
+    return True
+
+
+def _confirmation_command(
+    session: Session,
+    actor: WhatsAppActor,
+    contact: MessagingContact,
+    booking: WhatsAppBookingSession,
+    command: str,
+    now: datetime,
+) -> bool:
+    if command == f"TYPE {booking.menu_token}":
+        rotate_menu(booking, now)
+        offer_types(session, actor, booking)
+        return True
+    if command == f"TIMES {booking.menu_token}":
+        booking.clinician_user_id = None
+        booking.selected_date = None
+        rotate_menu(booking, now)
+        offer_slots(session, actor, booking, now)
+        return True
+    if command.startswith("CONFIRM"):
+        if command == f"CONFIRM {booking.menu_token}":
+            _confirm(session, actor, contact, booking, now)
+        else:
+            queue_reply(
+                session, actor, "That confirmation is invalid. Send BOOK or STAFF for help."
+            )
+        return True
+    return False
+
+
+def _date_command(
+    session: Session,
+    actor: WhatsAppActor,
+    booking: WhatsAppBookingSession,
+    command: str,
+    now: datetime,
+) -> None:
+    parts = command.split()
+    clinic = ClinicDayRepository(session, actor.clinic_id).get_clinic()
+    try:
+        if len(parts) != 3 or parts[2] != booking.menu_token or clinic is None:
+            raise ValueError
+        chosen = date.fromisoformat(parts[1])
+        today = now.astimezone(ZoneInfo(clinic.timezone)).date()
+        if not today <= chosen <= today + timedelta(days=365):
+            raise ValueError
+    except ValueError:
+        queue_reply(session, actor, "That date or reply is invalid. Send BOOK or STAFF for help.")
+        return
+    booking.selected_date = chosen
+    rotate_menu(booking, now)
+    offer_slots(session, actor, booking, now, chosen, booking.clinician_user_id)
+
+
+def _refresh_changed_menu(
+    session: Session,
+    actor: WhatsAppActor,
+    booking: WhatsAppBookingSession,
+    now: datetime,
+) -> bool:
+    """Show the menu again if its options changed. False when they are the same."""
+    entries = booking.choices["entries"]
+    if booking.state == "type":
+        current = all_types(session, actor) + [{"id": "unsure", "label": "Not sure what to book"}]
+    elif booking.state == "slots" and booking.choices["title"] == CLINICIAN_TITLE:
+        current = [
+            {"id": "any", "label": "Any available clinician"},
+            *all_clinicians(session, actor),
+        ]
+    elif booking.state == "slots" and booking.choices["title"] == DATE_TITLE:
+        current = entries
+    elif booking.state == "slots":
+        current = slot_entries(
+            session, actor, booking, now, booking.selected_date, booking.clinician_user_id
+        )
+    else:
+        current = entries
+    if current != entries:
+        rotate_menu(booking, now)
+        if booking.state == "type":
+            offer_types(session, actor, booking)
+        elif booking.choices["title"] == CLINICIAN_TITLE:
+            show_options(session, actor, booking, current, CLINICIAN_TITLE, 0)
+        else:
+            offer_slots(
+                session, actor, booking, now, booking.selected_date, booking.clinician_user_id
+            )
+        return True
+    return False
+
+
+def _apply_choice(
+    session: Session,
+    actor: WhatsAppActor,
+    contact: MessagingContact,
+    booking: WhatsAppBookingSession,
+    choice: dict[str, str],
+    now: datetime,
+) -> None:
     if booking.state == "source":
         booking.follow_up_id = UUID(choice["id"]) if choice.get("kind") == "follow-up" else None
         booking.recall_id = UUID(choice["id"]) if choice.get("kind") == "recall" else None
@@ -419,14 +488,14 @@ def _choice_command(
         ):
             rotate_menu(booking, now)
             offer_dates(session, actor, booking, now)
-            return True
+            return
         rotate_menu(booking, now)
         offer_clinicians(session, actor, booking)
     elif booking.choices["title"] == CLINICIAN_TITLE:
         if choice["id"] != "any" and choice not in all_clinicians(session, actor):
             rotate_menu(booking, now)
             offer_clinicians(session, actor, booking)
-            return True
+            return
         booking.clinician_user_id = None if choice["id"] == "any" else UUID(choice["id"])
         rotate_menu(booking, now)
         offer_slots(session, actor, booking, now, booking.selected_date, booking.clinician_user_id)
@@ -436,7 +505,6 @@ def _choice_command(
         booking.choices = {"selected": choice}
         rotate_menu(booking, now)
         queue_confirmation(session, actor, booking)
-    return True
 
 
 def _visit_command(
