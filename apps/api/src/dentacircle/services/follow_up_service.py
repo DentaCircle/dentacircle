@@ -153,6 +153,45 @@ def record_incomplete_care(
     )
 
 
+def _add_scheduled(
+    session: Session,
+    clinic_id: UUID,
+    actor_user_id: UUID,
+    patient_id: UUID,
+    appointment_id: UUID | None,
+    due_on: date,
+    occurred_at: datetime | None,
+) -> FollowUp:
+    """Add one scheduled follow-up with its audit event and timeline step. Does not flush."""
+    follow_up = FollowUp(
+        id=uuid4(),
+        patient_id=patient_id,
+        appointment_id=appointment_id,
+        status="scheduled",
+        due_on=due_on,
+    )
+    FollowUpRepository(session, clinic_id).add(follow_up)
+    record(
+        session,
+        clinic_id,
+        actor_user_id,
+        "follow_up",
+        follow_up.id,
+        "create",
+        changed_fields=[],
+    )
+    record_timeline(
+        session,
+        clinic_id,
+        actor_user_id,
+        patient_id,
+        "follow_up_created",
+        follow_up_id=follow_up.id,
+        occurred_at=occurred_at,
+    )
+    return follow_up
+
+
 def _save_dated_follow_up(
     session: Session,
     clinic_id: UUID,
@@ -167,31 +206,14 @@ def _save_dated_follow_up(
     repository = FollowUpRepository(session, clinic_id)
     existing = repository.get_open(patient_id)
     if existing is None:
-        follow_up = FollowUp(
-            id=uuid4(),
-            patient_id=patient_id,
-            appointment_id=appointment_id,
-            status="scheduled",
-            due_on=due_on,
-        )
-        repository.add(follow_up)
-        record(
-            session,
-            clinic_id,
-            actor_user_id,
-            "follow_up",
-            follow_up.id,
-            "create",
-            changed_fields=[],
-        )
-        record_timeline(
+        _add_scheduled(
             session,
             clinic_id,
             actor_user_id,
             patient_id,
-            "follow_up_created",
-            follow_up_id=follow_up.id,
-            occurred_at=occurred_at,
+            appointment_id,
+            due_on,
+            occurred_at,
         )
         return
     existing.appointment_id = appointment_id
@@ -240,32 +262,7 @@ def create_manual_follow_up(
     repository = FollowUpRepository(session, clinic_id)
     if repository.get_open(patient.id) is not None:
         raise FollowUpOpenError
-    follow_up = FollowUp(
-        id=uuid4(),
-        patient_id=patient.id,
-        appointment_id=None,
-        status="scheduled",
-        due_on=due_on,
-    )
-    repository.add(follow_up)
-    record(
-        session,
-        clinic_id,
-        actor_user_id,
-        "follow_up",
-        follow_up.id,
-        "create",
-        changed_fields=[],
-    )
-    record_timeline(
-        session,
-        clinic_id,
-        actor_user_id,
-        patient.id,
-        "follow_up_created",
-        follow_up_id=follow_up.id,
-        occurred_at=now,
-    )
+    follow_up = _add_scheduled(session, clinic_id, actor_user_id, patient.id, None, due_on, now)
     try:
         session.flush()
     except IntegrityError as exc:
@@ -296,32 +293,7 @@ def place_follow_up_for_ready_lab(
     repository = FollowUpRepository(session, clinic_id)
     existing = repository.get_open(patient.id, lock=True)
     if existing is None:
-        follow_up = FollowUp(
-            id=uuid4(),
-            patient_id=patient.id,
-            appointment_id=None,
-            status="scheduled",
-            due_on=today,
-        )
-        repository.add(follow_up)
-        record(
-            session,
-            clinic_id,
-            actor_user_id,
-            "follow_up",
-            follow_up.id,
-            "create",
-            changed_fields=[],
-        )
-        record_timeline(
-            session,
-            clinic_id,
-            actor_user_id,
-            patient.id,
-            "follow_up_created",
-            follow_up_id=follow_up.id,
-            occurred_at=occurred_at,
-        )
+        _add_scheduled(session, clinic_id, actor_user_id, patient.id, None, today, occurred_at)
         return
     if existing.status == "booked" or existing.due_on <= today:
         return
