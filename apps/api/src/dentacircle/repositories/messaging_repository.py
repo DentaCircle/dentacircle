@@ -36,6 +36,31 @@ class MessagingRepository:
             )
         )
 
+    def contact_for_reply(self, contact_id: UUID, account_key: str) -> MessagingContact | None:
+        """The contact a queued reply goes to, locked."""
+        return self.session.scalar(
+            select(MessagingContact)
+            .where(
+                MessagingContact.clinic_id == self.clinic_id,
+                MessagingContact.id == contact_id,
+                MessagingContact.account_key == account_key,
+            )
+            .with_for_update()
+        )
+
+    def message(self, message_id: UUID) -> Message | None:
+        return self.session.scalar(
+            select(Message).where(Message.clinic_id == self.clinic_id, Message.id == message_id)
+        )
+
+    def reply_to(self, message_id: UUID) -> Message | None:
+        """The automatic reply this inbound message caused."""
+        return self.session.scalar(
+            select(Message).where(
+                Message.clinic_id == self.clinic_id, Message.caused_by_message_id == message_id
+            )
+        )
+
     def by_request(self, request_id: UUID) -> Message | None:
         return self.session.scalar(
             select(Message).where(

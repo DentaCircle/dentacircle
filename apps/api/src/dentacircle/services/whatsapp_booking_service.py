@@ -7,7 +7,6 @@ from typing import Literal
 from uuid import UUID, uuid4
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -55,21 +54,6 @@ _CLINICIAN_TITLE = "Choose a clinician"
 _CONFIRMATION_HEADING = "Please check your appointment"
 
 
-def _current(
-    session: Session, actor: WhatsAppActor, contact: MessagingContact
-) -> WhatsAppBookingSession | None:
-    return session.scalar(
-        select(WhatsAppBookingSession)
-        .where(
-            WhatsAppBookingSession.clinic_id == actor.clinic_id,
-            WhatsAppBookingSession.contact_id == contact.id,
-            WhatsAppBookingSession.account_key == actor.account_key,
-            WhatsAppBookingSession.state.in_(ACTIVE_STATES),
-        )
-        .with_for_update()
-    )
-
-
 def _new_session(
     session: Session, actor: WhatsAppActor, contact: MessagingContact, state: str, now: datetime
 ) -> WhatsAppBookingSession:
@@ -101,20 +85,9 @@ def _matches_current_prompt(
     quoted = actor.quoted_stanza_id
     if quoted is None or booking.automation_version != contact.automation_version:
         return False
-    rows = session.scalars(
-        select(Message).where(
-            Message.clinic_id == actor.clinic_id,
-            Message.contact_id == contact.id,
-            Message.account_key == actor.account_key,
-            Message.origin == "automation",
-            Message.state == "accepted",
-            Message.booking_session_id == booking.id,
-            Message.menu_version == booking.menu_version,
-            Message.automation_version == booking.automation_version,
-            Message.reply_kind.in_(("menu", "resume_challenge")),
-            Message.provider_message_id.is_not(None),
-        )
-    ).all()
+    rows = WhatsAppBookingRepository(session, actor.clinic_id).accepted_prompts(
+        booking, contact.id, actor.account_key, ("menu", "resume_challenge")
+    )
     matches = [
         row
         for row in rows
@@ -133,20 +106,9 @@ def _matches_booked_confirmation(
     quoted = actor.quoted_stanza_id
     if quoted is None or booking.automation_version != contact.automation_version:
         return False
-    rows = session.scalars(
-        select(Message).where(
-            Message.clinic_id == actor.clinic_id,
-            Message.contact_id == contact.id,
-            Message.account_key == actor.account_key,
-            Message.origin == "automation",
-            Message.state == "accepted",
-            Message.booking_session_id == booking.id,
-            Message.menu_version == booking.menu_version,
-            Message.automation_version == booking.automation_version,
-            Message.reply_kind == "menu",
-            Message.provider_message_id.is_not(None),
-        )
-    ).all()
+    rows = WhatsAppBookingRepository(session, actor.clinic_id).accepted_prompts(
+        booking, contact.id, actor.account_key, ("menu",)
+    )
     return (
         sum(
             row.provider_message_id is not None
@@ -188,27 +150,18 @@ def process_action(session: Session, actor: WhatsAppActor) -> None:
     if patient is None or patient.status != "active":
         return
     require_patient(session, actor, actor.clinic_id, actor.patient_id)
-    contact = MessagingRepository(session, actor.clinic_id).contact_for_patient(
-        actor.patient_id, lock=True
-    )
-    incoming = session.scalar(
-        select(Message).where(Message.clinic_id == actor.clinic_id, Message.id == actor.message_id)
-    )
+    messages = MessagingRepository(session, actor.clinic_id)
+    contact = messages.contact_for_patient(actor.patient_id, lock=True)
+    incoming = messages.message(actor.message_id)
     if contact is None or incoming is None or incoming.contact_id != contact.id:
         return
     now = datetime.now(UTC)
     command = incoming.body.strip().upper().replace("\ufe0f", "").replace("\u20e3", "")
-    booking = _current(session, actor, contact)
+    bookings = WhatsAppBookingRepository(session, actor.clinic_id)
+    booking = bookings.current(contact.id, actor.account_key)
     if command == "STATUS" or command.startswith("CONFIRM "):
-        query = select(WhatsAppBookingSession).where(
-            WhatsAppBookingSession.clinic_id == actor.clinic_id,
-            WhatsAppBookingSession.contact_id == contact.id,
-            WhatsAppBookingSession.account_key == actor.account_key,
-            WhatsAppBookingSession.state == "booked",
-        )
-        if command != "STATUS":
-            query = query.where(WhatsAppBookingSession.menu_token == command[8:].strip())
-        saved = session.scalar(query.order_by(WhatsAppBookingSession.created_at.desc()).limit(1))
+        menu_token = None if command == "STATUS" else command[8:].strip()
+        saved = bookings.latest_booked(contact.id, actor.account_key, menu_token)
         if saved is not None:
             queue_reply(
                 session,
@@ -224,17 +177,7 @@ def process_action(session: Session, actor: WhatsAppActor) -> None:
             )
             return
     if command == "1" and actor.quoted_stanza_id is not None:
-        saved = session.scalar(
-            select(WhatsAppBookingSession)
-            .where(
-                WhatsAppBookingSession.clinic_id == actor.clinic_id,
-                WhatsAppBookingSession.contact_id == contact.id,
-                WhatsAppBookingSession.account_key == actor.account_key,
-                WhatsAppBookingSession.state == "booked",
-            )
-            .order_by(WhatsAppBookingSession.created_at.desc())
-            .limit(1)
-        )
+        saved = bookings.latest_booked(contact.id, actor.account_key)
         if saved is not None and _matches_booked_confirmation(session, actor, contact, saved):
             queue_reply(
                 session,
@@ -993,14 +936,8 @@ def render_queued_reply(session: Session, row: Message) -> str | None:
     """Recheck menu versions or refresh a committed result immediately before claim."""
     if row.booking_session_id is None and row.reply_kind != "menu":
         return row.body
-    contact = session.scalar(
-        select(MessagingContact)
-        .where(
-            MessagingContact.clinic_id == row.clinic_id,
-            MessagingContact.id == row.contact_id,
-            MessagingContact.account_key == row.account_key,
-        )
-        .with_for_update()
+    contact = MessagingRepository(session, row.clinic_id).contact_for_reply(
+        row.contact_id, row.account_key
     )
     if row.booking_session_id is None:
         if (
@@ -1010,15 +947,8 @@ def render_queued_reply(session: Session, row: Message) -> str | None:
         ):
             return None
         return row.body
-    booking = session.scalar(
-        select(WhatsAppBookingSession)
-        .where(
-            WhatsAppBookingSession.clinic_id == row.clinic_id,
-            WhatsAppBookingSession.id == row.booking_session_id,
-            WhatsAppBookingSession.contact_id == row.contact_id,
-            WhatsAppBookingSession.account_key == row.account_key,
-        )
-        .with_for_update()
+    booking = WhatsAppBookingRepository(session, row.clinic_id).for_reply(
+        row.booking_session_id, row.contact_id, row.account_key
     )
     if contact is None or booking is None:
         if row.reply_kind == "result":

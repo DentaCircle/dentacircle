@@ -3,12 +3,12 @@
 from typing import Literal
 from uuid import uuid4
 
-from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from dentacircle.models.messaging import Message
 from dentacircle.models.whatsapp_booking_session import WhatsAppBookingSession
+from dentacircle.repositories.messaging_repository import MessagingRepository
 from dentacircle.services.audit_service import record
 from dentacircle.services.whatsapp_actor import WhatsAppActor, require_patient
 
@@ -35,9 +35,8 @@ def queue_reply(
     elif (booking is None) != (kind is None):
         raise InvalidReply
     require_patient(session, actor, actor.clinic_id, actor.patient_id)
-    incoming = session.scalar(
-        select(Message).where(Message.id == actor.message_id, Message.clinic_id == actor.clinic_id)
-    )
+    repository = MessagingRepository(session, actor.clinic_id)
+    incoming = repository.message(actor.message_id)
     if incoming is None:
         raise InvalidReply
     reply_id = uuid4()
@@ -63,11 +62,7 @@ def queue_reply(
     )
     if inserted is not None:
         record(session, actor.clinic_id, actor, "message", inserted, "create")
-    result = session.scalar(
-        select(Message).where(
-            Message.clinic_id == actor.clinic_id, Message.caused_by_message_id == actor.message_id
-        )
-    )
+    result = repository.reply_to(actor.message_id)
     if result is None:
         raise RuntimeError("automatic reply could not be loaded")
     return result
