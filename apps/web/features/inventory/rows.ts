@@ -10,6 +10,7 @@ import { formatDueOn } from "@/lib/dates";
 export type InventoryRow = {
   id: string;
   name: string;
+  categoryId: string;
   categoryName: string;
   unit: string;
   threshold: number;
@@ -54,6 +55,7 @@ export function inventoryRow(item: InventoryItem): InventoryRow {
   return {
     id: item.id,
     name: item.name,
+    categoryId: item.category.id,
     categoryName: item.category.name,
     unit: item.unit,
     threshold: item.low_stock_threshold,

@@ -21,13 +21,12 @@ export type PatientFormValues = {
 
 const EMPTY_VALUES: PatientFormValues = { fullName: "", phone: "", dateOfBirth: "" };
 
-type PatientFormProps = {
-  mode: "create" | "edit";
-  patientId?: string;
-  initial?: PatientFormValues;
-};
+type PatientFormProps =
+  | { mode: "create" }
+  | { mode: "edit"; patientId: string; initial: PatientFormValues };
 
-export function PatientForm({ mode, patientId, initial = EMPTY_VALUES }: PatientFormProps) {
+export function PatientForm(props: PatientFormProps) {
+  const initial = props.mode === "edit" ? props.initial : EMPTY_VALUES;
   const router = useRouter();
   const isSubmittingRef = useRef(false);
   const [fullName, setFullName] = useState(initial.fullName);
@@ -46,15 +45,9 @@ export function PatientForm({ mode, patientId, initial = EMPTY_VALUES }: Patient
     setFormMessage(null);
 
     const request =
-      mode === "create"
+      props.mode === "create"
         ? createRequest(fullName, phone, dateOfBirth)
-        : editRequest(patientId, fullName, phone, dateOfBirth);
-    if (request === null) {
-      setFormMessage("The patient could not be saved.");
-      isSubmittingRef.current = false;
-      setIsSubmitting(false);
-      return;
-    }
+        : editRequest(props.patientId, fullName, phone, dateOfBirth);
 
     try {
       const response = await fetchWithTimeout(request.path, {
@@ -64,7 +57,7 @@ export function PatientForm({ mode, patientId, initial = EMPTY_VALUES }: Patient
         body: JSON.stringify(request.body),
       });
       if (response.ok) {
-        if (mode === "create") {
+        if (props.mode === "create") {
           const savedId = readPatientId(await readJson(response));
           if (savedId === null) {
             setFormMessage(UNCERTAIN_SAVE);
@@ -73,8 +66,8 @@ export function PatientForm({ mode, patientId, initial = EMPTY_VALUES }: Patient
             router.refresh();
             return;
           }
-        } else if (patientId !== undefined) {
-          router.push(`/patients/${patientId}?saved=1`);
+        } else {
+          router.push(`/patients/${props.patientId}?saved=1`);
           router.refresh();
           return;
         }
@@ -90,11 +83,11 @@ export function PatientForm({ mode, patientId, initial = EMPTY_VALUES }: Patient
         } else if (isForbidden(error)) {
           setFormMessage("You do not have access.");
         } else {
-          setFormMessage(mode === "create" && response.status >= 500 ? UNCERTAIN_SAVE : "The patient could not be saved.");
+          setFormMessage(props.mode === "create" && response.status >= 500 ? UNCERTAIN_SAVE : "The patient could not be saved.");
         }
       }
     } catch {
-      setFormMessage(mode === "create" ? UNCERTAIN_SAVE : "Could not reach the server.");
+      setFormMessage(props.mode === "create" ? UNCERTAIN_SAVE : "Could not reach the server.");
     }
 
     isSubmittingRef.current = false;
@@ -146,12 +139,11 @@ function createRequest(fullName: string, phone: string, dateOfBirth: string): Pa
 }
 
 function editRequest(
-  patientId: string | undefined,
+  patientId: string,
   fullName: string,
   phone: string,
   dateOfBirth: string,
-): PatientRequest | null {
-  if (patientId === undefined) return null;
+): PatientRequest {
   return {
     method: "PATCH",
     path: `/api/patients/${patientId}`,
