@@ -9,6 +9,7 @@ from datetime import date, datetime
 from zoneinfo import ZoneInfo
 
 from dentacircle.domain.appointment import date_problem
+from dentacircle.domain.field_error import FieldError
 
 MAX_TITLE_LENGTH = 200
 LAB_WORK_STATUSES = ("pending", "ready", "collected", "cancelled")
@@ -30,13 +31,8 @@ STATUS_KIND = {
 LAB_WORK_ROLES = ("clinician", "receptionist", "clinic_admin")
 
 
-class LabWorkFieldError(Exception):
+class LabWorkFieldError(FieldError):
     """One field failed a rule. `code` is a validation name and carries no submitted value."""
-
-    def __init__(self, field: str, code: str) -> None:
-        self.field = field
-        self.code = code
-        super().__init__(code)
 
 
 def clean_title(value: str) -> str:

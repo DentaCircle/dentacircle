@@ -13,6 +13,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from dentacircle.domain.field_error import FieldError
 from dentacircle.domain.follow_up import (
     BOOKABLE_STATUSES,
     CANCELLABLE_STATUSES,
@@ -43,13 +44,8 @@ if TYPE_CHECKING:
     from dentacircle.services.appointment_service import AppointmentView
 
 
-class FollowUpFieldError(Exception):
+class FollowUpFieldError(FieldError):
     """One field failed a rule. `code` is a validation name and carries no submitted value."""
-
-    def __init__(self, field: str, code: str) -> None:
-        self.field = field
-        self.code = code
-        super().__init__(code)
 
 
 class PatientInactiveError(Exception):

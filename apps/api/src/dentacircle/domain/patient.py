@@ -20,6 +20,8 @@ from dataclasses import dataclass
 from datetime import date
 from typing import Literal
 
+from dentacircle.domain.field_error import FieldError
+
 MAX_NAME_LENGTH = 200
 MAX_PHONE_LENGTH = 30
 MIN_PHONE_DIGITS = 7
@@ -38,13 +40,8 @@ PATIENT_STATUSES = ("active", "inactive")
 PATIENT_AUDIT_FIELDS = ("full_name", "phone", "date_of_birth", "status")
 
 
-class PatientFieldError(Exception):
+class PatientFieldError(FieldError):
     """One field failed a rule. `code` is a validation name and carries no submitted value."""
-
-    def __init__(self, field: str, code: str) -> None:
-        self.field = field
-        self.code = code
-        super().__init__(code)
 
 
 @dataclass(frozen=True)
