@@ -8,6 +8,7 @@ from uuid import UUID, uuid4
 from zoneinfo import ZoneInfo
 
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from dentacircle.domain.appointment import AppointmentFieldError
@@ -20,12 +21,22 @@ from dentacircle.repositories.messaging_repository import MessagingRepository
 from dentacircle.repositories.patient_repository import PatientRepository
 from dentacircle.repositories.whatsapp_booking_repository import WhatsAppBookingRepository
 from dentacircle.services.appointment_service import (
+    PatientBusyError,
+    SlotTakenError,
     book_appointment,
     find_availability,
 )
 from dentacircle.services.automatic_reply_service import queue_reply
-from dentacircle.services.follow_up_service import book_follow_up
-from dentacircle.services.recall_service import book_recall
+from dentacircle.services.follow_up_service import (
+    FollowUpInvalidStatusError,
+    FollowUpNotFoundError,
+    book_follow_up,
+)
+from dentacircle.services.recall_service import (
+    RecallInvalidStatusError,
+    RecallNotFoundError,
+    book_recall,
+)
 from dentacircle.services.whatsapp_actor import WhatsAppActor, require_patient
 from dentacircle.services.whatsapp_automation_service import transition
 
@@ -34,6 +45,12 @@ _HANDOFF = (
     "Reception can review your message. Clinical questions need a clinician. "
     "Reply BOOK to request booking again."
 )
+# These texts are also read back. The menu titles are stored in `booking.choices` and say
+# which menu a patient is answering. The heading finds the confirmation in a sent message.
+# Rewording one affects bookings already in progress.
+_DATE_TITLE = "Choose a date"
+_CLINICIAN_TITLE = "Choose a clinician"
+_CONFIRMATION_HEADING = "Please check your appointment"
 
 
 def _current(
@@ -132,7 +149,7 @@ def _matches_booked_confirmation(
         sum(
             row.provider_message_id is not None
             and row.provider_message_id.rsplit("_", 1)[-1] == quoted
-            and "Please check your appointment" in row.body
+            and _CONFIRMATION_HEADING in row.body
             for row in rows
         )
         == 1
@@ -341,26 +358,32 @@ def _resume_menu(session: Session, actor: WhatsAppActor, booking: WhatsAppBookin
             booking.choices["cursor"],
         )
     elif booking.state == "confirmation":
-        choice = booking.choices["selected"]
-        kind = next(
-            (
-                item["label"]
-                for item in _all_types(session, actor)
-                if item["id"] == str(booking.appointment_type_id)
-            ),
-            "Appointment",
-        )
-        queue_reply(
-            session,
-            actor,
-            f"*Please check your appointment*\n\n{kind}\n{choice['label']}\n\n"
-            "Your appointment is not reserved yet.\n\n"
-            "1\ufe0f\u20e3 Confirm booking\n2\ufe0f\u20e3 Change time\n"
-            "3\ufe0f\u20e3 Change appointment type\n\n"
-            "Use WhatsApp Reply on this message, then send your choice.",
-            booking=booking,
-            kind="menu",
-        )
+        _queue_confirmation(session, actor, booking)
+
+
+def _queue_confirmation(
+    session: Session, actor: WhatsAppActor, booking: WhatsAppBookingSession
+) -> None:
+    choice = booking.choices["selected"]
+    type_name = next(
+        (
+            item["label"]
+            for item in _all_types(session, actor)
+            if item["id"] == str(booking.appointment_type_id)
+        ),
+        "Appointment",
+    )
+    queue_reply(
+        session,
+        actor,
+        f"*{_CONFIRMATION_HEADING}*\n\n{type_name}\n{choice['label']}\n\n"
+        "Your appointment is not reserved yet.\n\n"
+        "1\ufe0f\u20e3 Confirm booking\n2\ufe0f\u20e3 Change time\n"
+        "3\ufe0f\u20e3 Change appointment type\n\n"
+        "Use WhatsApp Reply on this message, then send your choice.",
+        booking=booking,
+        kind="menu",
+    )
 
 
 def _visit_snapshot(session: Session, actor: WhatsAppActor, now: datetime) -> list[dict[str, str]]:
@@ -447,15 +470,20 @@ def _show_visits(
     queue_reply(session, actor, "\n".join(lines), booking=booking, kind="menu")
 
 
-def _show_source(
-    session: Session, actor: WhatsAppActor, booking: WhatsAppBookingSession, notice: str = ""
-) -> None:
-    booking.state = "source"
+def _source_entries(session: Session, actor: WhatsAppActor) -> list[dict[str, str]]:
     entries = [{"id": "general", "label": "General visit"}]
     for name, source_id, due in WhatsAppBookingRepository(session, actor.clinic_id).sources(
         actor.patient_id
     ):
         entries.append({"id": str(source_id), "kind": name.lower(), "label": f"{name} due {due}"})
+    return entries
+
+
+def _show_source(
+    session: Session, actor: WhatsAppActor, booking: WhatsAppBookingSession, notice: str = ""
+) -> None:
+    booking.state = "source"
+    entries = _source_entries(session, actor)
     title = f"{notice} Choose a booking source" if notice else "Choose a booking source"
     _show_options(session, actor, booking, entries, title, 0)
 
@@ -519,7 +547,7 @@ def _offer_dates(
         for day in (today + timedelta(days=i) for i in range(7))
     )
     booking.state = "slots"
-    _show_options(session, actor, booking, entries, "Choose a date", 0)
+    _show_options(session, actor, booking, entries, _DATE_TITLE, 0)
 
 
 def _offer_clinicians(
@@ -527,7 +555,7 @@ def _offer_clinicians(
 ) -> None:
     entries = [{"id": "any", "label": "Any available clinician"}, *_all_clinicians(session, actor)]
     booking.state = "slots"
-    _show_options(session, actor, booking, entries, "Choose a clinician", 0)
+    _show_options(session, actor, booking, entries, _CLINICIAN_TITLE, 0)
 
 
 def _offer_slots(
@@ -659,12 +687,12 @@ def _choice_command(
             current = _all_types(session, actor) + [
                 {"id": "unsure", "label": "Not sure what to book"}
             ]
-        elif booking.state == "slots" and booking.choices["title"] == "Choose a clinician":
+        elif booking.state == "slots" and booking.choices["title"] == _CLINICIAN_TITLE:
             current = [
                 {"id": "any", "label": "Any available clinician"},
                 *_all_clinicians(session, actor),
             ]
-        elif booking.state == "slots" and booking.choices["title"] == "Choose a date":
+        elif booking.state == "slots" and booking.choices["title"] == _DATE_TITLE:
             current = entries
         elif booking.state == "slots":
             current = _slot_entries(
@@ -676,20 +704,15 @@ def _choice_command(
             _rotate(booking, now)
             if booking.state == "type":
                 _offer_types(session, actor, booking)
-            elif booking.choices["title"] == "Choose a clinician":
-                _show_options(session, actor, booking, current, "Choose a clinician", 0)
+            elif booking.choices["title"] == _CLINICIAN_TITLE:
+                _show_options(session, actor, booking, current, _CLINICIAN_TITLE, 0)
             else:
                 _offer_slots(
                     session, actor, booking, now, booking.selected_date, booking.clinician_user_id
                 )
             return True
     if booking.state == "source":
-        fresh = [{"id": "general", "label": "General visit"}]
-        for name, source_id, due in WhatsAppBookingRepository(session, actor.clinic_id).sources(
-            actor.patient_id
-        ):
-            fresh.append({"id": str(source_id), "kind": name.lower(), "label": f"{name} due {due}"})
-        if fresh != booking.choices["entries"]:
+        if _source_entries(session, actor) != booking.choices["entries"]:
             _rotate(booking, now)
             _show_source(session, actor, booking, "Your booking options changed.")
             return True
@@ -728,7 +751,7 @@ def _choice_command(
             booking.clinician_user_id = None
             _rotate(booking, now)
             _offer_dates(session, actor, booking, now)
-    elif booking.choices["title"] == "Choose a date":
+    elif booking.choices["title"] == _DATE_TITLE:
         selected = choice["id"]
         booking.selected_date = None if selected == "earliest" else date.fromisoformat(selected)
         clinic = ClinicDayRepository(session, actor.clinic_id).get_clinic()
@@ -744,7 +767,7 @@ def _choice_command(
             return True
         _rotate(booking, now)
         _offer_clinicians(session, actor, booking)
-    elif booking.choices["title"] == "Choose a clinician":
+    elif booking.choices["title"] == _CLINICIAN_TITLE:
         if choice["id"] != "any" and choice not in _all_clinicians(session, actor):
             _rotate(booking, now)
             _offer_clinicians(session, actor, booking)
@@ -757,25 +780,7 @@ def _choice_command(
         booking.state = "confirmation"
         booking.choices = {"selected": choice}
         _rotate(booking, now)
-        type_name = next(
-            (
-                item["label"]
-                for item in _all_types(session, actor)
-                if item["id"] == str(booking.appointment_type_id)
-            ),
-            "Appointment",
-        )
-        queue_reply(
-            session,
-            actor,
-            f"*Please check your appointment*\n\n{type_name}\n{choice['label']}\n\n"
-            "Your appointment is not reserved yet.\n\n"
-            "1\ufe0f\u20e3 Confirm booking\n2\ufe0f\u20e3 Change time\n"
-            "3\ufe0f\u20e3 Change appointment type\n\n"
-            "Use WhatsApp Reply on this message, then send your choice.",
-            booking=booking,
-            kind="menu",
-        )
+        _queue_confirmation(session, actor, booking)
     return True
 
 
@@ -887,15 +892,6 @@ def _confirm(
     booking: WhatsAppBookingSession,
     now: datetime,
 ) -> None:
-    from sqlalchemy.exc import IntegrityError
-
-    from dentacircle.services.appointment_service import PatientBusyError, SlotTakenError
-    from dentacircle.services.follow_up_service import (
-        FollowUpInvalidStatusError,
-        FollowUpNotFoundError,
-    )
-    from dentacircle.services.recall_service import RecallInvalidStatusError, RecallNotFoundError
-
     if booking.automation_version != contact.automation_version or booking.expires_at <= now:
         queue_reply(session, actor, "That confirmation expired. Reply START OVER or STAFF.")
         return
