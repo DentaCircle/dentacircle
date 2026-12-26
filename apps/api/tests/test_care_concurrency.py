@@ -35,7 +35,7 @@ def database(throwaway_database_url: str, monkeypatch: pytest.MonkeyPatch) -> st
 def test_two_of_the_same_move_yield_one_success(database: str) -> None:
     clinic_id, actor_id, item_id = _world()
     engine = _engine(database)
-    both_waiting, stop = _for_update_gate(engine, needed=2)
+    both_waiting, stop = _for_update_gate(engine, needed=3)
 
     def once(_worker: int) -> str:
         with Session(engine) as session:

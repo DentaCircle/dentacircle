@@ -51,9 +51,10 @@ def record_recall(
 ) -> None:
     """Close this visit's booked recall, then create or move one for an active patient.
 
-    The visit row is already locked. The patient lock is taken here, then the recall.
-    A type with no interval writes nothing. An inactive patient still closes a booked
-    recall and gets no new row. A booked recall for a different visit is left alone.
+    The caller already holds the patient lock, then the visit lock. `lock_patient` here
+    re-takes a lock this transaction owns. The recall lock comes next. A type
+    with no interval writes nothing. An inactive patient still closes a booked recall
+    and gets no new row. A booked recall for a different visit is left alone.
     """
     patient = lock_patient(session, clinic_id, appointment.patient_id)
     _move_booked_recall(
@@ -130,10 +131,11 @@ def release_booked_recall(
     actor_user_id: UUID,
     appointment: Appointment,
 ) -> None:
-    """Return the booked recall for this visit to contacted. The visit is already locked.
+    """Return the booked recall for this visit to contacted.
 
-    The patient lock is taken here, then the recall. `due_on` and the visit id stay.
-    A visit that is not the booked visit does nothing.
+    The caller already holds the patient lock, then the visit lock. `lock_patient` here
+    re-takes a lock this transaction owns. The recall lock comes next. `due_on` and the
+    visit id stay. A visit that is not the booked visit does nothing.
     """
     lock_patient(session, clinic_id, appointment.patient_id)
     _move_booked_recall(session, clinic_id, actor_user_id, appointment.id, "contacted")

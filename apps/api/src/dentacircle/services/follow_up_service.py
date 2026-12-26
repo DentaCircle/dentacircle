@@ -113,13 +113,14 @@ def record_incomplete_care(
     completed_at: datetime,
     due_on: date | None = None,
 ) -> None:
-    """Lock the patient, close this visit's booked follow-up, then create or retarget.
+    """Close this visit's booked follow-up, then create or retarget the open one.
 
-    The visit row is already locked by the caller. The patient lock is taken after that
-    one, and the follow-up lock after the patient. Closing first frees the open slot
-    before a new row is written. A clinician date is used as given. Without one, the
-    seven-day rule still applies, and only when the patient is active with an open item.
-    An inactive patient still has the booked follow-up closed, and gets no new row.
+    The caller already holds the patient lock, then the visit lock. `lock_patient` here
+    re-takes a lock this transaction owns. The follow-up lock comes after those two.
+    Closing first frees the open slot before a new row is written. A clinician date is
+    used as given. Without one, the seven-day rule still applies, and only when the
+    patient is active with an open item. An inactive patient still has the booked
+    follow-up closed, and gets no new row.
     """
     patient = lock_patient(session, clinic_id, appointment.patient_id)
     complete_booked_follow_up(
@@ -402,7 +403,7 @@ def complete_booked_follow_up(
 ) -> None:
     """Close the booked follow-up for this visit. The patient row is already locked.
 
-    The caller holds the visit lock, then the patient lock. This takes the follow-up
+    The caller holds the patient lock, then the visit lock. This takes the follow-up
     lock next. A visit that is not the booked visit does nothing.
     """
     _move_booked_follow_up(
@@ -416,10 +417,11 @@ def release_booked_follow_up(
     actor_user_id: UUID,
     appointment: Appointment,
 ) -> None:
-    """Return the booked follow-up for this visit to contacted. The visit is already locked.
+    """Return the booked follow-up for this visit to contacted.
 
-    The patient lock is taken here, then the follow-up. `due_on` and the visit id stay.
-    A visit that is not the booked visit does nothing.
+    The caller already holds the patient lock, then the visit lock. `lock_patient` here
+    re-takes a lock this transaction owns. The follow-up lock comes next. `due_on` and
+    the visit id stay. A visit that is not the booked visit does nothing.
     """
     lock_patient(session, clinic_id, appointment.patient_id)
     _move_booked_follow_up(session, clinic_id, actor_user_id, appointment.id, "contacted")

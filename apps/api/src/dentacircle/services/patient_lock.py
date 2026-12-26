@@ -1,4 +1,16 @@
-"""Lock a patient row without flushing a pending timeline insert."""
+"""Lock a patient row without flushing a pending timeline insert.
+
+Every write for a patient that locks more than one row takes the locks in this order, so that two
+requests for one patient wait for each other instead of deadlocking:
+
+1. the patient
+2. the visit
+3. the follow-up, recall, lab work or care items
+4. the stock batches
+
+A timeline insert needs a share lock on the patient, so a write that locks a visit or a
+care item and then adds a timeline step must lock the patient first.
+"""
 
 from uuid import UUID
 

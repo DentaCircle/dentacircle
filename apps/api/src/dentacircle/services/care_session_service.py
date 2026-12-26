@@ -21,6 +21,7 @@ from dentacircle.repositories.care_repository import CareRepository
 from dentacircle.repositories.care_session_repository import CareSessionRepository
 from dentacircle.services.audit_service import record
 from dentacircle.services.care_service import move_locked_item
+from dentacircle.services.patient_lock import lock_patient
 from dentacircle.services.timeline_service import record as record_timeline
 
 
@@ -81,9 +82,14 @@ def record_session(
     *,
     occurred_at: datetime | None = None,
 ) -> CareSessionView:
-    """Lock the visit and each item, then save the session and the item moves together."""
+    """Lock the patient, the visit and each item, then save the session and item moves together."""
     cleaned = clean_entries(entries)
-    appointment = AppointmentRepository(session, clinic_id).get_for_update(appointment_id)
+    appointments = AppointmentRepository(session, clinic_id)
+    patient_id = appointments.patient_id_for_appointment(appointment_id)
+    if patient_id is None:
+        raise CareSessionNotFoundError
+    lock_patient(session, clinic_id, patient_id)
+    appointment = appointments.get_for_update(appointment_id)
     if appointment is None:
         raise CareSessionNotFoundError
     if not visit_can_take_session(appointment.status):
