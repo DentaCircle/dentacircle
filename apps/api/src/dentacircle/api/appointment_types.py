@@ -8,6 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from dentacircle.api.shared import ErrorResponse, trimmed
 from dentacircle.core.access import SessionDep, require_roles
+from dentacircle.core.errors import CodedHttpError
 from dentacircle.domain.clinic_day import MAX_DURATION_MINUTES, MIN_DURATION_MINUTES
 from dentacircle.domain.recall import MAX_RECALL_MONTHS, MIN_RECALL_MONTHS
 from dentacircle.domain.roles import ROLES
@@ -135,7 +136,7 @@ def post_appointment_type(
             body.recall_after_months,
         )
     except ConflictError:
-        raise HTTPException(status_code=409) from None
+        raise CodedHttpError(409, "conflict", "That name is already in use.") from None
     except InvalidAppointmentTypeError:
         raise HTTPException(status_code=422) from None
     except ClinicNotFoundError:
@@ -165,7 +166,7 @@ def put_appointment_type(
     except AppointmentTypeNotFoundError:
         raise HTTPException(status_code=404) from None
     except ConflictError:
-        raise HTTPException(status_code=409) from None
+        raise CodedHttpError(409, "conflict", "That name is already in use.") from None
     except InvalidAppointmentTypeError:
         raise HTTPException(status_code=422) from None
     except ClinicNotFoundError:

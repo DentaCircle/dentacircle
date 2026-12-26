@@ -47,6 +47,8 @@ from dentacircle.services.whatsapp_booking_service import process_action
 router = APIRouter()
 roles = require_roles("receptionist", "clinician", "clinic_admin")
 UserDep = Annotated[CurrentUser, Depends(roles)]
+# One lower than MAX_PAGE in api/shared.py. It is part of the published contract.
+_MAX_MESSAGE_PAGE = (2**63 - 1) // 100
 
 
 class ContactInput(BaseModel):
@@ -188,7 +190,7 @@ def connection(user: UserDep) -> ConnectionBody:
 def inbox(
     user: UserDep,
     session: SessionDep,
-    page: Annotated[int, Query(ge=1, le=92233720368547758)] = 1,
+    page: Annotated[int, Query(ge=1, le=_MAX_MESSAGE_PAGE)] = 1,
     page_size: Annotated[int, Query(ge=1, le=100)] = 20,
 ) -> InboxPage:
     rows, total = list_inbox(session, user.clinic.id, page, page_size)
@@ -286,7 +288,7 @@ def history(
     patient_id: UUID,
     user: UserDep,
     session: SessionDep,
-    page: Annotated[int, Query(ge=1, le=92233720368547758)] = 1,
+    page: Annotated[int, Query(ge=1, le=_MAX_MESSAGE_PAGE)] = 1,
     page_size: Annotated[int, Query(ge=1, le=100)] = 20,
 ) -> HistoryPage:
     try:

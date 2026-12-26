@@ -7,7 +7,11 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from pydantic import BaseModel, ConfigDict
 
-from dentacircle.api.appointments import AppointmentResponse, appointment_response
+from dentacircle.api.appointments import (
+    AppointmentResponse,
+    appointment_response,
+    booking_conflict,
+)
 from dentacircle.api.shared import MAX_PAGE, ErrorResponse, OffsetDatetime, body_field_error
 from dentacircle.core.access import SessionDep, require_roles
 from dentacircle.core.errors import CodedHttpError
@@ -235,12 +239,8 @@ def post_book(
         raise CodedHttpError(409, "patient_inactive", "This patient is inactive.") from None
     except FollowUpInvalidStatusError:
         raise CodedHttpError(409, "invalid_status", "This follow-up has already changed.") from None
-    except SlotTakenError:
-        raise CodedHttpError(409, "slot_taken", "That time was just taken.") from None
-    except PatientBusyError:
-        raise CodedHttpError(
-            409, "patient_busy", "That patient already has an appointment then."
-        ) from None
+    except (SlotTakenError, PatientBusyError) as exc:
+        raise booking_conflict(exc) from None
     session.commit()
     return appointment_response(created)
 

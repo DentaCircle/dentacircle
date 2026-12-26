@@ -25,6 +25,7 @@ from dentacircle.api.follow_ups import router as follow_ups_router
 from dentacircle.api.health import router as health_router
 from dentacircle.api.inventory import router as inventory_router
 from dentacircle.api.lab_work import router as lab_work_router
+from dentacircle.api.messaging import allowlist
 from dentacircle.api.messaging import router as messaging_router
 from dentacircle.api.patients import router as patients_router
 from dentacircle.api.recalls import router as recalls_router
@@ -48,16 +49,14 @@ def create_app() -> FastAPI:
     @asynccontextmanager
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
         dispatcher: Dispatcher | None = None
-        allowlist = {
-            number.strip() for number in settings.messaging_allowlist.split(",") if number.strip()
-        }
+        numbers = allowlist(settings)
         if (
             settings.messaging_url
             and settings.messaging_api_key
             and settings.messaging_account
             and settings.messaging_callback_secret
             and settings.messaging_clinic_id
-            and allowlist
+            and numbers
         ):
             try:
                 clinic_id = UUID(settings.messaging_clinic_id)
@@ -72,7 +71,7 @@ def create_app() -> FastAPI:
                     provider,
                     clinic_id,
                     settings.messaging_account,
-                    allowlist,
+                    numbers,
                     guard=render_queued_reply,
                 )
                 dispatcher.start()
