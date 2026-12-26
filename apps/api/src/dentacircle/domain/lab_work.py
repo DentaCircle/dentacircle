@@ -15,7 +15,6 @@ LAB_WORK_STATUSES = ("pending", "ready", "collected", "cancelled")
 # Targets of POST /lab-work/{id}/status. `pending` is only the starting status.
 STATUS_TARGETS = ("ready", "collected", "cancelled")
 OPEN_STATUSES = frozenset(("pending", "ready"))
-LAB_WORK_VIEWS = ("open", "all")
 # From-status to the targets an item may take next. Every other pair is refused.
 STATUS_TRANSITIONS: dict[str, frozenset[str]] = {
     "pending": frozenset(("ready", "cancelled")),

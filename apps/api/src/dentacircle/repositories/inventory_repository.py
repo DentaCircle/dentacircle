@@ -8,6 +8,7 @@ from sqlalchemy import ColumnElement, and_, case, func, or_, select
 from sqlalchemy.orm import Session
 
 from dentacircle.core.tenancy import scoped_select
+from dentacircle.domain.inventory import EXPIRING_SOON_DAYS
 from dentacircle.models.app_user import AppUser
 from dentacircle.models.appointment import Appointment
 from dentacircle.models.inventory_batch import InventoryBatch
@@ -190,7 +191,7 @@ class InventoryRepository:
                             and_(
                                 batches.c.quantity > 0,
                                 batches.c.expiry_on >= today,
-                                batches.c.expiry_on <= today + timedelta(days=30),
+                                batches.c.expiry_on <= today + timedelta(days=EXPIRING_SOON_DAYS),
                             ),
                             1,
                         ),
