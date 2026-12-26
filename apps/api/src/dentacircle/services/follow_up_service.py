@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from datetime import date, datetime
 from typing import TYPE_CHECKING
 from uuid import UUID, uuid4
-from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+from zoneinfo import ZoneInfo
 
 from psycopg.errors import UniqueViolation
 from sqlalchemy import select
@@ -30,11 +30,10 @@ from dentacircle.models.appointment import Appointment
 from dentacircle.models.follow_up import FollowUp
 from dentacircle.models.patient import Patient
 from dentacircle.repositories.care_repository import CareRepository
-from dentacircle.repositories.clinic_day_repository import ClinicDayRepository
 from dentacircle.repositories.follow_up_repository import FollowUpRepository
 from dentacircle.repositories.patient_repository import PatientRepository
 from dentacircle.services.audit_service import record
-from dentacircle.services.clinic_day_service import ClinicNotFoundError
+from dentacircle.services.clinic_day_service import clinic_zone
 from dentacircle.services.patient_lock import lock_patient
 from dentacircle.services.patient_service import PatientNotFoundError
 from dentacircle.services.timeline_service import record as record_timeline
@@ -229,7 +228,7 @@ def create_manual_follow_up(
     now: datetime,
 ) -> FollowUpView:
     """Lock the patient, then create one scheduled follow-up with no visit."""
-    zone = _zone(session, clinic_id)
+    zone = clinic_zone(session, clinic_id)
     patient = PatientRepository(session, clinic_id).get(patient_id, lock=True)
     if patient is None:
         raise PatientNotFoundError
@@ -366,7 +365,7 @@ def list_follow_ups(
     now: datetime,
 ) -> FollowUpQueuePage:
     """Open follow-ups for this clinic, with timing calculated from clinic-local today."""
-    today = now.astimezone(_zone(session, clinic_id)).date()
+    today = now.astimezone(clinic_zone(session, clinic_id)).date()
     if view == "due":
         statuses: frozenset[str] = DUE_QUEUE_STATUSES
         due_on_on_or_before: date | None = today
@@ -528,7 +527,7 @@ def mark_contacted(
         follow_up_id=row.id,
         occurred_at=now,
     )
-    today = now.astimezone(_zone(session, clinic_id)).date()
+    today = now.astimezone(clinic_zone(session, clinic_id)).date()
     return _queue_item(row, patient, today)
 
 
@@ -630,16 +629,6 @@ def _queue_item(row: FollowUp, patient: Patient, today: date) -> FollowUpQueueIt
             phone=patient.phone,
         ),
     )
-
-
-def _zone(session: Session, clinic_id: UUID) -> ZoneInfo:
-    clinic = ClinicDayRepository(session, clinic_id).get_clinic()
-    if clinic is None:
-        raise ClinicNotFoundError
-    try:
-        return ZoneInfo(clinic.timezone)
-    except ZoneInfoNotFoundError:
-        raise ClinicNotFoundError from None
 
 
 def _is_open_conflict(exc: IntegrityError) -> bool:

@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from uuid import UUID, uuid4
-from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+from zoneinfo import ZoneInfo
 
 from psycopg.errors import ForeignKeyViolation, UniqueViolation
 from sqlalchemy.exc import IntegrityError
@@ -41,10 +41,9 @@ from dentacircle.models.inventory_item import InventoryItem
 from dentacircle.models.inventory_transaction import InventoryTransaction
 from dentacircle.models.procedure_resource_rule import ProcedureResourceRule
 from dentacircle.repositories.appointment_type_repository import AppointmentTypeRepository
-from dentacircle.repositories.clinic_day_repository import ClinicDayRepository
 from dentacircle.repositories.inventory_repository import InventoryRepository
 from dentacircle.services.audit_service import record
-from dentacircle.services.clinic_day_service import ClinicNotFoundError
+from dentacircle.services.clinic_day_service import clinic_zone
 
 
 class DuplicateNameError(Exception):
@@ -260,7 +259,7 @@ def get_item(session: Session, clinic_id: UUID, item_id: UUID, now: datetime) ->
     if found is None:
         raise InventoryNotFoundError
     item, category = found
-    zone = _zone(session, clinic_id)
+    zone = clinic_zone(session, clinic_id)
     today = now.astimezone(zone).date()
     quantities = repository.batch_quantities(item.id)
     batches = [
@@ -425,7 +424,7 @@ def add_batch(
     now: datetime,
 ) -> BatchView:
     cleaned = clean_batch_number(batch_number)
-    zone = _zone(session, clinic_id)
+    zone = clinic_zone(session, clinic_id)
     _checked_expiry(expiry_on, zone, now)
     repository = InventoryRepository(session, clinic_id)
     item = repository.get_item(item_id, lock=True)
@@ -466,7 +465,7 @@ def edit_batch(
 ) -> BatchView:
     if not changes.fields:
         raise InventoryFieldError("body", "missing")
-    zone = _zone(session, clinic_id)
+    zone = clinic_zone(session, clinic_id)
     cleaned = None
     if "batch_number" in changes.fields:
         if changes.batch_number is None:
@@ -577,7 +576,7 @@ def list_transactions(
     repository = InventoryRepository(session, clinic_id)
     if repository.get_item(item_id) is None:
         raise InventoryNotFoundError
-    zone = _zone(session, clinic_id)
+    zone = clinic_zone(session, clinic_id)
     rows, total = repository.list_transactions(item_id, page, page_size)
     return TransactionPage(
         items=[
@@ -753,7 +752,7 @@ def _record_transaction(
     )
     _flush(session, duplicate=InventoryNotFoundError)
     session.refresh(transaction)
-    zone = _zone(session, clinic_id)
+    zone = clinic_zone(session, clinic_id)
     recorded_by = _actor_name(session, clinic_id, actor_user_id)
     return _transaction_view(transaction, batch.batch_number, recorded_by, zone, None)
 
@@ -908,17 +907,7 @@ def _transaction_view(
 
 
 def _today(session: Session, clinic_id: UUID, now: datetime) -> date:
-    return now.astimezone(_zone(session, clinic_id)).date()
-
-
-def _zone(session: Session, clinic_id: UUID) -> ZoneInfo:
-    clinic = ClinicDayRepository(session, clinic_id).get_clinic()
-    if clinic is None:
-        raise ClinicNotFoundError
-    try:
-        return ZoneInfo(clinic.timezone)
-    except ZoneInfoNotFoundError:
-        raise ClinicNotFoundError from None
+    return now.astimezone(clinic_zone(session, clinic_id)).date()
 
 
 def _flush(session: Session, *, duplicate: type[Exception]) -> None:
