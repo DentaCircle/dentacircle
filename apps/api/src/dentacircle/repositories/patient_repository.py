@@ -14,6 +14,7 @@ from sqlalchemy.sql.elements import ColumnElement
 from dentacircle.core.tenancy import scoped_select
 from dentacircle.domain.patient import SearchFilter
 from dentacircle.models.patient import Patient
+from dentacircle.repositories.like import contains_pattern
 
 
 def _status_gate_key(clinic_id: UUID, patient_id: UUID) -> int:
@@ -115,5 +116,4 @@ def _clause(search_filter: SearchFilter) -> ColumnElement[bool] | None:
 
 
 def _contains(column: Any, value: str) -> ColumnElement[bool]:
-    escaped = value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
-    return cast(ColumnElement[bool], column.like(f"%{escaped}%", escape="\\"))
+    return cast(ColumnElement[bool], column.like(contains_pattern(value), escape="\\"))

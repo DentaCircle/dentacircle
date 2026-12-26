@@ -22,6 +22,7 @@ from dentacircle.repositories.document_repository import DocumentRepository
 from dentacircle.repositories.follow_up_repository import FollowUpRepository
 from dentacircle.repositories.lab_work_repository import LabWorkRepository
 from dentacircle.repositories.patient_repository import PatientRepository
+from dentacircle.repositories.user_repository import UserRepository
 from dentacircle.services.audit_service import record
 from dentacircle.services.clinic_day_service import clinic_zone
 from dentacircle.services.patient_service import PatientNotFoundError
@@ -311,8 +312,8 @@ def _require_owned_links(
 def _views(session: Session, clinic_id: UUID, rows: list[Document]) -> list[DocumentView]:
     zone = clinic_zone(session, clinic_id)
     repository = DocumentRepository(session, clinic_id)
-    names = repository.uploader_names({row.uploaded_by_user_id for row in rows})
-    appointments = repository.appointment_links(
+    names = UserRepository(session, clinic_id).names_for({row.uploaded_by_user_id for row in rows})
+    appointments = AppointmentRepository(session, clinic_id).appointment_links(
         {row.appointment_id for row in rows if row.appointment_id is not None}
     )
     follow_ups = repository.follow_up_links(

@@ -9,7 +9,6 @@ from uuid import UUID, uuid4
 from zoneinfo import ZoneInfo
 
 from psycopg.errors import UniqueViolation
-from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -557,17 +556,14 @@ def _locked_row(session: Session, clinic_id: UUID, follow_up_id: UUID) -> tuple[
     The first read is the patient id only, so the session does not cache a stale
     follow-up row that would hide a concurrent status change.
     """
-    patient_id = session.scalar(
-        select(FollowUp.patient_id).where(
-            FollowUp.clinic_id == clinic_id, FollowUp.id == follow_up_id
-        )
-    )
+    repository = FollowUpRepository(session, clinic_id)
+    patient_id = repository.patient_id_for(follow_up_id)
     if patient_id is None:
         raise FollowUpNotFoundError
     patient = PatientRepository(session, clinic_id).get(patient_id, lock=True)
     if patient is None:
         raise RuntimeError("follow-up points at a missing patient")
-    row = FollowUpRepository(session, clinic_id).get(follow_up_id, lock=True)
+    row = repository.get(follow_up_id, lock=True)
     if row is None:
         raise FollowUpNotFoundError
     return row, patient

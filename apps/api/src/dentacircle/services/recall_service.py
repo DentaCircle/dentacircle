@@ -8,7 +8,6 @@ from typing import TYPE_CHECKING
 from uuid import UUID, uuid4
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from dentacircle.domain.due_timing import due_timing
@@ -395,15 +394,14 @@ def cancel_recall(
 
 def _locked_row(session: Session, clinic_id: UUID, recall_id: UUID) -> tuple[Recall, Patient]:
     """Patient row first, then the recall, the same lock order as a follow-up."""
-    patient_id = session.scalar(
-        select(Recall.patient_id).where(Recall.clinic_id == clinic_id, Recall.id == recall_id)
-    )
+    repository = RecallRepository(session, clinic_id)
+    patient_id = repository.patient_id_for(recall_id)
     if patient_id is None:
         raise RecallNotFoundError
     patient = PatientRepository(session, clinic_id).get(patient_id, lock=True)
     if patient is None:
         raise RuntimeError("recall points at a missing patient")
-    row = RecallRepository(session, clinic_id).get(recall_id, lock=True)
+    row = repository.get(recall_id, lock=True)
     if row is None:
         raise RecallNotFoundError
     return row, patient

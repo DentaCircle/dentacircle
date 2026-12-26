@@ -27,6 +27,14 @@ class RecallRepository:
         recall.clinic_id = self._clinic_id
         self._session.add(recall)
 
+    def patient_id_for(self, recall_id: UUID) -> UUID | None:
+        """The patient's id only, so no row is cached before the caller locks it."""
+        return self._session.scalar(
+            select(Recall.patient_id).where(
+                Recall.clinic_id == self._clinic_id, Recall.id == recall_id
+            )
+        )
+
     def get(self, recall_id: UUID, *, lock: bool = False) -> Recall | None:
         """This clinic's recall, or none. Other clinics are not found."""
         statement = scoped_select(Recall, self._clinic_id).where(Recall.id == recall_id)

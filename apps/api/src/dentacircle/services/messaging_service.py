@@ -17,6 +17,7 @@ from dentacircle.models.patient import Patient
 from dentacircle.repositories.clinic_day_repository import ClinicDayRepository
 from dentacircle.repositories.messaging_repository import MessagingRepository
 from dentacircle.repositories.patient_repository import PatientRepository, send_status_gate
+from dentacircle.repositories.user_repository import UserRepository
 from dentacircle.services.audit_service import record
 from dentacircle.services.patient_service import PatientNotFoundError
 from dentacircle.services.whatsapp_actor import (
@@ -54,8 +55,14 @@ class MessageView:
     actor_name: str | None
 
 
-def _view(repository: MessagingRepository, row: Message) -> MessageView:
-    actor = repository.actor(row.created_by_user_id) if row.created_by_user_id else None
+def _staff_names(session: Session, clinic_id: UUID, rows: list[Message]) -> dict[UUID, str]:
+    senders = {row.created_by_user_id for row in rows if row.created_by_user_id is not None}
+    return UserRepository(session, clinic_id).names_for(senders)
+
+
+def _view(row: Message, names: dict[UUID, str]) -> MessageView:
+    sender_id = row.created_by_user_id
+    name = names.get(sender_id) if sender_id is not None else None
     return MessageView(
         id=row.id,
         direction=row.direction,
@@ -65,8 +72,8 @@ def _view(repository: MessagingRepository, row: Message) -> MessageView:
         created_at=row.created_at,
         updated_at=row.updated_at,
         provider_sent_at=row.provider_sent_at,
-        actor_id=actor.id if actor else None,
-        actor_name=actor.full_name if actor else None,
+        actor_id=sender_id if name is not None else None,
+        actor_name=name,
     )
 
 
@@ -89,7 +96,8 @@ def list_history(
     repo = MessagingRepository(session, clinic_id)
     contact = repo.contact_for_patient(patient_id)
     rows, total = repo.history(contact.id, page, page_size) if contact else ([], 0)
-    return [_view(repo, row) for row in rows], total
+    names = _staff_names(session, clinic_id, rows)
+    return [_view(row, names) for row in rows], total
 
 
 def list_inbox(
@@ -97,7 +105,10 @@ def list_inbox(
 ) -> tuple[list[tuple[Patient, MessageView, int, str]], int]:
     repo = MessagingRepository(session, clinic_id)
     rows, total = repo.inbox(page, page_size)
-    return [(patient, _view(repo, row), count, state) for patient, row, count, state in rows], total
+    names = _staff_names(session, clinic_id, [row for _patient, row, _count, _state in rows])
+    return [
+        (patient, _view(row, names), count, state) for patient, row, count, state in rows
+    ], total
 
 
 def link_contact(
@@ -183,7 +194,7 @@ def send_message(
                 or prior.purpose != purpose
             ):
                 raise ContactConflict
-            return _view(repository, prior), False
+            return _view(prior, _staff_names(lookup, clinic_id, [prior])), False
         if patient.status != "active" or contact is None:
             raise ContactConflict
         if purpose == "booking_invitation":
@@ -210,7 +221,7 @@ def send_message(
             or prior.purpose != purpose
         ):
             raise ContactConflict
-        return _view(repository, prior), False
+        return _view(prior, _staff_names(session, clinic_id, [prior])), False
     if (
         patient.status != "active"
         or contact is None
@@ -247,7 +258,7 @@ def send_message(
             or prior.purpose != purpose
         ):
             raise ContactConflict from None
-        return _view(repository, prior), False
+        return _view(prior, _staff_names(session, clinic_id, [prior])), False
     # Staff and automatic replies share the contact fence. The status gate prevents
     # deactivation from committing between this check and the external call.
     with contact_fence(clinic_id, contact_id) as fence:
@@ -265,7 +276,7 @@ def send_message(
     record(session, clinic_id, actor_id, "message", row.id, "status_change", ["state"])
     session.commit()
     session.refresh(row)
-    return _view(repository, row), True
+    return _view(row, _staff_names(session, clinic_id, [row])), True
 
 
 def connection_status(provider: MessagingProvider) -> Connection:

@@ -520,16 +520,9 @@ def list_upcoming(
     rows = AppointmentRepository(session, clinic_id).upcoming_for_patient(
         patient_id, now, UPCOMING_LIMIT
     )
-    users = UserRepository(session, clinic_id)
-    types = AppointmentTypeRepository(session, clinic_id)
-    views: list[AppointmentView] = []
-    for row in rows:
-        clinician = users.get(row.clinician_user_id)
-        appointment_type = types.get(row.appointment_type_id)
-        if clinician is None or appointment_type is None:
-            raise RuntimeError("appointment points at a missing clinician or type")
-        views.append(_view(row, zone, clinician, appointment_type))
-    return views
+    return [
+        _view(row, zone, clinician, appointment_type) for row, clinician, appointment_type in rows
+    ]
 
 
 def _require_patient(session: Session, clinic_id: UUID, patient_id: UUID) -> None:

@@ -69,6 +69,27 @@ class AppointmentRepository:
         appointment, patient, clinician, appointment_type = row
         return appointment, patient, clinician, appointment_type
 
+    def appointment_links(self, appointment_ids: set[UUID]) -> dict[UUID, tuple[datetime, str]]:
+        """Start and current type name, read live, for this clinic only."""
+        if not appointment_ids:
+            return {}
+        statement = (
+            select(Appointment.id, Appointment.starts_at, AppointmentType.name)
+            .join(
+                AppointmentType,
+                (AppointmentType.id == Appointment.appointment_type_id)
+                & (AppointmentType.clinic_id == Appointment.clinic_id),
+            )
+            .where(
+                Appointment.clinic_id == self._clinic_id,
+                Appointment.id.in_(appointment_ids),
+            )
+        )
+        found: dict[UUID, tuple[datetime, str]] = {}
+        for appointment_id, starts_at, type_name in self._session.execute(statement):
+            found[appointment_id] = (starts_at, type_name)
+        return found
+
     def patient_id_for_appointment(self, appointment_id: UUID) -> UUID | None:
         return self._session.scalar(
             select(Appointment.patient_id).where(
@@ -160,10 +181,10 @@ class AppointmentRepository:
 
     def upcoming_for_patient(
         self, patient_id: UUID, now: datetime, limit: int
-    ) -> list[Appointment]:
-        """Blocking visits that end after now, soonest first."""
+    ) -> list[tuple[Appointment, AppUser, AppointmentType]]:
+        """Blocking visits that end after now, soonest first, with the clinician and type."""
         statement = (
-            scoped_select(Appointment, self._clinic_id)
+            self._joined()
             .where(
                 Appointment.patient_id == patient_id,
                 Appointment.status.notin_(NON_BLOCKING_STATUSES),
@@ -172,4 +193,5 @@ class AppointmentRepository:
             .order_by(Appointment.starts_at, Appointment.id)
             .limit(limit)
         )
-        return list(self._session.scalars(statement))
+        rows = self._session.execute(statement).all()
+        return [(visit, clinician, kind) for visit, _patient, clinician, kind in rows]

@@ -30,6 +30,14 @@ class FollowUpRepository:
         )
         return self._session.scalars(statement).one_or_none()
 
+    def patient_id_for(self, follow_up_id: UUID) -> UUID | None:
+        """The patient's id only, so no row is cached before the caller locks it."""
+        return self._session.scalar(
+            select(FollowUp.patient_id).where(
+                FollowUp.clinic_id == self._clinic_id, FollowUp.id == follow_up_id
+            )
+        )
+
     def get(self, follow_up_id: UUID, *, lock: bool = False) -> FollowUp | None:
         """This clinic's follow-up, or none. Other clinics are not found."""
         statement = scoped_select(FollowUp, self._clinic_id).where(FollowUp.id == follow_up_id)

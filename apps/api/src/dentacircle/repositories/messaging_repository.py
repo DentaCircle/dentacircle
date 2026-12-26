@@ -7,7 +7,6 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from dentacircle.integrations.messaging.base import IncomingText
-from dentacircle.models.app_user import AppUser
 from dentacircle.models.messaging import Message, MessagingContact
 from dentacircle.models.patient import Patient
 
@@ -154,8 +153,3 @@ class MessagingRepository:
             .limit(page_size)
         ).all()
         return [(patient, message, count, state) for patient, message, count, state in rows], total
-
-    def actor(self, user_id: UUID) -> AppUser | None:
-        return self.session.scalar(
-            select(AppUser).where(AppUser.clinic_id == self.clinic_id, AppUser.id == user_id)
-        )

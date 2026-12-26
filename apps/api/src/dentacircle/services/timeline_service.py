@@ -12,6 +12,7 @@ from dentacircle.domain.timeline import TIMELINE_KINDS, subject_column
 from dentacircle.models.timeline_event import TimelineEvent
 from dentacircle.repositories.patient_repository import PatientRepository
 from dentacircle.repositories.timeline_repository import TimelineRepository
+from dentacircle.repositories.user_repository import UserRepository
 from dentacircle.services.clinic_day_service import clinic_zone
 from dentacircle.services.whatsapp_actor import WhatsAppActor, require_patient
 
@@ -171,7 +172,7 @@ def list_timeline(
     zone = clinic_zone(session, clinic_id)
     repository = TimelineRepository(session, clinic_id)
     rows, total = repository.list_for_patient(patient_id, page, page_size)
-    loaded = _loaded(repository, rows)
+    loaded = _loaded(session, clinic_id, rows)
     return TimelinePage(
         items=[_item(row, zone, loaded) for row in rows],
         total=total,
@@ -203,9 +204,10 @@ class _Loaded:
     lab_work: dict[UUID, str]
 
 
-def _loaded(repository: TimelineRepository, rows: list[TimelineEvent]) -> _Loaded:
+def _loaded(session: Session, clinic_id: UUID, rows: list[TimelineEvent]) -> _Loaded:
+    repository = TimelineRepository(session, clinic_id)
     return _Loaded(
-        actors=repository.actor_names(
+        actors=UserRepository(session, clinic_id).names_for(
             {row.actor_user_id for row in rows if row.actor_user_id is not None}
         ),
         visits=repository.visits(

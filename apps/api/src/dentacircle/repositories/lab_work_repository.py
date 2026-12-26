@@ -1,7 +1,6 @@
 """Reads and writes for one clinic's lab work. Every query filters by that clinic."""
 
 from collections.abc import Collection
-from datetime import datetime
 from typing import Any, cast
 from uuid import UUID
 
@@ -9,9 +8,6 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from dentacircle.core.tenancy import scoped_select
-from dentacircle.models.app_user import AppUser
-from dentacircle.models.appointment import Appointment
-from dentacircle.models.appointment_type import AppointmentType
 from dentacircle.models.lab_work import LabWork
 from dentacircle.models.patient import Patient
 
@@ -24,6 +20,14 @@ class LabWorkRepository:
     def add(self, lab_work: LabWork) -> None:
         lab_work.clinic_id = self._clinic_id
         self._session.add(lab_work)
+
+    def patient_id_for(self, lab_work_id: UUID) -> UUID | None:
+        """The patient's id only, so no row is cached before the caller locks it."""
+        return self._session.scalar(
+            select(LabWork.patient_id).where(
+                LabWork.clinic_id == self._clinic_id, LabWork.id == lab_work_id
+            )
+        )
 
     def get(self, lab_work_id: UUID, *, lock: bool = False) -> LabWork | None:
         """This clinic's lab item, or none. Other clinics are not found."""
@@ -89,36 +93,6 @@ class LabWorkRepository:
         )
         rows = self._session.execute(statement).all()
         return [(lab_work, patient) for lab_work, patient in rows], int(total or 0)
-
-    def appointment_links(self, appointment_ids: set[UUID]) -> dict[UUID, tuple[datetime, str]]:
-        """Start and current type name, read live, for this clinic only."""
-        if not appointment_ids:
-            return {}
-        statement = (
-            select(Appointment.id, Appointment.starts_at, AppointmentType.name)
-            .join(
-                AppointmentType,
-                (AppointmentType.id == Appointment.appointment_type_id)
-                & (AppointmentType.clinic_id == Appointment.clinic_id),
-            )
-            .where(
-                Appointment.clinic_id == self._clinic_id,
-                Appointment.id.in_(appointment_ids),
-            )
-        )
-        found: dict[UUID, tuple[datetime, str]] = {}
-        for appointment_id, starts_at, type_name in self._session.execute(statement):
-            found[appointment_id] = (starts_at, type_name)
-        return found
-
-    def creator_names(self, user_ids: set[UUID]) -> dict[UUID, str]:
-        """Names for these users, including deactivated ones."""
-        if not user_ids:
-            return {}
-        rows = self._session.scalars(
-            scoped_select(AppUser, self._clinic_id).where(AppUser.id.in_(user_ids))
-        )
-        return {row.id: row.full_name for row in rows}
 
     def _joined(self) -> Any:
         return (
