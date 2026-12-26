@@ -10,6 +10,7 @@ from urllib.request import Request, urlopen
 from dentacircle.integrations.messaging.base import (
     Connection,
     IncomingText,
+    MalformedEvent,
     SendReceipt,
     SendStatus,
 )
@@ -76,16 +77,16 @@ class OpenWaMessagingProvider:
 
     def normalize_event(self, payload: object) -> IncomingText | None:
         if not isinstance(payload, dict):
-            raise ValueError("Malformed event")
+            raise MalformedEvent("Malformed event")
         if not isinstance(payload.get("sessionId"), str) or not isinstance(
             payload.get("event"), str
         ):
-            raise ValueError("Malformed event")
+            raise MalformedEvent("Malformed event")
         if payload["sessionId"] != self.account_key or payload["event"] != "onMessage":
             return None
         data = payload.get("data")
         if not isinstance(data, dict):
-            raise ValueError("Malformed event")
+            raise MalformedEvent("Malformed event")
         sender, body, message_id = data.get("from"), data.get("body"), data.get("id")
         if (
             data.get("fromMe") is not False
@@ -98,7 +99,7 @@ class OpenWaMessagingProvider:
             or not isinstance(body, str)
             or not isinstance(message_id, str)
         ):
-            raise ValueError("Malformed event")
+            raise MalformedEvent("Malformed event")
         address = _ADDRESS.fullmatch(sender)
         if address is None and _LID.fullmatch(sender):
             contact = data.get("sender")

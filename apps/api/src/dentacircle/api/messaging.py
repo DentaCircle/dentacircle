@@ -13,7 +13,7 @@ from dentacircle.core.access import SessionDep, require_roles
 from dentacircle.core.config import Settings, get_settings
 from dentacircle.core.errors import CodedHttpError
 from dentacircle.domain.patient import display_id
-from dentacircle.integrations.messaging.base import MessagingProvider
+from dentacircle.integrations.messaging.base import MalformedEvent, MessagingProvider
 from dentacircle.integrations.messaging.bounded_provider import BoundedMessagingProvider
 from dentacircle.integrations.messaging.openwa import OpenWaMessagingProvider
 from dentacircle.services.auth_service import CurrentUser
@@ -353,12 +353,16 @@ async def callback(
     settings = get_settings()
     try:
         payload = await request.json()
-        if not isinstance(payload, dict):
-            raise ValueError("Malformed event")
+    except ValueError:
+        raise HTTPException(422) from None
+    if not isinstance(payload, dict):
+        raise HTTPException(422)
+    try:
         await run_in_threadpool(
             receive_event, session, authority, provider(settings), payload, process_action
         )
-    except ValueError:
+    except (MalformedEvent, UnicodeEncodeError):
+        # Text with half of a surrogate pair is valid JSON, and only the database driver refuses it.
         raise HTTPException(422) from None
     except SQLAlchemyError:
         await run_in_threadpool(session.rollback)
