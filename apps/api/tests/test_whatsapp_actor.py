@@ -21,8 +21,6 @@ from dentacircle.services.whatsapp_actor import (
 from tests.support import receive_message
 from tests.timeline_support import world
 
-pytest_plugins = ["tests.timeline_support"]
-
 
 def authority(
     clinic_id: UUID, account: str = "demo", numbers: str = "+15551234567"

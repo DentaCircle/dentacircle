@@ -18,8 +18,6 @@ from dentacircle.services.appointment_service import (
 )
 from tests.timeline_support import AT_START, NOW, book, later, world
 
-pytest_plugins = ["tests.timeline_support"]
-
 
 @pytest.mark.parametrize("action", ["cancel", "reschedule", "status"])
 def test_staff_visit_write_locks_patient_before_visit(database: str, action: str) -> None:

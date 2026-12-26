@@ -1,6 +1,5 @@
 """POST /appointments/{id}/status: body, check order, roles, and tenancy."""
 
-from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta, tzinfo
 from uuid import UUID, uuid4
 from zoneinfo import ZoneInfo
@@ -21,7 +20,7 @@ from dentacircle.models.appointment_type import AppointmentType
 from dentacircle.models.audit_event import AuditEvent
 from dentacircle.repositories.appointment_repository import AppointmentRepository
 from dentacircle.services.provisioning_service import create_user, get_or_create_clinic
-from tests.patient_harness import login, patient_api
+from tests.patient_harness import login
 from tests.test_access import iter_api_routes
 
 _ZONE = ZoneInfo("Asia/Kolkata")
@@ -55,12 +54,6 @@ class _FrozenDateTime:
         if tz is None:
             return _FIXED.astimezone(UTC).replace(tzinfo=None)
         return _FIXED.astimezone(tz)
-
-
-@pytest.fixture
-def api(throwaway_database_url: str, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
-    with patient_api(throwaway_database_url, monkeypatch) as client:
-        yield client
 
 
 @pytest.fixture

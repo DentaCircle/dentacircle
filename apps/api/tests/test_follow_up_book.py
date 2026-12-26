@@ -1,6 +1,5 @@
 """POST /follow-ups/{id}/book: one transaction, same booking rules, rollback on failure."""
 
-from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
 from uuid import UUID, uuid4
 from zoneinfo import ZoneInfo
@@ -22,7 +21,7 @@ from dentacircle.services.audit_service import record as record_audit
 from dentacircle.services.follow_up_service import book_follow_up
 from dentacircle.services.patient_service import set_patient_status
 from dentacircle.services.provisioning_service import create_user
-from tests.patient_harness import login, patient_api
+from tests.patient_harness import login
 
 _ZONE = ZoneInfo("Asia/Kolkata")
 _VISIT_FIELDS = {
@@ -35,12 +34,6 @@ _VISIT_FIELDS = {
     "appointment_type",
 }
 _MARKER = "book-marker-value"
-
-
-@pytest.fixture
-def api(throwaway_database_url: str, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
-    with patient_api(throwaway_database_url, monkeypatch) as client:
-        yield client
 
 
 def test_booking_from_scheduled_sets_booked_and_stores_the_visit(api: TestClient) -> None:

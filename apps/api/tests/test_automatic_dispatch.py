@@ -23,7 +23,6 @@ from tests.support import receive_message
 from tests.test_whatsapp_actor import authority
 from tests.timeline_support import world
 
-pytest_plugins = ["tests.timeline_support"]
 NUMBER = "+15551234567"
 # HangingProvider signals that a send is in flight and holds it until the test releases it,
 # so no check races a clock. These are only upper bounds for a run that has gone wrong. The

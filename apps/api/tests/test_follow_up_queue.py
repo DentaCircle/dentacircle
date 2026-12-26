@@ -1,11 +1,9 @@
 """GET /follow-ups: due and all views, order, paging, clinic scope, inactive patients."""
 
-from collections.abc import Iterator
 from datetime import UTC, date, datetime, timedelta
 from uuid import UUID
 from zoneinfo import ZoneInfo
 
-import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import select, text
 from sqlalchemy.orm import Session
@@ -15,7 +13,7 @@ from dentacircle.models.app_user import AppUser
 from dentacircle.services.follow_up_service import list_follow_ups
 from dentacircle.services.patient_service import register_patient, set_patient_status
 from dentacircle.services.provisioning_service import create_user, get_or_create_clinic
-from tests.patient_harness import login, patient_api
+from tests.patient_harness import login
 
 _ZONE = ZoneInfo("Asia/Kolkata")
 _ROLES = ("receptionist", "clinician", "clinic_admin", "inventory_admin")
@@ -28,12 +26,6 @@ _EMAILS = {
 _QUEUE_FIELDS = {"id", "status", "due_on", "timing", "patient"}
 _PATIENT_FIELDS = {"id", "display_id", "full_name", "phone"}
 _MARKER = "follow-up-queue-marker"
-
-
-@pytest.fixture
-def api(throwaway_database_url: str, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
-    with patient_api(throwaway_database_url, monkeypatch) as client:
-        yield client
 
 
 def test_due_view_is_the_default_and_hides_future_and_booked(api: TestClient) -> None:

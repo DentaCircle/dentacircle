@@ -15,8 +15,6 @@ from dentacircle.services.whatsapp_automation_service import (
 from tests.test_messaging_service import FakeProvider
 from tests.timeline_support import world
 
-pytest_plugins = ["tests.timeline_support"]
-
 
 def test_staff_message_takes_over_once_even_after_resume(database: str) -> None:
     clinic = world()

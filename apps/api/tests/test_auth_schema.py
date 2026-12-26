@@ -2,25 +2,16 @@
 
 import psycopg
 import pytest
-from alembic import command
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from dentacircle.core.database import to_psycopg_url
-from tests.support import alembic_config
 
 _CLINIC = "11111111-1111-1111-1111-111111111111"
 _OTHER_CLINIC = "22222222-2222-2222-2222-222222222222"
 _USER = "33333333-3333-3333-3333-333333333333"
 _OTHER_USER = "44444444-4444-4444-4444-444444444444"
-
-
-@pytest.fixture
-def migrated(throwaway_database_url: str, monkeypatch: pytest.MonkeyPatch) -> str:
-    monkeypatch.setenv("DATABASE_URL", throwaway_database_url)
-    command.upgrade(alembic_config(), "head")
-    return throwaway_database_url
 
 
 def test_email_is_unique_ignoring_case(migrated: str, db_session: Session) -> None:

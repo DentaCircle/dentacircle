@@ -1,6 +1,5 @@
 """Reminder scheduling, transitions, and visit hooks."""
 
-from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
 from uuid import UUID, uuid4
@@ -15,14 +14,7 @@ from dentacircle.models.app_user import AppUser
 from dentacircle.models.audit_event import AuditEvent
 from dentacircle.models.reminder import Reminder
 from dentacircle.services.reminder_service import ReminderConflictError, resolve, schedule
-from tests.patient_harness import patient_api
 from tests.test_appointment_routes import _book, _cookie, _future_at, _ids
-
-
-@pytest.fixture
-def api(throwaway_database_url: str, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
-    with patient_api(throwaway_database_url, monkeypatch) as client:
-        yield client
 
 
 def _visit(api: TestClient) -> tuple[str, datetime]:

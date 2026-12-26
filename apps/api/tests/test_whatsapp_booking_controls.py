@@ -20,8 +20,6 @@ from tests.support import receive_message
 from tests.test_whatsapp_actor import authority
 from tests.timeline_support import ZONE, world
 
-pytest_plugins = ["tests.timeline_support"]
-
 
 def test_quoted_prompt_must_match_current_contact_and_version(database: str) -> None:
     from dentacircle.services.whatsapp_booking_service import _matches_current_prompt

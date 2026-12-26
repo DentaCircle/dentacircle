@@ -1,7 +1,6 @@
 """Inventory routes: roles, check order, tenancy, filters, paging and no echo."""
 
 import logging
-from collections.abc import Iterator
 from datetime import date, datetime, timedelta
 from uuid import uuid4
 from zoneinfo import ZoneInfo
@@ -13,7 +12,7 @@ from sqlalchemy.orm import Session
 from dentacircle.core.database import get_engine
 from dentacircle.domain.inventory import INVENTORY_READ_ROLES, INVENTORY_WRITE_ROLES
 from dentacircle.main import create_app
-from tests.patient_harness import login, patient_api
+from tests.patient_harness import login
 from tests.test_access import iter_api_routes, unmarked_routes
 from tests.test_timeline_routes import _route_roles
 
@@ -36,12 +35,6 @@ _WRITE_ROUTES = {
     ("POST", "/inventory/batches/{batch_id}/restock"),
     ("POST", "/inventory/batches/{batch_id}/adjustments"),
 }
-
-
-@pytest.fixture
-def api(throwaway_database_url: str, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
-    with patient_api(throwaway_database_url, monkeypatch) as client:
-        yield client
 
 
 def test_create_category_and_item_return_the_setup_shape(api: TestClient) -> None:

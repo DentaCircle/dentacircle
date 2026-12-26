@@ -28,13 +28,6 @@ def _at(hour: int, minute: int) -> datetime:
     return datetime(2026, 10, 12, hour, minute, tzinfo=_ZONE)
 
 
-@pytest.fixture
-def migrated(throwaway_database_url: str, monkeypatch: pytest.MonkeyPatch) -> str:
-    monkeypatch.setenv("DATABASE_URL", throwaway_database_url)
-    command.upgrade(alembic_config(), "head")
-    return throwaway_database_url
-
-
 def test_upgrade_downgrade_upgrade(
     throwaway_database_url: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:

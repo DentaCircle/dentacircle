@@ -12,8 +12,6 @@ from dentacircle.services.appointment_service import cancel_appointment
 from dentacircle.services.recall_service import book_recall, cancel_recall, mark_contacted
 from tests.timeline_support import AT_START, NOW, World, book, kinds, later, move, world
 
-pytest_plugins = ["tests.timeline_support"]
-
 
 def test_completing_a_scaling_visit_records_recall_created(database: str) -> None:
     clinic = world()

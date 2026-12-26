@@ -33,13 +33,6 @@ _SESSION = "13131313-1313-1313-1313-131313131313"
 _LINE = "14141414-1414-1414-1414-141414141414"
 
 
-@pytest.fixture
-def migrated(throwaway_database_url: str, monkeypatch: pytest.MonkeyPatch) -> str:
-    monkeypatch.setenv("DATABASE_URL", throwaway_database_url)
-    command.upgrade(alembic_config(), "head")
-    return throwaway_database_url
-
-
 def test_upgrade_downgrade_upgrade(
     throwaway_database_url: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:

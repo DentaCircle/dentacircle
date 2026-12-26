@@ -1,6 +1,5 @@
 """POST /follow-ups/{id}/contacted: scheduled to contacted, no undo, audit, roles."""
 
-from collections.abc import Iterator
 from datetime import UTC, datetime
 from uuid import UUID, uuid4
 from zoneinfo import ZoneInfo
@@ -20,17 +19,11 @@ from dentacircle.services.audit_service import record as record_audit
 from dentacircle.services.follow_up_service import mark_contacted
 from dentacircle.services.patient_service import register_patient, set_patient_status
 from dentacircle.services.provisioning_service import create_user, get_or_create_clinic
-from tests.patient_harness import login, patient_api
+from tests.patient_harness import login
 
 _ZONE = ZoneInfo("Asia/Kolkata")
 _QUEUE_FIELDS = {"id", "status", "due_on", "timing", "patient"}
 _MARKER = "contacted-marker-value"
-
-
-@pytest.fixture
-def api(throwaway_database_url: str, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
-    with patient_api(throwaway_database_url, monkeypatch) as client:
-        yield client
 
 
 def test_scheduled_becomes_contacted_and_the_button_shape_is_the_list_item(

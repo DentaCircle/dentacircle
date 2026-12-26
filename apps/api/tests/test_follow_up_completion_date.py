@@ -1,6 +1,5 @@
 """A clinician date on completion creates or moves the one open follow-up."""
 
-from collections.abc import Iterator
 from datetime import UTC, date, datetime, timedelta
 from datetime import tzinfo as TzInfo
 from typing import Self
@@ -32,7 +31,7 @@ from dentacircle.services.audit_service import record as record_audit
 from dentacircle.services.care_service import add_item, create_plan
 from dentacircle.services.patient_service import register_patient, set_patient_status
 from dentacircle.services.provisioning_service import create_user, get_or_create_clinic
-from tests.patient_harness import login, patient_api
+from tests.patient_harness import login
 from tests.support import alembic_config
 
 _ZONE = ZoneInfo("Asia/Kolkata")
@@ -48,12 +47,6 @@ def database(throwaway_database_url: str, monkeypatch: pytest.MonkeyPatch) -> st
     clear_engine()
     _SLOT["n"] = 0
     return throwaway_database_url
-
-
-@pytest.fixture
-def api(throwaway_database_url: str, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
-    with patient_api(throwaway_database_url, monkeypatch) as client:
-        yield client
 
 
 _SLOT = {"n": 0}

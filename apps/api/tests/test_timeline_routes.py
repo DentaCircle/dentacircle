@@ -1,6 +1,5 @@
 """GET /patients/{id}/timeline: shape, check order, roles, and no write route."""
 
-from collections.abc import Iterator
 from typing import get_args
 from uuid import UUID, uuid4
 
@@ -17,7 +16,7 @@ from dentacircle.domain.timeline import TIMELINE_KINDS, TIMELINE_READ_ROLES
 from dentacircle.main import create_app
 from dentacircle.models.audit_event import AuditEvent
 from dentacircle.models.timeline_event import TimelineEvent
-from tests.patient_harness import login, patient_api
+from tests.patient_harness import login
 from tests.test_access import iter_api_routes, unmarked_routes
 
 _ROLES = ("receptionist", "clinician", "clinic_admin", "inventory_admin")
@@ -27,12 +26,6 @@ _EMAILS = {
     "clinic_admin": "admin@x.test",
     "inventory_admin": "inventory@x.test",
 }
-
-
-@pytest.fixture
-def api(throwaway_database_url: str, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
-    with patient_api(throwaway_database_url, monkeypatch) as client:
-        yield client
 
 
 def test_response_kinds_match_domain() -> None:

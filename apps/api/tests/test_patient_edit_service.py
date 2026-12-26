@@ -4,11 +4,10 @@ from datetime import date
 from uuid import UUID
 
 import pytest
-from alembic import command
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from dentacircle.core.database import clear_engine, get_engine
+from dentacircle.core.database import get_engine
 from dentacircle.domain.patient import PatientFieldError, changed_field_names
 from dentacircle.models.audit_event import AuditEvent
 from dentacircle.models.patient import Patient
@@ -20,7 +19,6 @@ from dentacircle.services.patient_service import (
     set_patient_status,
 )
 from dentacircle.services.provisioning_service import create_user, get_or_create_clinic
-from tests.support import alembic_config
 
 _NAME = "Sample Ada"
 _PHONE = "9000000001"
@@ -45,14 +43,6 @@ def test_changed_field_names_lists_only_allowed_names_that_differ() -> None:
     assert changed_field_names(before, after) == ["phone", "date_of_birth", "status"]
     assert changed_field_names({"status": "active"}, {"status": "active"}) == []
     assert "phone_digits" not in changed_field_names(before, after)
-
-
-@pytest.fixture
-def database(throwaway_database_url: str, monkeypatch: pytest.MonkeyPatch) -> str:
-    monkeypatch.setenv("DATABASE_URL", throwaway_database_url)
-    command.upgrade(alembic_config(), "head")
-    clear_engine()
-    return throwaway_database_url
 
 
 def test_edit_updates_only_the_sent_fields_and_recalculates_digits(database: str) -> None:

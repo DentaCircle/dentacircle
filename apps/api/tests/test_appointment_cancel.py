@@ -1,12 +1,10 @@
 """Cancel a scheduled visit, free the slot, and leave every other status alone."""
 
-from collections.abc import Iterator
 from datetime import datetime, timedelta
 from uuid import UUID, uuid4
 from zoneinfo import ZoneInfo
 
 import pytest
-from alembic import command
 from fastapi import FastAPI
 from fastapi.routing import APIRoute
 from fastapi.testclient import TestClient
@@ -14,7 +12,7 @@ from sqlalchemy import func, select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from dentacircle.core.database import clear_engine, get_engine
+from dentacircle.core.database import get_engine
 from dentacircle.domain.appointment import APPOINTMENT_ROLES
 from dentacircle.main import create_app
 from dentacircle.models.app_user import AppUser
@@ -32,28 +30,13 @@ from dentacircle.services.appointment_service import (
 )
 from dentacircle.services.patient_service import register_patient
 from dentacircle.services.provisioning_service import create_user, get_or_create_clinic
-from tests.patient_harness import login, patient_api
-from tests.support import alembic_config
+from tests.patient_harness import login
 from tests.test_access import iter_api_routes
 
 _ZONE = ZoneInfo("Asia/Kolkata")
 _NOW = datetime(2026, 10, 14, 8, 0, tzinfo=_ZONE)
 _START = datetime(2026, 10, 15, 10, 0, tzinfo=_ZONE)
 _NAME = "Sample Ada"
-
-
-@pytest.fixture
-def database(throwaway_database_url: str, monkeypatch: pytest.MonkeyPatch) -> str:
-    monkeypatch.setenv("DATABASE_URL", throwaway_database_url)
-    command.upgrade(alembic_config(), "head")
-    clear_engine()
-    return throwaway_database_url
-
-
-@pytest.fixture
-def api(throwaway_database_url: str, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
-    with patient_api(throwaway_database_url, monkeypatch) as client:
-        yield client
 
 
 def test_cancel_sets_status_and_writes_one_audit_without_values(database: str) -> None:

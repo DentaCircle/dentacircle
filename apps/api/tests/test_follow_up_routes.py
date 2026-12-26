@@ -1,6 +1,5 @@
 """GET /patients/{id}/follow-up: one open row, check order, roles, and tenancy."""
 
-from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
 from uuid import UUID, uuid4
 from zoneinfo import ZoneInfo
@@ -30,7 +29,7 @@ from dentacircle.repositories.appointment_repository import AppointmentRepositor
 from dentacircle.services.care_service import add_item, create_plan
 from dentacircle.services.patient_service import register_patient
 from dentacircle.services.provisioning_service import create_user, get_or_create_clinic
-from tests.patient_harness import login, patient_api
+from tests.patient_harness import login
 from tests.test_access import iter_api_routes, unmarked_routes
 
 _ZONE = ZoneInfo("Asia/Kolkata")
@@ -53,12 +52,6 @@ _VISIT_FIELDS = {
     "clinician",
     "appointment_type",
 }
-
-
-@pytest.fixture
-def api(throwaway_database_url: str, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
-    with patient_api(throwaway_database_url, monkeypatch) as client:
-        yield client
 
 
 def test_get_returns_the_open_follow_up_or_null(api: TestClient) -> None:

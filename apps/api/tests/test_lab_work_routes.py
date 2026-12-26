@@ -1,7 +1,6 @@
 """Lab work routes: roles, order of checks, tenancy, filters, paging and no echo."""
 
 import logging
-from collections.abc import Iterator
 from datetime import datetime, timedelta
 from uuid import uuid4
 from zoneinfo import ZoneInfo
@@ -16,7 +15,7 @@ from dentacircle.domain.lab_work import LAB_WORK_ROLES
 from dentacircle.main import create_app
 from dentacircle.services.appointment_service import book_appointment
 from dentacircle.services.patient_service import set_patient_status
-from tests.patient_harness import login, patient_api
+from tests.patient_harness import login
 from tests.test_access import iter_api_routes, unmarked_routes
 from tests.test_timeline_routes import _route_roles
 
@@ -29,12 +28,6 @@ _EMAILS = {
     "clinic_admin": "admin@x.test",
     "inventory_admin": "inventory@x.test",
 }
-
-
-@pytest.fixture
-def api(throwaway_database_url: str, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
-    with patient_api(throwaway_database_url, monkeypatch) as client:
-        yield client
 
 
 def test_create_returns_the_item_and_a_pending_row(api: TestClient) -> None:

@@ -1,7 +1,5 @@
 """GET /clinicians: active clinicians in the caller's clinic, and nobody else."""
 
-from collections.abc import Iterator
-
 import pytest
 from fastapi import FastAPI
 from fastapi.routing import APIRoute
@@ -14,14 +12,8 @@ from dentacircle.domain.appointment import APPOINTMENT_ROLES
 from dentacircle.main import create_app
 from dentacircle.models.app_user import AppUser
 from dentacircle.services.provisioning_service import create_user, get_or_create_clinic
-from tests.patient_harness import PASSWORD, login, patient_api
+from tests.patient_harness import PASSWORD, login
 from tests.test_access import iter_api_routes
-
-
-@pytest.fixture
-def api(throwaway_database_url: str, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
-    with patient_api(throwaway_database_url, monkeypatch) as client:
-        yield client
 
 
 def test_the_list_is_active_clinicians_sorted_by_name(api: TestClient) -> None:

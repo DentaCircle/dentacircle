@@ -1,7 +1,6 @@
 """GET /audit-events: roles, validation, clinic scoping and no patient values."""
 
 import logging
-from collections.abc import Iterator
 
 import pytest
 from fastapi.testclient import TestClient
@@ -11,15 +10,9 @@ from sqlalchemy.orm import Session
 from dentacircle.core.database import get_engine
 from dentacircle.models.audit_event import AuditEvent
 from dentacircle.services.provisioning_service import create_user, get_or_create_clinic
-from tests.patient_harness import PASSWORD, login, patient_api
+from tests.patient_harness import PASSWORD, login
 
 ECHO = "zzechomarker"
-
-
-@pytest.fixture
-def api(throwaway_database_url: str, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
-    with patient_api(throwaway_database_url, monkeypatch) as client:
-        yield client
 
 
 def cookie(api: TestClient, email: str) -> dict[str, str]:

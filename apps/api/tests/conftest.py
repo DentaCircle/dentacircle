@@ -4,13 +4,20 @@ import os
 from collections.abc import Iterator
 
 import pytest
+from alembic import command
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
 from dentacircle.core.database import clear_engine
 from dentacircle.main import create_app
 from tests.audit_field_guard import audit_field_guard
-from tests.support import create_throwaway_database, drop_database, rollback_session
+from tests.patient_harness import patient_api
+from tests.support import (
+    alembic_config,
+    create_throwaway_database,
+    drop_database,
+    rollback_session,
+)
 
 
 @pytest.fixture(autouse=True, scope="session")
@@ -55,3 +62,24 @@ def throwaway_database_url() -> Iterator[str]:
 def db_session(throwaway_database_url: str) -> Iterator[Session]:
     with rollback_session(throwaway_database_url) as session:
         yield session
+
+
+@pytest.fixture
+def migrated(throwaway_database_url: str, monkeypatch: pytest.MonkeyPatch) -> str:
+    monkeypatch.setenv("DATABASE_URL", throwaway_database_url)
+    command.upgrade(alembic_config(), "head")
+    return throwaway_database_url
+
+
+@pytest.fixture
+def database(throwaway_database_url: str, monkeypatch: pytest.MonkeyPatch) -> str:
+    monkeypatch.setenv("DATABASE_URL", throwaway_database_url)
+    command.upgrade(alembic_config(), "head")
+    clear_engine()
+    return throwaway_database_url
+
+
+@pytest.fixture
+def api(throwaway_database_url: str, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
+    with patient_api(throwaway_database_url, monkeypatch) as client:
+        yield client

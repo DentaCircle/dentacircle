@@ -1,8 +1,5 @@
 """One patient walks the core loop. The timeline route returns that order, newest first."""
 
-from collections.abc import Iterator
-
-import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -10,7 +7,7 @@ from sqlalchemy.orm import Session
 from dentacircle.core.database import get_engine
 from dentacircle.models.app_user import AppUser
 from dentacircle.models.appointment_type import AppointmentType
-from tests.patient_harness import login, patient_api
+from tests.patient_harness import login
 from tests.support import next_open_slot, place_visit_today, post_visit_status
 
 _EXPECTED = [
@@ -33,12 +30,6 @@ _EXPECTED = [
     "care_item_added",
     "patient_registered",
 ]
-
-
-@pytest.fixture
-def api(throwaway_database_url: str, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
-    with patient_api(throwaway_database_url, monkeypatch) as client:
-        yield client
 
 
 def test_the_core_loop_is_the_timeline(api: TestClient) -> None:

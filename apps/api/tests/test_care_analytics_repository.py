@@ -1,11 +1,9 @@
 """Step counts use clinic-local days in SQL; open care is clinic-scoped and active-only."""
 
-from collections.abc import Iterator
 from datetime import UTC, date, datetime
 from uuid import UUID
 from zoneinfo import ZoneInfo
 
-import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -27,16 +25,10 @@ from dentacircle.services.care_analytics_service import (
 from dentacircle.services.care_service import add_item, change_item_status, create_plan
 from dentacircle.services.patient_service import register_patient
 from dentacircle.services.provisioning_service import create_user, get_or_create_clinic
-from tests.patient_harness import PASSWORD, patient_api
+from tests.patient_harness import PASSWORD
 
 KINDS = [*CARE_STEP_KINDS, *FOLLOW_UP_STEP_KINDS]
 NEW_YORK = "America/New_York"
-
-
-@pytest.fixture
-def api(throwaway_database_url: str, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
-    with patient_api(throwaway_database_url, monkeypatch) as client:
-        yield client
 
 
 def _clinic(session: Session, name: str, email: str) -> tuple[UUID, UUID]:

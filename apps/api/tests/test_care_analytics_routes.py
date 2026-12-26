@@ -1,12 +1,10 @@
 """The care and follow-up report through HTTP: roles, ranges, real steps and isolation."""
 
 from collections import Counter
-from collections.abc import Iterator
 from datetime import timedelta
 from typing import Any
 from uuid import UUID
 
-import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
@@ -16,7 +14,6 @@ from dentacircle.models.app_user import AppUser
 from dentacircle.models.patient import Patient
 from dentacircle.models.user_role import UserRole
 from dentacircle.services.provisioning_service import create_user
-from tests.patient_harness import patient_api
 from tests.support import post_visit_status
 from tests.test_core_loop import (
     _arrive_and_start,
@@ -32,12 +29,6 @@ from tests.test_core_loop import (
 )
 
 PATH = "/analytics/care-follow-ups"
-
-
-@pytest.fixture
-def api(throwaway_database_url: str, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
-    with patient_api(throwaway_database_url, monkeypatch) as client:
-        yield client
 
 
 def _report(api: TestClient, cookies: dict[str, str], **params: str) -> dict[str, Any]:

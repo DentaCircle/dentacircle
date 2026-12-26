@@ -1,6 +1,5 @@
 """GET /appointments: shape, range rules, roles and tenancy."""
 
-from collections.abc import Iterator
 from datetime import datetime, timedelta
 from typing import cast
 from uuid import UUID, uuid4
@@ -22,16 +21,10 @@ from dentacircle.models.appointment import Appointment
 from dentacircle.models.appointment_type import AppointmentType
 from dentacircle.models.audit_event import AuditEvent
 from dentacircle.services.provisioning_service import create_user, get_or_create_clinic
-from tests.patient_harness import login, patient_api
+from tests.patient_harness import login
 from tests.test_access import iter_api_routes
 
 _ZONE = ZoneInfo("Asia/Kolkata")
-
-
-@pytest.fixture
-def api(throwaway_database_url: str, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
-    with patient_api(throwaway_database_url, monkeypatch) as client:
-        yield client
 
 
 def test_the_list_returns_the_visit_in_clinic_time(api: TestClient) -> None:

@@ -10,8 +10,6 @@ from dentacircle.integrations.messaging.base import Connection, IncomingText, Se
 from dentacircle.services.messaging_service import ContactConflict, link_contact, send_message
 from tests.timeline_support import world
 
-pytest_plugins = ["tests.timeline_support"]
-
 
 class FakeProvider:
     def __init__(self) -> None:

@@ -6,13 +6,11 @@ from datetime import datetime
 from uuid import UUID
 from zoneinfo import ZoneInfo
 
-import pytest
-from alembic import command
 from sqlalchemy import create_engine, event, select
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session
 
-from dentacircle.core.database import clear_engine, get_engine, to_sqlalchemy_url
+from dentacircle.core.database import get_engine, to_sqlalchemy_url
 from dentacircle.models.follow_up import FollowUp
 from dentacircle.models.lab_work import LabWork
 from dentacircle.services.lab_work_service import (
@@ -22,18 +20,9 @@ from dentacircle.services.lab_work_service import (
 )
 from dentacircle.services.patient_service import register_patient
 from dentacircle.services.provisioning_service import create_user, get_or_create_clinic
-from tests.support import alembic_config
 
 _ZONE = ZoneInfo("Asia/Kolkata")
 _NOW = datetime(2026, 10, 17, 10, 0, tzinfo=_ZONE)
-
-
-@pytest.fixture
-def database(throwaway_database_url: str, monkeypatch: pytest.MonkeyPatch) -> str:
-    monkeypatch.setenv("DATABASE_URL", throwaway_database_url)
-    command.upgrade(alembic_config(), "head")
-    clear_engine()
-    return throwaway_database_url
 
 
 def test_two_ready_calls_at_once_leave_one_follow_up(database: str) -> None:

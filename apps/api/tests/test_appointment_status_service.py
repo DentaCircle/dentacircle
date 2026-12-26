@@ -5,12 +5,11 @@ from uuid import UUID, uuid4
 from zoneinfo import ZoneInfo
 
 import pytest
-from alembic import command
 from sqlalchemy import func, select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from dentacircle.core.database import clear_engine, get_engine
+from dentacircle.core.database import get_engine
 from dentacircle.domain.appointment import AppointmentFieldError
 from dentacircle.models.appointment import Appointment
 from dentacircle.models.appointment_type import AppointmentType
@@ -27,7 +26,6 @@ from dentacircle.services.appointment_service import (
 )
 from dentacircle.services.patient_service import register_patient, set_patient_status
 from dentacircle.services.provisioning_service import create_user, get_or_create_clinic
-from tests.support import alembic_config
 
 _ZONE = ZoneInfo("Asia/Kolkata")
 _LONDON = ZoneInfo("Europe/London")
@@ -49,14 +47,6 @@ _EXPECTED = {
     for source in _STATUSES
     for target in _STATUSES
 }
-
-
-@pytest.fixture
-def database(throwaway_database_url: str, monkeypatch: pytest.MonkeyPatch) -> str:
-    monkeypatch.setenv("DATABASE_URL", throwaway_database_url)
-    command.upgrade(alembic_config(), "head")
-    clear_engine()
-    return throwaway_database_url
 
 
 def test_every_status_pair_matches_the_written_table(database: str) -> None:

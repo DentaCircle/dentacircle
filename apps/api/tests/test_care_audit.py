@@ -3,12 +3,11 @@
 from uuid import UUID, uuid4
 
 import pytest
-from alembic import command
 from sqlalchemy import func, select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from dentacircle.core.database import clear_engine, get_engine
+from dentacircle.core.database import get_engine
 from dentacircle.models.audit_event import AuditEvent
 from dentacircle.models.care_item import CareItem
 from dentacircle.models.care_plan import CarePlan
@@ -24,18 +23,9 @@ from dentacircle.services.care_service import (
 )
 from dentacircle.services.patient_service import register_patient, set_patient_status
 from dentacircle.services.provisioning_service import create_user, get_or_create_clinic
-from tests.support import alembic_config
 
 _TITLE = "Sample plan"
 _NAME = "Sample service"
-
-
-@pytest.fixture
-def database(throwaway_database_url: str, monkeypatch: pytest.MonkeyPatch) -> str:
-    monkeypatch.setenv("DATABASE_URL", throwaway_database_url)
-    command.upgrade(alembic_config(), "head")
-    clear_engine()
-    return throwaway_database_url
 
 
 def test_create_records_the_action_and_not_the_title(database: str) -> None:

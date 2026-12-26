@@ -1,6 +1,5 @@
 """Care routes: bodies, check order, roles, and tenancy."""
 
-from collections.abc import Iterator
 from uuid import UUID, uuid4
 
 import pytest
@@ -20,7 +19,7 @@ from dentacircle.models.care_plan import CarePlan
 from dentacircle.services.care_service import add_item, create_plan
 from dentacircle.services.patient_service import register_patient, set_patient_status
 from dentacircle.services.provisioning_service import create_user, get_or_create_clinic
-from tests.patient_harness import login, patient_api
+from tests.patient_harness import login
 from tests.test_access import iter_api_routes
 
 _MARKER = "care-marker-value"
@@ -38,12 +37,6 @@ _WRITE_ROUTES = (
     ("PATCH", "/care-items/{item_id}"),
     ("POST", "/care-items/{item_id}/status"),
 )
-
-
-@pytest.fixture
-def api(throwaway_database_url: str, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
-    with patient_api(throwaway_database_url, monkeypatch) as client:
-        yield client
 
 
 def test_create_returns_a_closed_plan(api: TestClient) -> None:
