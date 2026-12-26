@@ -2,7 +2,7 @@
 
 import re
 import secrets
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 from typing import Literal
 from uuid import UUID, uuid4
 from zoneinfo import ZoneInfo
@@ -594,7 +594,17 @@ def _slot_entries(
     first_day = chosen_day or now.astimezone(zone).date()
     days = [first_day + timedelta(days=i) for i in range(1 if chosen_day else 7)]
     all_entries: list[dict[str, str]] = []
-    repo = AppointmentRepository(session, actor.clinic_id)
+    # Read once for the whole range, because the patient row is locked while slots are built.
+    # Compared in UTC: Python compares two times in one zone by the clock on the wall, which
+    # is wrong across a clock change.
+    patient_busy = [
+        (start.astimezone(UTC), end.astimezone(UTC))
+        for start, end in AppointmentRepository(session, actor.clinic_id).busy_spans(
+            span_start=datetime.combine(days[0], time.min, tzinfo=zone),
+            span_end=datetime.combine(days[-1] + timedelta(days=1), time.min, tzinfo=zone),
+            patient_id=actor.patient_id,
+        )
+    ]
     for clinician in _all_clinicians(session, actor):
         clinician_id = UUID(clinician["id"])
         if chosen_clinician is not None and clinician_id != chosen_clinician:
@@ -604,9 +614,9 @@ def _slot_entries(
                 session, actor.clinic_id, clinician_id, booking.appointment_type_id, day, now
             )
             for slot in available.slots:
-                if repo.busy_spans(
-                    span_start=slot.starts_at, span_end=slot.ends_at, patient_id=actor.patient_id
-                ):
+                slot_start = slot.starts_at.astimezone(UTC)
+                slot_end = slot.ends_at.astimezone(UTC)
+                if any(start < slot_end and end > slot_start for start, end in patient_busy):
                     continue
                 all_entries.append(
                     {

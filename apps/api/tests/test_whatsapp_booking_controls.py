@@ -1,6 +1,6 @@
 """A delayed BOOK cannot unpause a contact without a fresh challenge."""
 
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime, time, timedelta
 from uuid import UUID, uuid4
 
 import pytest
@@ -12,11 +12,12 @@ from dentacircle.integrations.messaging.base import IncomingText
 from dentacircle.models.messaging import Message
 from dentacircle.models.whatsapp_booking_session import WhatsAppBookingSession
 from dentacircle.repositories.messaging_repository import MessagingRepository
+from dentacircle.services.appointment_service import book_appointment
 from dentacircle.services.messaging_service import link_contact, receive_message
 from dentacircle.services.whatsapp_actor import resolve_actor
 from dentacircle.services.whatsapp_booking_service import process_action
 from tests.test_whatsapp_actor import authority
-from tests.timeline_support import world
+from tests.timeline_support import ZONE, world
 
 pytest_plugins = ["tests.timeline_support"]
 
@@ -853,6 +854,79 @@ def test_slot_pages_are_ordered_and_date_and_clinician_filters_refresh_codes(dat
         assert all(item["start"].startswith(chosen_day) for item in booking.choices["entries"])
         reply = send(f"{old}:1")
         assert "invalid" in reply.body.lower() and booking.state == "slots"
+
+
+def test_slots_skip_the_patients_own_visits_with_any_clinician(database: str) -> None:
+    """The visits are with one clinician. Overlapping slots of the other one are not offered."""
+    clinic = world()
+    number = "+15551234567"
+    now = datetime.now(UTC)
+    today = now.astimezone(ZONE).date()
+    # The clinic is closed on Sundays. These are the first and last open days after today
+    # in the seven days a slot search covers.
+    open_days = [
+        day for day in (today + timedelta(days=i) for i in range(1, 7)) if day.weekday() != 6
+    ]
+    visits = [
+        datetime.combine(open_days[0], time(11, 0), tzinfo=ZONE),
+        datetime.combine(open_days[-1], time(17, 0), tzinfo=ZONE),
+    ]
+    half_hour = timedelta(minutes=30)
+    with Session(get_engine(), expire_on_commit=False) as session:
+        link_contact(
+            session, clinic.clinic_id, clinic.actor_id, clinic.patient_id, "demo", number, {number}
+        )
+        for start in visits:
+            book_appointment(
+                session,
+                clinic.clinic_id,
+                clinic.actor_id,
+                clinic.patient_id,
+                clinic.clinician_id,
+                clinic.consultation_id,
+                start,
+                now,
+            )
+        session.commit()
+
+        def send(body: str) -> None:
+            event_id = str(uuid4())
+            receive_message(
+                session, clinic.clinic_id, IncomingText("demo", number, event_id, body, None)
+            )
+            incoming = session.scalar(
+                select(Message).where(Message.provider_message_id == event_id)
+            )
+            assert incoming is not None
+            process_action(
+                session, resolve_actor(session, authority(clinic.clinic_id), incoming.id)
+            )
+            session.commit()
+
+        send("BOOK")
+        booking = session.scalar(
+            select(WhatsAppBookingSession).where(
+                WhatsAppBookingSession.clinic_id == clinic.clinic_id
+            )
+        )
+        assert booking is not None
+        send(f"ANOTHER {booking.menu_token}")
+        send(f"{booking.menu_token}:1")
+        type_index = [entry["label"] for entry in booking.choices["entries"]].index("Consultation")
+        send(f"{booking.menu_token}:{type_index + 1}")
+        send(f"{booking.menu_token}:1")
+        send(f"{booking.menu_token}:1")
+        assert booking.state == "slots"
+        starts = {
+            datetime.fromisoformat(entry["start"])
+            for entry in booking.choices["entries"]
+            if entry["id"] == str(clinic.actor_id)
+        }
+    for visit in visits:
+        for minutes in (-15, 0, 15):
+            assert visit + timedelta(minutes=minutes) not in starts
+        assert visit - half_hour in starts
+        assert visit + half_hour in starts
 
 
 def test_concurrent_confirmations_create_one_visit(database: str) -> None:
