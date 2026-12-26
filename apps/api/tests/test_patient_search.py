@@ -50,6 +50,18 @@ def test_phone_forms_keep_digits_only(raw: str, digits: str) -> None:
     assert parsed.phone_digits == digits
 
 
+@pytest.mark.parametrize("raw", ["²", "P²", "1²"])
+def test_a_superscript_digit_is_a_name_search(raw: str) -> None:
+    """`²` counts as a digit for `isdigit()`, but `int()` refuses it."""
+    assert parse_search(raw).mode == "name"
+
+
+def test_digits_of_another_script_still_find_the_patient_number() -> None:
+    parsed = parse_search("१२")
+    assert parsed.mode == "number"
+    assert parsed.patient_number == 12
+
+
 def test_several_name_words_keep_their_order_independent_list() -> None:
     parsed = parse_search("  Ada   Lovelace ")
     assert parsed.mode == "name"
@@ -143,6 +155,12 @@ def test_phone_search_finds_the_same_patient_from_each_form(api: TestClient) -> 
         found = api.get("/patients", cookies=cookie, params={"q": raw})
         assert [item["full_name"] for item in found.json()["items"]] == ["Sample Ada"]
         assert found.json()["total"] == 1
+
+
+def test_a_superscript_search_is_an_empty_list_and_not_an_error(api: TestClient) -> None:
+    response = api.get("/patients", cookies=_cookie(api), params={"q": "²"})
+    assert response.status_code == 200
+    assert response.json()["items"] == []
 
 
 def test_a_percent_sign_does_not_match_every_name(api: TestClient) -> None:
