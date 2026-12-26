@@ -4,7 +4,7 @@ import { requireUser } from "@/features/auth/current-user";
 import { sessionCookieHeader } from "@/features/patients/session";
 import { canReadTimeline } from "@/features/timeline/access";
 import { groupByDay } from "@/features/timeline/group";
-import { entryHref, pageFromQuery } from "@/features/timeline/links";
+import { entryHref } from "@/features/timeline/links";
 import { entrySentence } from "@/features/timeline/sentences";
 import {
   TimelineScreen,
@@ -12,6 +12,7 @@ import {
   type TimelineScreenProps,
 } from "@/features/timeline/timeline-screen";
 import { getPatient, listTimeline, type TimelineItem } from "@/lib/api/client";
+import { pageFromQuery } from "@/lib/page-from-query";
 
 export const dynamic = "force-dynamic";
 

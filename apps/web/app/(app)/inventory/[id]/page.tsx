@@ -5,11 +5,11 @@ import {
   InventoryItemScreen,
   type InventoryItemScreenProps,
 } from "@/features/inventory/item-screen";
-import { pageFromQuery } from "@/features/inventory/links";
 import { isInventoryNotice } from "@/features/inventory/notices";
 import { detailBatches, historyEntry, inventoryRow, type HistoryView } from "@/features/inventory/rows";
 import { sessionCookieHeader } from "@/features/patients/session";
 import { getInventoryItem, listInventoryCategories, listInventoryTransactions } from "@/lib/api/client";
+import { pageFromQuery } from "@/lib/page-from-query";
 
 export const dynamic = "force-dynamic";
 

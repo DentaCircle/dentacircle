@@ -2,12 +2,12 @@ import { requireUser } from "@/features/auth/current-user";
 import { canUseFollowUpQueue } from "@/features/follow-ups/access";
 import {
   noticeFromQuery,
-  pageFromQuery,
   viewFromQuery,
 } from "@/features/follow-ups/links";
 import { QueueScreen, type QueueScreenProps } from "@/features/follow-ups/queue-screen";
 import { sessionCookieHeader } from "@/features/patients/session";
 import { listFollowUps } from "@/lib/api/client";
+import { pageFromQuery } from "@/lib/page-from-query";
 
 export const dynamic = "force-dynamic";
 

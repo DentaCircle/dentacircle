@@ -1,11 +1,12 @@
 import { requireUser } from "@/features/auth/current-user";
 import { canUseLab } from "@/features/lab/access";
 import { ClinicLabScreen, type ClinicLabScreenProps } from "@/features/lab/clinic-screen";
-import { pageFromQuery, viewFromQuery } from "@/features/lab/links";
+import { viewFromQuery } from "@/features/lab/links";
 import { isLabNotice } from "@/features/lab/notices";
 import { labRow } from "@/features/lab/rows";
 import { sessionCookieHeader } from "@/features/patients/session";
 import { listClinicLabWork } from "@/lib/api/client";
+import { pageFromQuery } from "@/lib/page-from-query";
 
 export const dynamic = "force-dynamic";
 

@@ -4,7 +4,7 @@ import { requireUser } from "@/features/auth/current-user";
 import { formatDueOn } from "@/features/care/follow-up-line";
 import { canUseDocuments } from "@/features/documents/access";
 import { DocumentsScreen, type DocumentsScreenProps } from "@/features/documents/documents-screen";
-import { pageFromQuery, type DocumentContext } from "@/features/documents/links";
+import { type DocumentContext } from "@/features/documents/links";
 import { isDocumentNotice } from "@/features/documents/notices";
 import { documentRow } from "@/features/documents/rows";
 import { sessionCookieHeader } from "@/features/patients/session";
@@ -15,6 +15,7 @@ import {
   listDocuments,
   type DocumentItem,
 } from "@/lib/api/client";
+import { pageFromQuery } from "@/lib/page-from-query";
 
 export const dynamic = "force-dynamic";
 

@@ -1,9 +1,10 @@
 import { requireUser } from "@/features/auth/current-user";
 import { canRegisterPatients } from "@/features/patients/access";
-import { createdDisplayId, pageFromQuery, statusFromQuery } from "@/features/patients/links";
+import { createdDisplayId, statusFromQuery } from "@/features/patients/links";
 import { PatientList, type PatientListProps } from "@/features/patients/patient-list";
 import { sessionCookieHeader } from "@/features/patients/session";
 import { listPatients } from "@/lib/api/client";
+import { pageFromQuery } from "@/lib/page-from-query";
 
 export const dynamic = "force-dynamic";
 

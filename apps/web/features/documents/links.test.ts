@@ -5,9 +5,9 @@ import {
   documentsHref,
   downloadHref,
   isLinkedToContext,
-  pageFromQuery,
 } from "@/features/documents/links";
 import { documentRow } from "@/features/documents/rows";
+import { pageFromQuery } from "@/lib/page-from-query";
 
 test("links are built from the ids", () => {
   expect(documentsHref("p-1")).toBe("/patients/p-1/documents?page=1");

@@ -3,11 +3,12 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
 import { ClinicLabScreen } from "@/features/lab/clinic-screen";
-import { clinicLabHref, pageFromQuery, patientLabHref, viewFromQuery } from "@/features/lab/links";
+import { clinicLabHref, patientLabHref, viewFromQuery } from "@/features/lab/links";
 import { isLabNotice, labFailure } from "@/features/lab/notices";
 import { labRow, type LabRow } from "@/features/lab/rows";
 import { LabStatusActions } from "@/features/lab/status-actions";
 import { changeLabWorkStatus, type LabWorkItem } from "@/lib/api/client";
+import { pageFromQuery } from "@/lib/page-from-query";
 
 const router = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn() }));
 

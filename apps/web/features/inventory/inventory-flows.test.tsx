@@ -7,7 +7,6 @@ import {
   alertFromQuery,
   inventoryHref,
   inventoryItemHref,
-  pageFromQuery,
   statusFromQuery,
 } from "@/features/inventory/links";
 import { InventoryListScreen } from "@/features/inventory/list-screen";
@@ -20,6 +19,7 @@ import {
   type InventoryRow,
 } from "@/features/inventory/rows";
 import { adjustInventoryBatch, restockInventoryBatch, type StockTransaction } from "@/lib/api/client";
+import { pageFromQuery } from "@/lib/page-from-query";
 
 const router = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn() }));
 
