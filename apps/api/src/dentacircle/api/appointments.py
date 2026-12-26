@@ -151,7 +151,7 @@ def _require_visit(
 ) -> UUID:
     """404 before the body is read, so a missing visit is not a validation error."""
     try:
-        get_appointment(session, user.clinic.id, appointment_id, datetime.now(UTC))
+        get_appointment(session, user.clinic.id, appointment_id)
     except AppointmentNotFoundError:
         raise HTTPException(status_code=404) from None
     except ClinicNotFoundError:
@@ -306,7 +306,7 @@ def get_one_appointment(
     session: SessionDep,
 ) -> CalendarItemResponse:
     try:
-        found = get_appointment(session, user.clinic.id, appointment_id, datetime.now(UTC))
+        found = get_appointment(session, user.clinic.id, appointment_id)
     except AppointmentNotFoundError:
         raise HTTPException(status_code=404) from None
     except ClinicNotFoundError:

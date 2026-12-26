@@ -40,7 +40,7 @@ from dentacircle.repositories.clinic_day_repository import ClinicDayRepository
 from dentacircle.repositories.patient_repository import PatientRepository
 from dentacircle.repositories.user_repository import UserRepository
 from dentacircle.services.audit_service import record
-from dentacircle.services.clinic_day_service import ClinicNotFoundError
+from dentacircle.services.clinic_day_service import ClinicNotFoundError, clinic_zone
 from dentacircle.services.follow_up_service import (
     record_incomplete_care,
     release_booked_follow_up,
@@ -155,7 +155,7 @@ def list_calendar(
     clinician_id: UUID | None,
     now: datetime,
 ) -> list[CalendarItemView]:
-    zone, _timezone_name, _default_minutes = _clinic_clock(session, clinic_id)
+    zone = clinic_zone(session, clinic_id)
     problem = calendar_range_problem(range_from, range_to, zone, now)
     if problem is not None:
         raise AppointmentFieldError(_RANGE_FIELD[problem], problem)
@@ -178,10 +178,8 @@ def get_appointment(
     session: Session,
     clinic_id: UUID,
     appointment_id: UUID,
-    now: datetime,
 ) -> CalendarItemView:
-    del now
-    zone, _timezone_name, _default_minutes = _clinic_clock(session, clinic_id)
+    zone = clinic_zone(session, clinic_id)
     return _require_detail(session, clinic_id, appointment_id, zone)
 
 
@@ -203,7 +201,7 @@ def cancel_appointment(
     appointment_id: UUID,
     now: datetime,
 ) -> CalendarItemView:
-    zone, _timezone_name, _default_minutes = _clinic_clock(session, clinic_id)
+    zone = clinic_zone(session, clinic_id)
     repository = AppointmentRepository(session, clinic_id)
     _lock_visit_patient(session, clinic_id, appointment_id)
     row = repository.get_for_update(appointment_id)
@@ -251,7 +249,7 @@ def change_status(
 
     Completing the visit may also create or update a follow-up in this same transaction.
     """
-    zone, _timezone_name, _default_minutes = _clinic_clock(session, clinic_id)
+    zone = clinic_zone(session, clinic_id)
     repository = AppointmentRepository(session, clinic_id)
     _lock_visit_patient(session, clinic_id, appointment_id)
     row = repository.get_for_update(appointment_id)
@@ -375,7 +373,7 @@ def reschedule_appointment(
     clinician_id: UUID | None,
     now: datetime,
 ) -> CalendarItemView:
-    zone, _timezone_name, _default_minutes = _clinic_clock(session, clinic_id)
+    zone = clinic_zone(session, clinic_id)
     repository = AppointmentRepository(session, clinic_id)
     _lock_visit_patient(session, clinic_id, appointment_id)
     row = repository.get_for_update(appointment_id)
@@ -516,7 +514,7 @@ def list_upcoming(
     patient_id: UUID,
     now: datetime,
 ) -> list[AppointmentView]:
-    zone, _timezone_name, _default_minutes = _clinic_clock(session, clinic_id)
+    zone = clinic_zone(session, clinic_id)
     if PatientRepository(session, clinic_id).get(patient_id) is None:
         raise PatientNotFoundError
     rows = AppointmentRepository(session, clinic_id).upcoming_for_patient(

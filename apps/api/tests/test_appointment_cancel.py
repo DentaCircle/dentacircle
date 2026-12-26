@@ -130,9 +130,9 @@ def test_an_unknown_or_other_clinic_visit_is_missing(database: str) -> None:
         other_id = other.id
     with Session(get_engine()) as session:
         with pytest.raises(AppointmentNotFoundError):
-            get_appointment(session, clinic_id, uuid4(), _NOW)
+            get_appointment(session, clinic_id, uuid4())
         with pytest.raises(AppointmentNotFoundError):
-            get_appointment(session, other_id, appointment_id, _NOW)
+            get_appointment(session, other_id, appointment_id)
         with pytest.raises(AppointmentNotFoundError):
             cancel_appointment(session, other_id, actor_id, appointment_id, _NOW)
     with Session(get_engine()) as session:
