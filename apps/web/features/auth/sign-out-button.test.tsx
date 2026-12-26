@@ -36,6 +36,47 @@ test("posts logout and goes to the login page", async () => {
   expect(refresh).toHaveBeenCalledOnce();
 });
 
+test("a failed sign-out says so and stays on the page", async () => {
+  const user = userEvent.setup();
+  vi.stubGlobal("fetch", vi.fn(() => Promise.resolve({ ok: false, status: 500 })));
+  render(<SignOutButton />);
+
+  await user.click(screen.getByRole("button", { name: "Sign out" }));
+
+  expect(await screen.findByRole("alert")).toHaveTextContent("Something went wrong.");
+  expect(screen.getByRole("button", { name: "Sign out" })).toBeEnabled();
+  expect(push).not.toHaveBeenCalled();
+});
+
+test("an unreachable server is reported", async () => {
+  const user = userEvent.setup();
+  vi.stubGlobal("fetch", vi.fn(() => Promise.reject(new TypeError("failed"))));
+  render(<SignOutButton />);
+
+  await user.click(screen.getByRole("button", { name: "Sign out" }));
+
+  expect(await screen.findByRole("alert")).toHaveTextContent("Could not reach the server.");
+  expect(push).not.toHaveBeenCalled();
+});
+
+test("a retry clears the message while it is sent", async () => {
+  const user = userEvent.setup();
+  const fetchMock = vi
+    .fn()
+    .mockResolvedValueOnce({ ok: false, status: 500 })
+    .mockReturnValueOnce(new Promise(() => undefined));
+  vi.stubGlobal("fetch", fetchMock);
+  render(<SignOutButton />);
+  const button = screen.getByRole("button", { name: "Sign out" });
+
+  await user.click(button);
+  expect(await screen.findByRole("alert")).toBeInTheDocument();
+  await user.click(button);
+
+  expect(fetchMock).toHaveBeenCalledTimes(2);
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+});
+
 test("a timeout clears pending without leaving, and only a deliberate retry sends again", async () => {
   vi.useFakeTimers();
   try {
