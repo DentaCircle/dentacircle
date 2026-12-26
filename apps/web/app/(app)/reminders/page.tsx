@@ -4,6 +4,7 @@ import { sessionCookieHeader } from "@/features/patients/session";
 import { canUseReminders } from "@/features/reminders/access";
 import { ReminderActions } from "@/features/reminders/actions";
 import { apiBaseUrl, getClinicDay } from "@/lib/api/client";
+import { fetchWithTimeout } from "@/lib/api/transport";
 
 export const dynamic = "force-dynamic";
 type Item = { id: string; appointment_id: string; due_at: string; starts_at: string; patient_id: string; patient_name: string };
@@ -20,7 +21,7 @@ export default async function RemindersPage({ searchParams }: { searchParams: Pr
   let data: Data;
   let zone: string;
   try {
-    const [response, clinic] = await Promise.all([fetch(`${apiBaseUrl()}/reminders?view=${view}&page=${page}`, { headers: { cookie }, cache: "no-store" }), getClinicDay(cookie)]);
+    const [response, clinic] = await Promise.all([fetchWithTimeout(`${apiBaseUrl()}/reminders?view=${view}&page=${page}`, { headers: { cookie }, cache: "no-store" }), getClinicDay(cookie)]);
     if (response.status === 403) return <p role="alert">You do not have access.</p>;
     if (!response.ok || !clinic.ok) throw new Error("load failed");
     data = await response.json() as Data;
