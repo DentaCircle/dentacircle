@@ -4,8 +4,8 @@ import { Badge } from "@/components/ui/badge";
 import { CancelButton } from "@/features/follow-ups/cancel-button";
 import { ContactedButton } from "@/features/follow-ups/contacted-button";
 import { followUpsHref, noticeText, type QueueNotice } from "@/features/follow-ups/links";
-import { formatDueOn } from "@/features/care/follow-up-line";
 import type { FollowUpQueueView, FollowUpStatus, FollowUpTiming } from "@/lib/api/client";
+import { formatDueOn } from "@/lib/dates";
 
 export type QueueRow = {
   id: string;

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Dialog } from "radix-ui";
 
 import { Button } from "@/components/ui/button";
+import { withNotice } from "@/features/calendar/links";
 import { fetchWithTimeout } from "@/lib/api/transport";
 
 export function CancelButton({
@@ -73,11 +74,4 @@ export function CancelButton({
       </Dialog.Portal>
     </Dialog.Root>
   );
-}
-
-function withNotice(href: string, notice: string): string {
-  const query = href.includes("?") ? href.slice(href.indexOf("?") + 1) : "";
-  const params = new URLSearchParams(query);
-  params.set("notice", notice);
-  return `/calendar?${params.toString()}`;
 }

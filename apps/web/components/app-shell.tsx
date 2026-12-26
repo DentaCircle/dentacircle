@@ -5,10 +5,9 @@ import { MainNav } from "@/components/main-nav";
 import { MobileNav } from "@/components/mobile-nav";
 import { SignOutButton } from "@/features/auth/sign-out-button";
 import type { CurrentUser } from "@/lib/api/client";
+import { initials } from "@/lib/initials";
 
 export function AppShell({ user, children }: { user: CurrentUser; children: ReactNode }) {
-  const initials = user.full_name.split(" ").filter(Boolean)
-    .slice(0, 2).map((name) => name[0]).join("");
   return (
     <div className="app-frame min-h-screen bg-background text-foreground">
       <a className="skip-link" href="#main-content">Skip to content</a>
@@ -32,7 +31,7 @@ export function AppShell({ user, children }: { user: CurrentUser; children: Reac
             <p className="hidden text-xs text-muted-foreground lg:block">Care team</p>
           </div>
           <span className="user-avatar" role="img" aria-label={`${user.full_name} · ${user.clinic.name}`}>
-            {initials}
+            {initials(user.full_name)}
           </span>
           <SignOutButton />
         </div>

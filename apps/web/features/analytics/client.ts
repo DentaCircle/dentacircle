@@ -3,10 +3,10 @@ import {
   fetchReport,
   hasCounts,
   hasRange,
-  isObject,
   type Filters,
   type ReportResult,
 } from "@/features/analytics/fetch-report";
+import { isObject } from "@/lib/is-object";
 
 export type { Filters };
 export type Report = components["schemas"]["Report"];

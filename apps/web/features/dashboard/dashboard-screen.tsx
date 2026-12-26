@@ -11,6 +11,8 @@ import { canReadAudit } from "@/features/audit/client";
 import { inventoryHref } from "@/features/inventory/links";
 import type { DashboardData, InventoryCounts } from "@/features/dashboard/load-dashboard";
 import type { CalendarVisit, CurrentUser } from "@/lib/api/client";
+import { initials } from "@/lib/initials";
+import { visitStatusLabel } from "@/lib/visit-status";
 
 type DashboardProps = { user: CurrentUser; data: DashboardData };
 type AgendaProps = { visits: CalendarVisit[] | null; href: string };
@@ -193,14 +195,7 @@ function Agenda({ visits, href }: AgendaProps) {
   );
 }
 
-const statusLabels: Record<string, string> = {
-  scheduled: "Scheduled", arrived: "Arrived", in_progress: "In progress",
-  completed: "Completed", cancelled: "Cancelled", no_show: "No-show",
-};
-
 function AgendaRow({ visit }: { visit: CalendarVisit }) {
-  const initials = visit.patient.full_name.split(" ").filter(Boolean)
-    .slice(0, 2).map((part) => part[0]).join("");
   return (
     <li className="agenda-row">
       <div className="agenda-time">
@@ -208,7 +203,7 @@ function AgendaRow({ visit }: { visit: CalendarVisit }) {
         <small>{wallTime(visit.ends_at) ?? "—"}</small>
       </div>
       <div className="flex min-w-0 items-center gap-3">
-        <span className="patient-avatar" aria-hidden="true">{initials}</span>
+        <span className="patient-avatar" aria-hidden="true">{initials(visit.patient.full_name)}</span>
         <div className="min-w-0">
           <Link className="patient-name" href={`/patients/${encodeURIComponent(visit.patient.id)}`}>
             {visit.patient.full_name}
@@ -219,7 +214,7 @@ function AgendaRow({ visit }: { visit: CalendarVisit }) {
         </div>
       </div>
       <span className={`visit-status status-${visit.status}`}>
-        <span />{statusLabels[visit.status] ?? visit.status}
+        <span />{visitStatusLabel(visit.status)}
       </span>
     </li>
   );

@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import type { CalendarNotice } from "@/features/calendar/links";
+import { withNotice, type CalendarNotice } from "@/features/calendar/links";
 import { changeAppointmentStatus } from "@/lib/api/client";
 import type { ApiError } from "@/lib/api/errors";
 
@@ -155,11 +155,4 @@ function failureMessage(error: ApiError): string {
     return "Choose a date from today through the next year.";
   }
   return "Something went wrong.";
-}
-
-function withNotice(href: string, notice: string): string {
-  const query = href.includes("?") ? href.slice(href.indexOf("?") + 1) : "";
-  const params = new URLSearchParams(query);
-  params.set("notice", notice);
-  return `/calendar?${params.toString()}`;
 }

@@ -1,15 +1,9 @@
 import { wallDate, wallTime } from "@/features/appointments/wall-time";
-import { formatDueOn } from "@/features/care/follow-up-line";
 import { visitLinkText } from "@/features/documents/links";
 import { labDocumentsHref } from "@/features/lab/links";
+import { LAB_STATUS_LABELS } from "@/features/lab/status-labels";
 import type { LabWorkItem, LabWorkStatus } from "@/lib/api/client";
-
-export const LAB_STATUS_LABELS: Record<LabWorkStatus, string> = {
-  pending: "Pending",
-  ready: "Ready",
-  collected: "Collected",
-  cancelled: "Cancelled",
-};
+import { formatDueOn } from "@/lib/dates";
 
 export type LabRow = {
   id: string;

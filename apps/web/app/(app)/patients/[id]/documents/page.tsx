@@ -1,7 +1,6 @@
 import { wallDate, wallTime } from "@/features/appointments/wall-time";
 import { PatientWorkspace } from "@/features/patients/patient-workspace";
 import { requireUser } from "@/features/auth/current-user";
-import { formatDueOn } from "@/features/care/follow-up-line";
 import { canUseDocuments } from "@/features/documents/access";
 import { DocumentsScreen, type DocumentsScreenProps } from "@/features/documents/documents-screen";
 import { type DocumentContext } from "@/features/documents/links";
@@ -15,6 +14,7 @@ import {
   listDocuments,
   type DocumentItem,
 } from "@/lib/api/client";
+import { formatDueOn } from "@/lib/dates";
 import { pageFromQuery } from "@/lib/page-from-query";
 
 export const dynamic = "force-dynamic";

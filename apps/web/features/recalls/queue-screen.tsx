@@ -1,11 +1,11 @@
 import Link from "next/link";
 
 import { Badge } from "@/components/ui/badge";
-import { formatDueOn } from "@/features/care/follow-up-line";
 import { CancelButton } from "@/features/recalls/cancel-button";
 import { ContactedButton } from "@/features/recalls/contacted-button";
 import { noticeText, recallsHref, type QueueNotice } from "@/features/recalls/links";
 import type { RecallQueueView, RecallStatus, RecallTiming } from "@/lib/api/client";
+import { formatDueOn } from "@/lib/dates";
 
 export type QueueRow = {
   id: string;

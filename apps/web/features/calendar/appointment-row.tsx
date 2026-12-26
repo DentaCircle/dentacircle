@@ -5,14 +5,7 @@ import { Button } from "@/components/ui/button";
 import { CancelButton } from "@/features/calendar/cancel-button";
 import { ScheduleButton } from "@/features/reminders/schedule-button";
 import { StatusButton } from "@/features/calendar/status-button";
-
-const STATUS_LABELS: Record<string, string> = {
-  arrived: "Arrived",
-  in_progress: "In progress",
-  completed: "Completed",
-  cancelled: "Cancelled",
-  no_show: "No-show",
-};
+import { visitStatusLabel } from "@/lib/visit-status";
 
 export type AppointmentRowProps = {
   id: string;
@@ -45,7 +38,7 @@ export function AppointmentRow({
   patientActive,
   timezone,
 }: AppointmentRowProps) {
-  const statusLabel = status === "scheduled" ? null : (STATUS_LABELS[status] ?? status);
+  const statusLabel = status === "scheduled" ? null : visitStatusLabel(status);
   return (
     <li className="flex flex-wrap items-start justify-between gap-4 border-b py-4 text-sm">
       <div className="min-w-0 space-y-1">

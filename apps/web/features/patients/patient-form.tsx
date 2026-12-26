@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { fieldErrors, type PatientField } from "@/features/patients/field-errors";
 import { parseErrorBody } from "@/lib/api/errors";
-import { fetchWithTimeout } from "@/lib/api/transport";
+import { fetchWithTimeout, readJson } from "@/lib/api/transport";
 
 const PATIENT_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const UNCERTAIN_SAVE = "We could not confirm the save. Check the patient list before retrying.";
@@ -207,14 +207,6 @@ function Field({
       )}
     </div>
   );
-}
-
-async function readJson(response: Response): Promise<unknown> {
-  try {
-    return await response.json();
-  } catch {
-    return null;
-  }
 }
 
 function readPatientId(payload: unknown): string | null {

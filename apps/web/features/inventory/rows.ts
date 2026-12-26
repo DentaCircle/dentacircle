@@ -1,4 +1,3 @@
-import { formatDueOn } from "@/features/care/follow-up-line";
 import { calendarHref } from "@/features/calendar/links";
 import type {
   InventoryBatch,
@@ -6,6 +5,7 @@ import type {
   InventoryItemDetail,
   StockTransaction,
 } from "@/lib/api/client";
+import { formatDueOn } from "@/lib/dates";
 
 export type InventoryRow = {
   id: string;

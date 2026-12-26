@@ -1,12 +1,12 @@
 import { wallDate, wallTime } from "@/features/appointments/wall-time";
-import { formatDueOn } from "@/features/care/follow-up-line";
 import type { DocumentNotice } from "@/features/documents/notices";
+import { LAB_STATUS_LABELS } from "@/features/lab/status-labels";
 import type {
   DocumentAppointmentLink,
   DocumentFollowUpLink,
   DocumentLabWorkLink,
-  LabWorkStatus,
 } from "@/lib/api/client";
+import { formatDueOn } from "@/lib/dates";
 
 export type DocumentContext =
   | { kind: "visit"; id: string }
@@ -68,13 +68,6 @@ export function followUpLinkText(link: DocumentFollowUpLink): string {
   return `Follow-up due ${formatDueOn(link.due_on)}`;
 }
 
-const LAB_STATUS_TEXT: Record<LabWorkStatus, string> = {
-  pending: "Pending",
-  ready: "Ready",
-  collected: "Collected",
-  cancelled: "Cancelled",
-};
-
 export function labLinkText(link: DocumentLabWorkLink): string {
-  return `Lab work: ${link.title}, ${LAB_STATUS_TEXT[link.status]}`;
+  return `Lab work: ${link.title}, ${LAB_STATUS_LABELS[link.status]}`;
 }

@@ -1,4 +1,5 @@
 import type { components } from "@/lib/api/schema";
+import { isObject } from "@/lib/is-object";
 
 export type AuditItem = components["schemas"]["AuditItem"];
 export type AuditPage = components["schemas"]["AuditPage"];
@@ -73,8 +74,4 @@ function isAuditItem(value: unknown): boolean {
     isObject(value.actor) &&
     (value.actor.kind === "whatsapp" || (value.actor.kind === "staff" && typeof value.actor.name === "string"))
   );
-}
-
-function isObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }

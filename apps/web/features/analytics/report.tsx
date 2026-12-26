@@ -1,25 +1,18 @@
 import type { Report } from "@/features/analytics/client";
 import { TrendBar } from "@/features/analytics/filters";
+import { VISIT_STATUS_LABELS } from "@/lib/visit-status";
 
 type Metrics = Report["summary"];
 type Bucket = Report["buckets"][number];
 type Status = keyof Metrics["status_counts"];
 
-const STATUS_LABELS: Record<Status, string> = {
-  scheduled: "Scheduled",
-  arrived: "Arrived",
-  in_progress: "In progress",
-  completed: "Completed",
-  cancelled: "Cancelled",
-  no_show: "No-show",
-};
-const STATUSES = Object.keys(STATUS_LABELS) as Status[];
+const STATUSES = Object.keys(VISIT_STATUS_LABELS) as Status[];
 
 const TABLE_COLUMNS = [
   "From",
   "To",
   "Appointments",
-  ...Object.values(STATUS_LABELS),
+  ...Object.values(VISIT_STATUS_LABELS),
   "Footfall",
   "Attended patients",
   "New",
@@ -52,7 +45,7 @@ function SummarySection({ summary }: { summary: Metrics }) {
     ["New patients", summary.new_patients],
     ["Returning patients", summary.returning_patients],
     ...STATUSES.map((status): [string, number] => [
-      STATUS_LABELS[status],
+      VISIT_STATUS_LABELS[status],
       summary.status_counts[status],
     ]),
   ];
