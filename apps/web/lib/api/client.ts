@@ -36,8 +36,7 @@ export function getReadiness(): Promise<ApiResult<HealthResponse>> {
 }
 
 export function getCurrentUser(cookieHeader: string): Promise<ApiResult<CurrentUser>> {
-  const headers = cookieHeader === "" ? undefined : { cookie: cookieHeader };
-  return getJson("/auth/me", currentUserData, headers);
+  return getJson("/auth/me", currentUserData, cookieHeaders(cookieHeader));
 }
 
 export function listPatients(
@@ -49,13 +48,11 @@ export function listPatients(
   const params = new URLSearchParams({ page: String(page), page_size: "20" });
   if (query !== "") params.set("q", query);
   if (status !== null && status !== "") params.set("status", status);
-  const headers = cookieHeader === "" ? undefined : { cookie: cookieHeader };
-  return getJson(`/patients?${params.toString()}`, patientPageData, headers);
+  return getJson(`/patients?${params.toString()}`, patientPageData, cookieHeaders(cookieHeader));
 }
 
 export function getPatient(cookieHeader: string, patientId: string): Promise<ApiResult<Patient>> {
-  const headers = cookieHeader === "" ? undefined : { cookie: cookieHeader };
-  return getJson(`/patients/${encodeURIComponent(patientId)}`, patientData, headers);
+  return getJson(`/patients/${encodeURIComponent(patientId)}`, patientData, cookieHeaders(cookieHeader));
 }
 
 export type ClinicianOption = { id: string; full_name: string };
@@ -805,10 +802,6 @@ export function cancelRecall(recallId: string): Promise<ApiResult<null>> {
   return sendEmpty("POST", `/api/recalls/${encodeURIComponent(recallId)}/cancel`);
 }
 
-export function markRecallContacted(recallId: string): Promise<ApiResult<null>> {
-  return sendEmpty("POST", `/api/recalls/${encodeURIComponent(recallId)}/contacted`);
-}
-
 export function getRecall(
   cookieHeader: string,
   recallId: string,
@@ -923,10 +916,7 @@ async function getJsonFromBrowser<T>(
     if (data === null) return { ok: false, error: genericApiError(response.status) };
     return { ok: true, data };
   } catch (error) {
-    if (isTimeoutError(error)) {
-      return { ok: false, error: { kind: "timeout", message: TIMEOUT_ERROR_MESSAGE } };
-    }
-    return { ok: false, error: { kind: "network", message: NETWORK_ERROR_MESSAGE } };
+    return requestFailure(error);
   }
 }
 
@@ -948,10 +938,7 @@ async function getJson<T>(
     if (data === null) return { ok: false, error: genericApiError(response.status) };
     return { ok: true, data };
   } catch (error) {
-    if (isTimeoutError(error)) {
-      return { ok: false, error: { kind: "timeout", message: TIMEOUT_ERROR_MESSAGE } };
-    }
-    return { ok: false, error: { kind: "network", message: NETWORK_ERROR_MESSAGE } };
+    return requestFailure(error);
   }
 }
 
@@ -988,11 +975,40 @@ async function sendRequest(
     }
     return { ok: true, data: null };
   } catch (error) {
-    if (isTimeoutError(error)) {
-      return { ok: false, error: { kind: "timeout", message: TIMEOUT_ERROR_MESSAGE } };
-    }
-    return { ok: false, error: { kind: "network", message: NETWORK_ERROR_MESSAGE } };
+    return requestFailure(error);
   }
+}
+
+function requestFailure(error: unknown): ApiResult<never> {
+  if (isTimeoutError(error)) {
+    return { ok: false, error: { kind: "timeout", message: TIMEOUT_ERROR_MESSAGE } };
+  }
+  return { ok: false, error: { kind: "network", message: NETWORK_ERROR_MESSAGE } };
+}
+
+/** One bad row refuses the whole list, so a screen never shows a partial one. */
+function listData<T>(value: unknown, parseItem: (item: unknown) => T | null): T[] | null {
+  if (!Array.isArray(value)) return null;
+  const rows: T[] = [];
+  for (const item of value) {
+    const row = parseItem(item);
+    if (row === null) return null;
+    rows.push(row);
+  }
+  return rows;
+}
+
+function pageData<T>(
+  value: unknown,
+  parseItem: (item: unknown) => T | null,
+): { items: T[]; page: number; page_size: number; total: number } | null {
+  if (!isRecord(value)) return null;
+  const items = listData(value.items, parseItem);
+  const page = numberField(value, "page");
+  const pageSize = numberField(value, "page_size");
+  const total = numberField(value, "total");
+  if (items === null || page === null || pageSize === null || total === null) return null;
+  return { items, page, page_size: pageSize, total };
 }
 
 function healthData(value: unknown): HealthResponse | null {
@@ -1025,18 +1041,7 @@ function currentUserData(value: unknown): CurrentUser | null {
 }
 
 function patientPageData(value: unknown): PatientPage | null {
-  if (!isRecord(value) || !Array.isArray(value.items)) return null;
-  const page = numberField(value, "page");
-  const pageSize = numberField(value, "page_size");
-  const total = numberField(value, "total");
-  if (page === null || pageSize === null || total === null) return null;
-  const items: Patient[] = [];
-  for (const item of value.items) {
-    const patient = patientData(item);
-    if (patient === null) return null;
-    items.push(patient);
-  }
-  return { items, page, page_size: pageSize, total };
+  return pageData(value, patientData);
 }
 
 function patientData(value: unknown): Patient | null {
@@ -1074,29 +1079,11 @@ function patientData(value: unknown): Patient | null {
 }
 
 function clinicianListData(value: unknown): ClinicianOption[] | null {
-  if (!Array.isArray(value)) return null;
-  const rows: ClinicianOption[] = [];
-  for (const item of value) {
-    if (!isRecord(item)) return null;
-    const id = stringField(item, "id");
-    const fullName = stringField(item, "full_name");
-    if (id === null || fullName === null) return null;
-    rows.push({ id, full_name: fullName });
-  }
-  return rows;
+  return listData(value, partyData);
 }
 
 function appointmentTypeListData(value: unknown): AppointmentTypeOption[] | null {
-  if (!Array.isArray(value)) return null;
-  const rows: AppointmentTypeOption[] = [];
-  for (const item of value) {
-    if (!isRecord(item)) return null;
-    const id = stringField(item, "id");
-    const name = stringField(item, "name");
-    if (id === null || name === null) return null;
-    rows.push({ id, name });
-  }
-  return rows;
+  return listData(value, idNameData);
 }
 
 function clinicDayData(value: unknown): ClinicDayOption | null {
@@ -1107,14 +1094,7 @@ function clinicDayData(value: unknown): ClinicDayOption | null {
 }
 
 function calendarListData(value: unknown): CalendarVisit[] | null {
-  if (!Array.isArray(value)) return null;
-  const rows: CalendarVisit[] = [];
-  for (const item of value) {
-    const visit = calendarVisitData(item);
-    if (visit === null) return null;
-    rows.push(visit);
-  }
-  return rows;
+  return listData(value, calendarVisitData);
 }
 
 function calendarVisitData(value: unknown): CalendarVisit | null {
@@ -1125,7 +1105,7 @@ function calendarVisitData(value: unknown): CalendarVisit | null {
   const status = stringField(value, "status");
   const patient = patientSummaryData(value.patient);
   const clinician = partyData(value.clinician);
-  const appointmentType = typeNameData(value.appointment_type);
+  const appointmentType = idNameData(value.appointment_type);
   if (id === null || startsAt === null || endsAt === null || status === null) return null;
   if (patient === null || clinician === null || appointmentType === null) return null;
   return {
@@ -1152,14 +1132,7 @@ function patientSummaryData(
 }
 
 function upcomingListData(value: unknown): UpcomingVisit[] | null {
-  if (!Array.isArray(value)) return null;
-  const rows: UpcomingVisit[] = [];
-  for (const item of value) {
-    const visit = upcomingData(item);
-    if (visit === null) return null;
-    rows.push(visit);
-  }
-  return rows;
+  return listData(value, upcomingData);
 }
 
 function upcomingData(value: unknown): UpcomingVisit | null {
@@ -1169,7 +1142,7 @@ function upcomingData(value: unknown): UpcomingVisit | null {
   const endsAt = stringField(value, "ends_at");
   const status = stringField(value, "status");
   const clinician = partyData(value.clinician);
-  const appointmentType = typeNameData(value.appointment_type);
+  const appointmentType = idNameData(value.appointment_type);
   if (id === null || startsAt === null || endsAt === null || status === null) return null;
   if (clinician === null || appointmentType === null) return null;
   return {
@@ -1190,7 +1163,7 @@ function partyData(value: unknown): { id: string; full_name: string } | null {
   return { id, full_name: fullName };
 }
 
-function typeNameData(value: unknown): { id: string; name: string } | null {
+function idNameData(value: unknown): { id: string; name: string } | null {
   if (!isRecord(value)) return null;
   const id = stringField(value, "id");
   const name = stringField(value, "name");
@@ -1251,18 +1224,7 @@ function careSessionItemData(value: unknown): CareSessionItem | null {
 }
 
 function timelinePageData(value: unknown): TimelinePage | null {
-  if (!isRecord(value) || !Array.isArray(value.items)) return null;
-  const page = numberField(value, "page");
-  const pageSize = numberField(value, "page_size");
-  const total = numberField(value, "total");
-  if (page === null || pageSize === null || total === null) return null;
-  const items: TimelineItem[] = [];
-  for (const item of value.items) {
-    const row = timelineItemData(item);
-    if (row === null) return null;
-    items.push(row);
-  }
-  return { items, page, page_size: pageSize, total };
+  return pageData(value, timelineItemData);
 }
 
 function timelineItemData(value: unknown): TimelineItem | null {
@@ -1291,13 +1253,6 @@ function timelineActorData(value: unknown): TimelineItem["actor"] | null {
   const id = stringField(value, "id");
   if (value.kind !== "staff" || id === null) return null;
   return { id, name, kind: "staff" };
-}
-
-function staffActorData(value: unknown): { id: string; name: string } | null {
-  if (!isRecord(value)) return null;
-  const id = stringField(value, "id");
-  const name = stringField(value, "name");
-  return id === null || name === null ? null : { id, name };
 }
 
 function timelineSubjectData(kind: TimelineKind, value: unknown): TimelineSubject | undefined {
@@ -1377,18 +1332,7 @@ function recallSubjectData(value: unknown): TimelineRecallSubject | undefined {
 }
 
 function documentPageData(value: unknown): DocumentPage | null {
-  if (!isRecord(value) || !Array.isArray(value.items)) return null;
-  const page = numberField(value, "page");
-  const pageSize = numberField(value, "page_size");
-  const total = numberField(value, "total");
-  if (page === null || pageSize === null || total === null) return null;
-  const items: DocumentItem[] = [];
-  for (const item of value.items) {
-    const row = documentItemData(item);
-    if (row === null) return null;
-    items.push(row);
-  }
-  return { items, page, page_size: pageSize, total };
+  return pageData(value, documentItemData);
 }
 
 function documentItemData(value: unknown): DocumentItem | null {
@@ -1400,7 +1344,7 @@ function documentItemData(value: unknown): DocumentItem | null {
   const contentType = value.content_type;
   if (id === null || filename === null || sizeBytes === null || uploadedAt === null) return null;
   if (!isDocumentContentType(contentType)) return null;
-  const uploadedBy = staffActorData(value.uploaded_by);
+  const uploadedBy = idNameData(value.uploaded_by);
   const appointment = documentAppointmentData(value.appointment);
   const followUp = documentFollowUpData(value.follow_up);
   const labWork = documentLabWorkData(value.lab_work);
@@ -1430,18 +1374,7 @@ function isLabWorkStatus(value: unknown): value is LabWorkStatus {
 }
 
 function labWorkPageData(value: unknown): LabWorkPage | null {
-  if (!isRecord(value) || !Array.isArray(value.items)) return null;
-  const page = numberField(value, "page");
-  const pageSize = numberField(value, "page_size");
-  const total = numberField(value, "total");
-  if (page === null || pageSize === null || total === null) return null;
-  const items: LabWorkItem[] = [];
-  for (const item of value.items) {
-    const row = labWorkItemData(item);
-    if (row === null) return null;
-    items.push(row);
-  }
-  return { items, page, page_size: pageSize, total };
+  return pageData(value, labWorkItemData);
 }
 
 function labWorkItemData(value: unknown): LabWorkItem | null {
@@ -1455,8 +1388,8 @@ function labWorkItemData(value: unknown): LabWorkItem | null {
   const expectedOn = value.expected_on;
   if (expectedOn !== null && typeof expectedOn !== "string") return null;
   const appointment = documentAppointmentData(value.appointment);
-  const patient = labPatientData(value.patient);
-  const createdBy = staffActorData(value.created_by);
+  const patient = patientContactData(value.patient);
+  const createdBy = idNameData(value.created_by);
   if (appointment === undefined || patient === null || createdBy === null) return null;
   return {
     id,
@@ -1471,7 +1404,7 @@ function labWorkItemData(value: unknown): LabWorkItem | null {
   };
 }
 
-function labPatientData(
+function patientContactData(
   value: unknown,
 ): { id: string; display_id: string; full_name: string; phone: string } | null {
   if (!isRecord(value)) return null;
@@ -1525,18 +1458,7 @@ function followUpEnvelope(value: unknown): { follow_up: FollowUp | null } | null
 }
 
 function followUpQueuePageData(value: unknown): FollowUpQueuePage | null {
-  if (!isRecord(value) || !Array.isArray(value.items)) return null;
-  const page = numberField(value, "page");
-  const pageSize = numberField(value, "page_size");
-  const total = numberField(value, "total");
-  if (page === null || pageSize === null || total === null) return null;
-  const items: FollowUpQueueItem[] = [];
-  for (const item of value.items) {
-    const row = followUpQueueItemData(item);
-    if (row === null) return null;
-    items.push(row);
-  }
-  return { items, page, page_size: pageSize, total };
+  return pageData(value, followUpQueueItemData);
 }
 
 function followUpQueueItemData(value: unknown): FollowUpQueueItem | null {
@@ -1545,7 +1467,7 @@ function followUpQueueItemData(value: unknown): FollowUpQueueItem | null {
   const dueOn = stringField(value, "due_on");
   const status = value.status;
   const timing = value.timing;
-  const patient = followUpQueuePatientData(value.patient);
+  const patient = patientContactData(value.patient);
   if (id === null || dueOn === null || patient === null) return null;
   if (status !== "scheduled" && status !== "contacted" && status !== "booked") return null;
   if (timing !== "overdue" && timing !== "due_today" && timing !== "upcoming") return null;
@@ -1553,18 +1475,7 @@ function followUpQueueItemData(value: unknown): FollowUpQueueItem | null {
 }
 
 function recallQueuePageData(value: unknown): RecallQueuePage | null {
-  if (!isRecord(value) || !Array.isArray(value.items)) return null;
-  const page = numberField(value, "page");
-  const pageSize = numberField(value, "page_size");
-  const total = numberField(value, "total");
-  if (page === null || pageSize === null || total === null) return null;
-  const items: RecallQueueItem[] = [];
-  for (const item of value.items) {
-    const row = recallQueueItemData(item);
-    if (row === null) return null;
-    items.push(row);
-  }
-  return { items, page, page_size: pageSize, total };
+  return pageData(value, recallQueueItemData);
 }
 
 function recallQueueItemData(value: unknown): RecallQueueItem | null {
@@ -1574,8 +1485,8 @@ function recallQueueItemData(value: unknown): RecallQueueItem | null {
   const lastVisitOn = stringField(value, "last_visit_on");
   const status = value.status;
   const timing = value.timing;
-  const recallType = recallTypeData(value.recall_type);
-  const patient = followUpQueuePatientData(value.patient);
+  const recallType = idNameData(value.recall_type);
+  const patient = patientContactData(value.patient);
   if (id === null || dueOn === null || lastVisitOn === null || recallType === null || patient === null) {
     return null;
   }
@@ -1590,26 +1501,6 @@ function recallQueueItemData(value: unknown): RecallQueueItem | null {
     recall_type: recallType,
     patient,
   };
-}
-
-function recallTypeData(value: unknown): { id: string; name: string } | null {
-  if (!isRecord(value)) return null;
-  const id = stringField(value, "id");
-  const name = stringField(value, "name");
-  if (id === null || name === null) return null;
-  return { id, name };
-}
-
-function followUpQueuePatientData(
-  value: unknown,
-): { id: string; display_id: string; full_name: string; phone: string } | null {
-  if (!isRecord(value)) return null;
-  const id = stringField(value, "id");
-  const displayId = stringField(value, "display_id");
-  const fullName = stringField(value, "full_name");
-  const phone = stringField(value, "phone");
-  if (id === null || displayId === null || fullName === null || phone === null) return null;
-  return { id, display_id: displayId, full_name: fullName, phone };
 }
 
 function followUpData(value: unknown): FollowUp | null {
@@ -1634,14 +1525,7 @@ function followUpData(value: unknown): FollowUp | null {
 }
 
 function carePlanListData(value: unknown): CarePlan[] | null {
-  if (!Array.isArray(value)) return null;
-  const plans: CarePlan[] = [];
-  for (const item of value) {
-    const plan = carePlanData(item);
-    if (plan === null) return null;
-    plans.push(plan);
-  }
-  return plans;
+  return listData(value, carePlanData);
 }
 
 function carePlanData(value: unknown): CarePlan | null {
@@ -1675,14 +1559,7 @@ function careItemData(value: unknown): CareItem | null {
 }
 
 function inventoryCategoryListData(value: unknown): InventoryCategory[] | null {
-  if (!Array.isArray(value)) return null;
-  const categories: InventoryCategory[] = [];
-  for (const item of value) {
-    const category = inventoryCategoryData(item);
-    if (category === null) return null;
-    categories.push(category);
-  }
-  return categories;
+  return listData(value, inventoryCategoryData);
 }
 
 function inventoryCategoryData(value: unknown): InventoryCategory | null {
@@ -1695,18 +1572,7 @@ function inventoryCategoryData(value: unknown): InventoryCategory | null {
 }
 
 function inventoryItemPageData(value: unknown): InventoryItemPage | null {
-  if (!isRecord(value) || !Array.isArray(value.items)) return null;
-  const page = numberField(value, "page");
-  const pageSize = numberField(value, "page_size");
-  const total = numberField(value, "total");
-  if (page === null || pageSize === null || total === null) return null;
-  const items: InventoryItem[] = [];
-  for (const item of value.items) {
-    const row = inventoryItemData(item);
-    if (row === null) return null;
-    items.push(row);
-  }
-  return { items, page, page_size: pageSize, total };
+  return pageData(value, inventoryItemData);
 }
 
 function inventoryItemDetailData(value: unknown): InventoryItemDetail | null {
@@ -1733,7 +1599,7 @@ function inventoryItemData(value: unknown): InventoryItem | null {
   const alerts = value.alerts;
   if (!Array.isArray(alerts) || !alerts.every((a) => a === "out_of_stock" || a === "low_stock" || a === "expired" || a === "expiring_soon")) return null;
   const status = value.status;
-  const category = inventoryCategoryLinkData(value.category);
+  const category = idNameData(value.category);
   if (
     id === null ||
     name === null ||
@@ -1759,14 +1625,6 @@ function inventoryItemData(value: unknown): InventoryItem | null {
   };
 }
 
-function inventoryCategoryLinkData(value: unknown): { id: string; name: string } | null {
-  if (!isRecord(value)) return null;
-  const id = stringField(value, "id");
-  const name = stringField(value, "name");
-  if (id === null || name === null) return null;
-  return { id, name };
-}
-
 function inventoryBatchData(value: unknown): InventoryBatch | null {
   if (!isRecord(value)) return null;
   const id = stringField(value, "id");
@@ -1789,18 +1647,7 @@ function inventoryBatchData(value: unknown): InventoryBatch | null {
 }
 
 function stockTransactionPageData(value: unknown): StockTransactionPage | null {
-  if (!isRecord(value) || !Array.isArray(value.items)) return null;
-  const page = numberField(value, "page");
-  const pageSize = numberField(value, "page_size");
-  const total = numberField(value, "total");
-  if (page === null || pageSize === null || total === null) return null;
-  const items: StockTransaction[] = [];
-  for (const item of value.items) {
-    const row = stockTransactionData(item);
-    if (row === null) return null;
-    items.push(row);
-  }
-  return { items, page, page_size: pageSize, total };
+  return pageData(value, stockTransactionData);
 }
 
 function stockTransactionData(value: unknown): StockTransaction | null {
@@ -1840,14 +1687,7 @@ function stockTransactionData(value: unknown): StockTransaction | null {
 }
 
 function resourceRuleListData(value: unknown): ResourceRule[] | null {
-  if (!Array.isArray(value)) return null;
-  const rows: ResourceRule[] = [];
-  for (const item of value) {
-    const row = resourceRuleData(item);
-    if (row === null) return null;
-    rows.push(row);
-  }
-  return rows;
+  return listData(value, resourceRuleData);
 }
 
 function resourceRuleData(value: unknown): ResourceRule | null {
