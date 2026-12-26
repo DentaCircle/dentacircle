@@ -18,11 +18,13 @@ export function LinkButton({
   documentId,
   context,
   action,
+  onDone,
 }: {
   patientId: string;
   documentId: string;
   context: DocumentContext;
   action: "link" | "unlink";
+  onDone?: () => void;
 }) {
   const router = useRouter();
   const isSubmittingRef = useRef(false);
@@ -48,6 +50,7 @@ export function LinkButton({
         setMessage(linkFailure(result.error));
         return;
       }
+      onDone?.();
       router.push(documentsHref(patientId, 1, action === "link" ? "linked" : "unlinked", context));
       router.refresh();
     } finally {
@@ -129,6 +132,7 @@ export function LinkExisting({
           hasLoaded={page > 0}
           message={message}
           onLoadMore={() => void load(page + 1)}
+          onLinked={(id) => setRows((current) => current.filter((row) => row.id !== id))}
         />
       ) : null}
     </div>
@@ -144,6 +148,7 @@ function LinkExistingList({
   hasLoaded,
   message,
   onLoadMore,
+  onLinked,
 }: {
   patientId: string;
   context: DocumentContext;
@@ -153,6 +158,7 @@ function LinkExistingList({
   hasLoaded: boolean;
   message: string | null;
   onLoadMore: () => void;
+  onLinked: (id: string) => void;
 }) {
   return (
     <div className="flex flex-col gap-2">
@@ -175,6 +181,7 @@ function LinkExistingList({
                 documentId={row.id}
                 context={context}
                 action="link"
+                onDone={() => onLinked(row.id)}
               />
             </li>
           ))}
