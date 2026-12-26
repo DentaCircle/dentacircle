@@ -183,7 +183,7 @@ class RecallInvalidStatusError(Exception):
     """The recall is not in a status this action allows."""
 
 
-class PatientInactiveError(Exception):
+class RecallPatientInactiveError(Exception):
     """The patient is inactive, so the recall cannot be changed."""
 
 
@@ -284,7 +284,7 @@ def mark_contacted(
     """Lock the patient, then the recall, and move scheduled to contacted."""
     row, _patient = _locked_row(session, clinic_id, recall_id)
     if _patient.status != "active":
-        raise PatientInactiveError
+        raise RecallPatientInactiveError
     if row.status not in CONTACTABLE_STATUSES:
         raise RecallInvalidStatusError
     row.status = "contacted"
@@ -325,7 +325,7 @@ def book_recall(
     row, patient = _locked_row(session, clinic_id, recall_id)
     require_patient(session, actor_user_id, clinic_id, patient.id)
     if patient.status != "active":
-        raise PatientInactiveError
+        raise RecallPatientInactiveError
     if row.status not in BOOKABLE_STATUSES:
         raise RecallInvalidStatusError
     appointment = book_appointment(
@@ -370,7 +370,7 @@ def cancel_recall(
     """Lock the patient, then the recall, and cancel an open row. The visit stays."""
     row, patient = _locked_row(session, clinic_id, recall_id)
     if patient.status != "active":
-        raise PatientInactiveError
+        raise RecallPatientInactiveError
     if row.status not in CANCELLABLE_STATUSES:
         raise RecallInvalidStatusError
     row.status = "cancelled"

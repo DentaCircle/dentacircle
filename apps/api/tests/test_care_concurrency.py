@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session
 from dentacircle.core.database import clear_engine, get_engine, to_sqlalchemy_url
 from dentacircle.models.care_item import CareItem
 from dentacircle.services.care_service import (
-    InvalidStatusError,
+    CareInvalidStatusError,
     add_item,
     change_item_status,
     create_plan,
@@ -43,7 +43,7 @@ def test_two_of_the_same_move_yield_one_success(database: str) -> None:
                 change_item_status(session, clinic_id, actor_id, item_id, "started")
                 assert both_waiting.wait(timeout=5)
                 session.commit()
-            except InvalidStatusError:
+            except CareInvalidStatusError:
                 return "invalid"
             return "changed"
 

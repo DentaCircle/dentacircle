@@ -21,11 +21,11 @@ class CareNotFoundError(Exception):
     """No patient, plan or item with this id in the caller's clinic."""
 
 
-class InvalidStatusError(Exception):
+class CareInvalidStatusError(Exception):
     """The item cannot take this status, or a finished item cannot be renamed."""
 
 
-class PatientInactiveError(Exception):
+class CarePatientInactiveError(Exception):
     """An inactive patient cannot receive a new plan or item."""
 
 
@@ -166,7 +166,7 @@ def rename_item(
     if row is None:
         raise CareNotFoundError
     if not can_rename(row.status):
-        raise InvalidStatusError
+        raise CareInvalidStatusError
     row.name = cleaned
     record(
         session,
@@ -219,7 +219,7 @@ def move_locked_item(
     Care sessions call this so the transition table and the status audit exist once.
     """
     if not can_move(row.status, target):
-        raise InvalidStatusError
+        raise CareInvalidStatusError
     row.status = target
     record(
         session,
@@ -251,7 +251,7 @@ def _require_active_patient(session: Session, clinic_id: UUID, patient_id: UUID)
     if patient is None:
         raise CareNotFoundError
     if patient.status != "active":
-        raise PatientInactiveError
+        raise CarePatientInactiveError
 
 
 def _plan_view(plan: CarePlan, items: list[CareItem]) -> CarePlanView:

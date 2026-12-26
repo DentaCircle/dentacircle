@@ -48,7 +48,7 @@ class FollowUpFieldError(FieldError):
     """One field failed a rule. `code` is a validation name and carries no submitted value."""
 
 
-class PatientInactiveError(Exception):
+class FollowUpPatientInactiveError(Exception):
     """A follow-up cannot be created or updated for an inactive patient."""
 
 
@@ -254,7 +254,7 @@ def create_manual_follow_up(
     if problem is not None:
         raise FollowUpFieldError("due_on", problem)
     if patient.status != "active":
-        raise PatientInactiveError
+        raise FollowUpPatientInactiveError
     repository = FollowUpRepository(session, clinic_id)
     if repository.get_open(patient.id) is not None:
         raise FollowUpOpenError
@@ -403,7 +403,7 @@ def cancel_follow_up(
     """Lock the patient, then the follow-up, and cancel an open row. The visit stays."""
     row, patient = _locked_row(session, clinic_id, follow_up_id)
     if patient.status != "active":
-        raise PatientInactiveError
+        raise FollowUpPatientInactiveError
     if row.status not in CANCELLABLE_STATUSES:
         raise FollowUpInvalidStatusError
     row.status = "cancelled"
@@ -473,7 +473,7 @@ def mark_contacted(
     """Lock the patient, then the follow-up, and move scheduled to contacted."""
     row, patient = _locked_row(session, clinic_id, follow_up_id)
     if patient.status != "active":
-        raise PatientInactiveError
+        raise FollowUpPatientInactiveError
     if row.status not in CONTACTABLE_STATUSES:
         raise FollowUpInvalidStatusError
     row.status = "contacted"
@@ -515,7 +515,7 @@ def book_follow_up(
     row, patient = _locked_row(session, clinic_id, follow_up_id)
     require_patient(session, actor_user_id, clinic_id, patient.id)
     if patient.status != "active":
-        raise PatientInactiveError
+        raise FollowUpPatientInactiveError
     if row.status not in BOOKABLE_STATUSES:
         raise FollowUpInvalidStatusError
     appointment = book_appointment(

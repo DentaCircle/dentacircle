@@ -33,9 +33,9 @@ from dentacircle.services.follow_up_service import (
     FollowUpInvalidStatusError,
     FollowUpNotFoundError,
     FollowUpOpenError,
+    FollowUpPatientInactiveError,
     FollowUpQueueItemView,
     FollowUpView,
-    PatientInactiveError,
     book_follow_up,
     cancel_follow_up,
     create_manual_follow_up,
@@ -203,7 +203,7 @@ def post_contacted(
         raise HTTPException(status_code=404) from None
     except ClinicNotFoundError:
         raise HTTPException(status_code=404) from None
-    except PatientInactiveError:
+    except FollowUpPatientInactiveError:
         raise CodedHttpError(409, "patient_inactive", "This patient is inactive.") from None
     except FollowUpInvalidStatusError:
         raise CodedHttpError(409, "invalid_status", "This follow-up has already changed.") from None
@@ -235,7 +235,7 @@ def post_book(
         raise HTTPException(status_code=404) from None
     except ClinicNotFoundError:
         raise HTTPException(status_code=404) from None
-    except PatientInactiveError:
+    except FollowUpPatientInactiveError:
         raise CodedHttpError(409, "patient_inactive", "This patient is inactive.") from None
     except FollowUpInvalidStatusError:
         raise CodedHttpError(409, "invalid_status", "This follow-up has already changed.") from None
@@ -268,7 +268,7 @@ def post_cancel(
         cancel_follow_up(session, user.clinic.id, user.id, follow_up_id)
     except FollowUpNotFoundError:
         raise HTTPException(status_code=404) from None
-    except PatientInactiveError:
+    except FollowUpPatientInactiveError:
         raise CodedHttpError(409, "patient_inactive", "This patient is inactive.") from None
     except FollowUpInvalidStatusError:
         raise CodedHttpError(409, "invalid_status", "This follow-up has already changed.") from None
@@ -315,7 +315,7 @@ def post_follow_up(
         raise HTTPException(status_code=404) from None
     except ClinicNotFoundError:
         raise HTTPException(status_code=404) from None
-    except PatientInactiveError:
+    except FollowUpPatientInactiveError:
         raise CodedHttpError(409, "patient_inactive", "This patient is inactive.") from None
     except FollowUpOpenError:
         raise CodedHttpError(409, "follow_up_open", "Already has an open follow-up.") from None

@@ -18,11 +18,11 @@ from dentacircle.domain.care import (
 )
 from dentacircle.services.auth_service import CurrentUser
 from dentacircle.services.care_service import (
+    CareInvalidStatusError,
     CareItemView,
     CareNotFoundError,
+    CarePatientInactiveError,
     CarePlanView,
-    InvalidStatusError,
-    PatientInactiveError,
     add_item,
     change_item_status,
     create_plan,
@@ -187,7 +187,7 @@ def post_care_plan(
         raise body_field_error(exc.field, exc.code) from None
     except CareNotFoundError:
         raise HTTPException(status_code=404) from None
-    except PatientInactiveError:
+    except CarePatientInactiveError:
         raise CodedHttpError(409, "patient_inactive", "This patient is inactive.") from None
     session.commit()
     return _plan(created)
@@ -223,7 +223,7 @@ def post_care_item(
         raise body_field_error(exc.field, exc.code) from None
     except CareNotFoundError:
         raise HTTPException(status_code=404) from None
-    except PatientInactiveError:
+    except CarePatientInactiveError:
         raise CodedHttpError(409, "patient_inactive", "This patient is inactive.") from None
     session.commit()
     return _item(created)
@@ -242,7 +242,7 @@ def patch_care_item(
         raise body_field_error(exc.field, exc.code) from None
     except CareNotFoundError:
         raise HTTPException(status_code=404) from None
-    except InvalidStatusError:
+    except CareInvalidStatusError:
         raise CodedHttpError(409, "invalid_status", "This care item has already changed.") from None
     session.commit()
     return _item(updated)
@@ -259,7 +259,7 @@ def post_care_item_status(
         updated = change_item_status(session, user.clinic.id, user.id, item_id, body.status)
     except CareNotFoundError:
         raise HTTPException(status_code=404) from None
-    except InvalidStatusError:
+    except CareInvalidStatusError:
         raise CodedHttpError(409, "invalid_status", "This care item has already changed.") from None
     session.commit()
     return _item(updated)

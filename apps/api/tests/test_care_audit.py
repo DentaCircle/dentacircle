@@ -14,8 +14,8 @@ from dentacircle.models.care_item import CareItem
 from dentacircle.models.care_plan import CarePlan
 from dentacircle.repositories.audit_repository import AuditRepository
 from dentacircle.services.care_service import (
-    InvalidStatusError,
-    PatientInactiveError,
+    CareInvalidStatusError,
+    CarePatientInactiveError,
     add_item,
     change_item_status,
     create_plan,
@@ -102,11 +102,11 @@ def test_a_rejected_request_writes_nothing(database: str) -> None:
         session.commit()
         before = session.scalar(select(func.count()).select_from(AuditEvent))
     with Session(get_engine()) as session:
-        with pytest.raises(InvalidStatusError):
+        with pytest.raises(CareInvalidStatusError):
             change_item_status(session, clinic_id, actor_id, item_id, "started")
-        with pytest.raises(InvalidStatusError):
+        with pytest.raises(CareInvalidStatusError):
             rename_item(session, clinic_id, actor_id, item_id, "Nope")
-        with pytest.raises(PatientInactiveError):
+        with pytest.raises(CarePatientInactiveError):
             add_item(session, clinic_id, actor_id, plan_id, "Nope")
     with Session(get_engine()) as session:
         assert session.scalar(select(func.count()).select_from(AuditEvent)) == before

@@ -27,7 +27,7 @@ from dentacircle.services.appointment_service import (
     change_status,
 )
 from dentacircle.services.care_service import (
-    InvalidStatusError,
+    CareInvalidStatusError,
     add_item,
     change_item_status,
     create_plan,
@@ -82,7 +82,7 @@ def test_a_session_and_a_manual_move_yield_one_success(database: str) -> None:
             session, clinic_id, actor_id, visit_id, [(item_id, "completed")]
         ),
         lambda session: change_item_status(session, clinic_id, actor_id, item_id, "started"),
-        InvalidStatusError,
+        CareInvalidStatusError,
     )
     assert sorted(outcome) == ["other-invalid", "saved"]
     with Session(get_engine()) as session:
