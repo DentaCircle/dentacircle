@@ -1,6 +1,7 @@
+import { noticeFromQuery, type QueueNotice } from "@/features/queues/notices";
 import type { RecallQueueView } from "@/lib/api/client";
 
-export type QueueNotice = "contacted" | "booked" | "changed" | "cancelled";
+export { noticeFromQuery, type QueueNotice };
 
 const NOTICES: Record<QueueNotice, string> = {
   contacted: "Marked contacted.",
@@ -8,8 +9,6 @@ const NOTICES: Record<QueueNotice, string> = {
   changed: "This recall has already changed.",
   cancelled: "Recall cancelled.",
 };
-
-const NOTICE_NAMES: readonly QueueNotice[] = ["contacted", "booked", "changed", "cancelled"];
 
 export function recallsHref(view: RecallQueueView, page: number, notice?: QueueNotice): string {
   const params = new URLSearchParams();
@@ -22,12 +21,6 @@ export function recallsHref(view: RecallQueueView, page: number, notice?: QueueN
 export function viewFromQuery(value: string | undefined): RecallQueueView {
   if (value === "all") return "all";
   return "due";
-}
-
-export function noticeFromQuery(value: string | undefined): QueueNotice | null {
-  if (value === undefined) return null;
-  const match = NOTICE_NAMES.find((notice) => notice === value);
-  return match ?? null;
 }
 
 export function noticeText(notice: QueueNotice): string {
