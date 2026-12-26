@@ -25,7 +25,7 @@ from dentacircle.services.audit_service import (
     list_events,
 )
 from dentacircle.services.provisioning_service import create_user, get_or_create_clinic
-from tests.test_migrations import _config
+from tests.support import alembic_config
 
 TODAY = date(2026, 6, 15)
 
@@ -33,7 +33,7 @@ TODAY = date(2026, 6, 15)
 @pytest.fixture
 def database(throwaway_database_url: str, monkeypatch: pytest.MonkeyPatch) -> str:
     monkeypatch.setenv("DATABASE_URL", throwaway_database_url)
-    command.upgrade(_config(), "head")
+    command.upgrade(alembic_config(), "head")
     clear_engine()
     return throwaway_database_url
 

@@ -1,5 +1,3 @@
-from pathlib import Path
-
 import psycopg
 import pytest
 from alembic import command
@@ -7,15 +5,14 @@ from alembic.config import Config
 from alembic.script import ScriptDirectory
 
 from dentacircle.core.database import to_psycopg_url
-
-API_ROOT = Path(__file__).resolve().parents[1]
+from tests.support import alembic_config
 
 
 def test_baseline_upgrade_and_downgrade(
     throwaway_database_url: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setenv("DATABASE_URL", throwaway_database_url)
-    config = _config()
+    config = alembic_config()
 
     command.upgrade(config, "0001_baseline")
     assert _public_tables(throwaway_database_url) == ["alembic_version"]
@@ -36,7 +33,7 @@ def test_auth_migration_upgrade_and_downgrade(
     throwaway_database_url: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setenv("DATABASE_URL", throwaway_database_url)
-    config = _config()
+    config = alembic_config()
 
     command.upgrade(config, "0002_auth")
     assert _public_tables(throwaway_database_url) == _AUTH_TABLES
@@ -49,12 +46,6 @@ def test_auth_migration_upgrade_and_downgrade(
     command.upgrade(config, "0002_auth")
     assert _public_tables(throwaway_database_url) == _AUTH_TABLES
     assert _version(throwaway_database_url) == "0002_auth"
-
-
-def _config() -> Config:
-    config = Config(str(API_ROOT / "alembic.ini"))
-    config.set_main_option("script_location", str(API_ROOT / "migrations"))
-    return config
 
 
 def _public_tables(database_url: str) -> list[str]:

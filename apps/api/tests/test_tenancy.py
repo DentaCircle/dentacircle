@@ -14,7 +14,7 @@ from dentacircle.models.clinic import Clinic
 from dentacircle.repositories.appointment_type_repository import AppointmentTypeRepository
 from dentacircle.repositories.user_repository import UserRepository
 from dentacircle.services.provisioning_service import create_user, get_or_create_clinic
-from tests.test_migrations import _config
+from tests.support import alembic_config
 
 _CLINIC_A = UUID("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa")
 _CLINIC_B = UUID("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb")
@@ -23,7 +23,7 @@ _CLINIC_B = UUID("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb")
 @pytest.fixture
 def migrated(throwaway_database_url: str, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("DATABASE_URL", throwaway_database_url)
-    command.upgrade(_config(), "head")
+    command.upgrade(alembic_config(), "head")
 
 
 def test_a_clinic_lists_only_its_own_users(migrated: None, db_session: Session) -> None:
@@ -56,7 +56,7 @@ def test_an_admin_cannot_read_or_change_another_clinics_day_or_types(
 ) -> None:
     monkeypatch.setenv("DATABASE_URL", throwaway_database_url)
     monkeypatch.setenv("COOKIE_SECURE", "false")
-    command.upgrade(_config(), "head")
+    command.upgrade(alembic_config(), "head")
     clear_engine()
     with Session(get_engine()) as session:
         clinic_a = get_or_create_clinic(session, "Synthetic Clinic A")

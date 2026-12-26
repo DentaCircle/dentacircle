@@ -11,7 +11,8 @@ from sqlalchemy.orm import Session
 
 from dentacircle.core.database import to_psycopg_url
 from dentacircle.domain.document import MAX_DOCUMENT_BYTES
-from tests.test_migrations import _config, _public_tables, _version
+from tests.support import alembic_config
+from tests.test_migrations import _public_tables, _version
 
 _CLINIC = "11111111-1111-1111-1111-111111111111"
 _OTHER = "22222222-2222-2222-2222-222222222222"
@@ -39,7 +40,7 @@ _COLUMNS = {
 @pytest.fixture
 def migrated(throwaway_database_url: str, monkeypatch: pytest.MonkeyPatch) -> str:
     monkeypatch.setenv("DATABASE_URL", throwaway_database_url)
-    command.upgrade(_config(), "head")
+    command.upgrade(alembic_config(), "head")
     return throwaway_database_url
 
 
@@ -47,7 +48,7 @@ def test_upgrade_downgrade_upgrade(
     throwaway_database_url: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setenv("DATABASE_URL", throwaway_database_url)
-    config = _config()
+    config = alembic_config()
     command.upgrade(config, "head")
     assert _version(throwaway_database_url) == "0024_reminders"
     assert "document" in _public_tables(throwaway_database_url)

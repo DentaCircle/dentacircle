@@ -11,7 +11,8 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from dentacircle.core.database import to_psycopg_url
-from tests.test_migrations import _config, _public_tables, _version
+from tests.support import alembic_config
+from tests.test_migrations import _public_tables, _version
 
 _ZONE = ZoneInfo("Asia/Kolkata")
 _START = datetime(2026, 10, 17, 10, 0, tzinfo=_ZONE)
@@ -35,7 +36,7 @@ _LINE = "14141414-1414-1414-1414-141414141414"
 @pytest.fixture
 def migrated(throwaway_database_url: str, monkeypatch: pytest.MonkeyPatch) -> str:
     monkeypatch.setenv("DATABASE_URL", throwaway_database_url)
-    command.upgrade(_config(), "head")
+    command.upgrade(alembic_config(), "head")
     return throwaway_database_url
 
 
@@ -43,7 +44,7 @@ def test_upgrade_downgrade_upgrade(
     throwaway_database_url: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setenv("DATABASE_URL", throwaway_database_url)
-    config = _config()
+    config = alembic_config()
     command.upgrade(config, "head")
     assert _version(throwaway_database_url) == "0024_reminders"
     assert "care_session" in _public_tables(throwaway_database_url)

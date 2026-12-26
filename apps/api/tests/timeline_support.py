@@ -16,7 +16,7 @@ from dentacircle.models.timeline_event import TimelineEvent
 from dentacircle.services.appointment_service import book_appointment, change_status
 from dentacircle.services.patient_service import register_patient
 from dentacircle.services.provisioning_service import create_user, get_or_create_clinic
-from tests.test_migrations import _config
+from tests.support import alembic_config
 
 ZONE = ZoneInfo("Asia/Kolkata")
 NOW = datetime(2026, 10, 12, 8, 0, tzinfo=ZONE)
@@ -36,7 +36,7 @@ class World:
 @pytest.fixture
 def database(throwaway_database_url: str, monkeypatch: pytest.MonkeyPatch) -> str:
     monkeypatch.setenv("DATABASE_URL", throwaway_database_url)
-    command.upgrade(_config(), "head")
+    command.upgrade(alembic_config(), "head")
     clear_engine()
     return throwaway_database_url
 

@@ -17,7 +17,7 @@ from dentacircle.core.errors import register_exception_handlers
 from dentacircle.core.request_context import RequestContextMiddleware
 from dentacircle.services.auth_service import CurrentUser
 from dentacircle.services.provisioning_service import create_user, get_or_create_clinic
-from tests.test_migrations import _config
+from tests.support import alembic_config
 
 _PASSWORD = "synthetic-password-marker"
 
@@ -26,7 +26,7 @@ _PASSWORD = "synthetic-password-marker"
 def client(throwaway_database_url: str, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
     monkeypatch.setenv("DATABASE_URL", throwaway_database_url)
     monkeypatch.setenv("COOKIE_SECURE", "false")
-    command.upgrade(_config(), "head")
+    command.upgrade(alembic_config(), "head")
     clear_engine()
     with Session(get_engine()) as session:
         clinic = get_or_create_clinic(session, "Synthetic Clinic")

@@ -21,7 +21,7 @@ from dentacircle.domain.patient import (
 from dentacircle.models.patient import Patient
 from dentacircle.services.patient_service import list_patients, register_patient
 from dentacircle.services.provisioning_service import create_user, get_or_create_clinic
-from tests.test_migrations import _config
+from tests.support import alembic_config
 
 _PHONE = "9000000001"
 _TODAY = date(2026, 10, 8)
@@ -76,7 +76,7 @@ def test_date_of_birth_allows_1900_through_today() -> None:
 @pytest.fixture
 def database(throwaway_database_url: str, monkeypatch: pytest.MonkeyPatch) -> str:
     monkeypatch.setenv("DATABASE_URL", throwaway_database_url)
-    command.upgrade(_config(), "head")
+    command.upgrade(alembic_config(), "head")
     clear_engine()
     return throwaway_database_url
 

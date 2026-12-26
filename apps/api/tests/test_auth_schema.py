@@ -8,7 +8,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from dentacircle.core.database import to_psycopg_url
-from tests.test_migrations import _config
+from tests.support import alembic_config
 
 _CLINIC = "11111111-1111-1111-1111-111111111111"
 _OTHER_CLINIC = "22222222-2222-2222-2222-222222222222"
@@ -19,7 +19,7 @@ _OTHER_USER = "44444444-4444-4444-4444-444444444444"
 @pytest.fixture
 def migrated(throwaway_database_url: str, monkeypatch: pytest.MonkeyPatch) -> str:
     monkeypatch.setenv("DATABASE_URL", throwaway_database_url)
-    command.upgrade(_config(), "head")
+    command.upgrade(alembic_config(), "head")
     return throwaway_database_url
 
 

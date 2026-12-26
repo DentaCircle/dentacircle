@@ -3,11 +3,13 @@
 from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 from urllib.parse import urlsplit, urlunsplit
 from uuid import UUID, uuid4
 from zoneinfo import ZoneInfo
 
 import psycopg
+from alembic.config import Config
 from fastapi.testclient import TestClient
 from psycopg import sql
 from sqlalchemy import create_engine, text
@@ -17,7 +19,14 @@ from dentacircle.core.database import get_engine, to_psycopg_url, to_sqlalchemy_
 from dentacircle.integrations.messaging.base import IncomingText
 from dentacircle.repositories.messaging_repository import MessagingRepository
 
+API_ROOT = Path(__file__).resolve().parents[1]
 CLINIC_ZONE = ZoneInfo("Asia/Kolkata")
+
+
+def alembic_config() -> Config:
+    config = Config(str(API_ROOT / "alembic.ini"))
+    config.set_main_option("script_location", str(API_ROOT / "migrations"))
+    return config
 
 
 def create_throwaway_database(database_url: str) -> str:

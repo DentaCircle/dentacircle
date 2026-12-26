@@ -35,8 +35,8 @@ from dentacircle.services.appointment_service import (
 from dentacircle.services.patient_service import register_patient
 from dentacircle.services.provisioning_service import create_user, get_or_create_clinic
 from tests.patient_harness import login, patient_api
+from tests.support import alembic_config
 from tests.test_access import iter_api_routes
-from tests.test_migrations import _config
 
 _ZONE = ZoneInfo("Asia/Kolkata")
 _NOW = datetime(2026, 10, 14, 8, 0, tzinfo=_ZONE)
@@ -46,7 +46,7 @@ _START = datetime(2026, 10, 15, 9, 0, tzinfo=_ZONE)
 @pytest.fixture
 def database(throwaway_database_url: str, monkeypatch: pytest.MonkeyPatch) -> str:
     monkeypatch.setenv("DATABASE_URL", throwaway_database_url)
-    command.upgrade(_config(), "head")
+    command.upgrade(alembic_config(), "head")
     clear_engine()
     return throwaway_database_url
 

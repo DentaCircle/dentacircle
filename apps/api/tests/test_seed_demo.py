@@ -31,7 +31,7 @@ from dentacircle.models.reminder import Reminder
 from dentacircle.models.timeline_event import TimelineEvent
 from dentacircle.services import inventory_service
 from dentacircle.services.provisioning_service import create_user, get_or_create_clinic
-from tests.test_migrations import _config
+from tests.support import alembic_config
 
 ZONE = ZoneInfo("Asia/Kolkata")
 PASSWORD = "synthetic-seed-password"
@@ -113,7 +113,7 @@ NOWS = {
 @pytest.fixture
 def migrated(throwaway_database_url: str, monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
     monkeypatch.setenv("DATABASE_URL", throwaway_database_url)
-    command.upgrade(_config(), "head")
+    command.upgrade(alembic_config(), "head")
     clear_engine()
     yield
 

@@ -8,7 +8,8 @@ from sqlalchemy.exc import DataError, IntegrityError
 from sqlalchemy.orm import Session
 
 from dentacircle.core.database import to_psycopg_url
-from tests.test_migrations import _config, _public_tables, _version
+from tests.support import alembic_config
+from tests.test_migrations import _public_tables, _version
 
 _CLINIC = "11111111-1111-1111-1111-111111111111"
 _OTHER = "22222222-2222-2222-2222-222222222222"
@@ -76,7 +77,7 @@ _AUDIT_COLUMNS = {
 @pytest.fixture
 def migrated(throwaway_database_url: str, monkeypatch: pytest.MonkeyPatch) -> str:
     monkeypatch.setenv("DATABASE_URL", throwaway_database_url)
-    command.upgrade(_config(), "head")
+    command.upgrade(alembic_config(), "head")
     return throwaway_database_url
 
 
@@ -84,7 +85,7 @@ def test_upgrade_downgrade_upgrade(
     throwaway_database_url: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setenv("DATABASE_URL", throwaway_database_url)
-    config = _config()
+    config = alembic_config()
     command.upgrade(config, "head")
     assert _public_tables(throwaway_database_url) == _HEAD_TABLES
     assert _version(throwaway_database_url) == "0024_reminders"
@@ -111,7 +112,7 @@ def test_existing_patients_become_active_and_downgrade_drops_the_columns(
     throwaway_database_url: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setenv("DATABASE_URL", throwaway_database_url)
-    config = _config()
+    config = alembic_config()
     command.upgrade(config, "0004_patients")
     _insert_patient_at_0004(throwaway_database_url)
 
