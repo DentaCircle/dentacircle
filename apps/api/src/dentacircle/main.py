@@ -39,7 +39,7 @@ from dentacircle.core.logging import configure_logging
 from dentacircle.core.request_context import RequestContextMiddleware
 from dentacircle.integrations.messaging.openwa import OpenWaMessagingProvider
 from dentacircle.services.automatic_dispatch_runtime import Dispatcher
-from dentacircle.services.whatsapp_booking_service import render_queued_reply
+from dentacircle.services.whatsapp_booking_result import render_queued_reply
 
 
 def create_app() -> FastAPI:
