@@ -11,7 +11,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from dentacircle.core.database import to_psycopg_url
-from tests.support import alembic_config
+from tests.support import alembic_config, table_columns
 from tests.test_migrations import _public_tables, _version
 
 _ZONE = ZoneInfo("Asia/Kolkata")
@@ -42,7 +42,7 @@ def test_upgrade_downgrade_upgrade(
     assert _version(throwaway_database_url) == "0024_reminders"
     assert "care_session" in _public_tables(throwaway_database_url)
     assert "care_session_item" in _public_tables(throwaway_database_url)
-    assert _columns(throwaway_database_url, "care_session") == {
+    assert table_columns(throwaway_database_url, "care_session") == {
         "id",
         "clinic_id",
         "appointment_id",
@@ -50,7 +50,7 @@ def test_upgrade_downgrade_upgrade(
         "recorded_by_user_id",
         "created_at",
     }
-    assert _columns(throwaway_database_url, "care_session_item") == {
+    assert table_columns(throwaway_database_url, "care_session_item") == {
         "id",
         "clinic_id",
         "care_session_id",
@@ -285,16 +285,6 @@ def _insert_line(
             "status": status,
         },
     )
-
-
-def _columns(database_url: str, table: str) -> set[str]:
-    with psycopg.connect(to_psycopg_url(database_url), connect_timeout=5) as connection:
-        rows = connection.execute(
-            "SELECT column_name FROM information_schema.columns"
-            " WHERE table_schema = 'public' AND table_name = %s",
-            (table,),
-        ).fetchall()
-    return {row[0] for row in rows}
 
 
 def _has_constraint(database_url: str, name: str) -> bool:

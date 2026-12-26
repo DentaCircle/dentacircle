@@ -11,7 +11,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from dentacircle.core.database import clear_engine, get_engine, to_psycopg_url
-from tests.support import alembic_config
+from tests.support import alembic_config, table_columns
 from tests.test_migrations import _public_tables, _version
 
 _ZONE = ZoneInfo("Asia/Kolkata")
@@ -46,7 +46,7 @@ def test_upgrade_downgrade_upgrade(
     command.upgrade(config, "head")
     assert _version(throwaway_database_url) == "0024_reminders"
     assert "recall" in _public_tables(throwaway_database_url)
-    assert _columns(throwaway_database_url, "recall") == {
+    assert table_columns(throwaway_database_url, "recall") == {
         "id",
         "clinic_id",
         "patient_id",
@@ -57,14 +57,14 @@ def test_upgrade_downgrade_upgrade(
         "due_on",
         "created_at",
     }
-    assert "recall_after_months" in _columns(throwaway_database_url, "appointment_type")
+    assert "recall_after_months" in table_columns(throwaway_database_url, "appointment_type")
     assert _has_index(throwaway_database_url, "uq_recall_open_patient")
     assert _has_index(throwaway_database_url, "ix_recall_clinic_status_due")
 
     command.downgrade(config, "0012_booked_appointment")
     assert _version(throwaway_database_url) == "0012_booked_appointment"
     assert "recall" not in _public_tables(throwaway_database_url)
-    assert "recall_after_months" not in _columns(throwaway_database_url, "appointment_type")
+    assert "recall_after_months" not in table_columns(throwaway_database_url, "appointment_type")
     assert "follow_up" in _public_tables(throwaway_database_url)
 
     command.upgrade(config, "head")
@@ -191,16 +191,6 @@ def _months(database_url: str, type_id: str) -> int | None:
     if value is None:
         return None
     return int(value)
-
-
-def _columns(database_url: str, table: str) -> set[str]:
-    with psycopg.connect(to_psycopg_url(database_url), connect_timeout=5) as connection:
-        rows = connection.execute(
-            "SELECT column_name FROM information_schema.columns"
-            " WHERE table_schema = 'public' AND table_name = %s",
-            (table,),
-        ).fetchall()
-    return {row[0] for row in rows}
 
 
 def _has_index(database_url: str, name: str) -> bool:

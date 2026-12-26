@@ -9,7 +9,7 @@ from zoneinfo import ZoneInfo
 import pytest
 from alembic import command
 from fastapi.testclient import TestClient
-from sqlalchemy import func, select, text
+from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -32,7 +32,7 @@ from dentacircle.services.care_service import add_item, create_plan
 from dentacircle.services.patient_service import register_patient, set_patient_status
 from dentacircle.services.provisioning_service import create_user, get_or_create_clinic
 from tests.patient_harness import login
-from tests.support import alembic_config
+from tests.support import alembic_config, set_follow_up_status
 
 _ZONE = ZoneInfo("Asia/Kolkata")
 _NOW = datetime(2026, 10, 17, 18, 0, tzinfo=_ZONE)
@@ -108,7 +108,7 @@ def test_a_date_moves_an_existing_follow_up_and_keeps_its_status(database: str) 
     first = _in_progress(clinic_id, actor_id, patient_id, type_id)
     _complete(clinic_id, actor_id, first, None)
     original_id, _visit, _status, original_due = _only(patient_id)
-    _set_status(original_id, "booked")
+    set_follow_up_status(original_id, "booked")
     second = _in_progress(clinic_id, actor_id, patient_id, type_id)
     chosen = _TODAY + timedelta(days=30)
     _complete(clinic_id, actor_id, second, chosen)
@@ -499,15 +499,6 @@ def _visit_status(visit_id: UUID) -> str:
         visit = session.get(Appointment, visit_id)
         assert visit is not None
         return visit.status
-
-
-def _set_status(follow_up_id: UUID, status: str) -> None:
-    with Session(get_engine()) as session:
-        session.execute(
-            text("UPDATE follow_up SET status = :status WHERE id = :id"),
-            {"status": status, "id": follow_up_id},
-        )
-        session.commit()
 
 
 def _audit_count() -> int:

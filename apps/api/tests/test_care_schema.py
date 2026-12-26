@@ -1,14 +1,12 @@
 """Care plan and care item tables, checks, and composite foreign keys."""
 
-import psycopg
 import pytest
 from alembic import command
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from dentacircle.core.database import to_psycopg_url
-from tests.support import alembic_config
+from tests.support import alembic_config, table_columns
 from tests.test_migrations import _public_tables, _version
 
 _CLINIC = "11111111-1111-1111-1111-111111111111"
@@ -28,14 +26,14 @@ def test_upgrade_downgrade_upgrade(
     assert _version(throwaway_database_url) == "0008_care_plans"
     assert "care_plan" in _public_tables(throwaway_database_url)
     assert "care_item" in _public_tables(throwaway_database_url)
-    assert _columns(throwaway_database_url, "care_plan") == {
+    assert table_columns(throwaway_database_url, "care_plan") == {
         "id",
         "clinic_id",
         "patient_id",
         "title",
         "created_at",
     }
-    assert _columns(throwaway_database_url, "care_item") == {
+    assert table_columns(throwaway_database_url, "care_item") == {
         "id",
         "clinic_id",
         "care_plan_id",
@@ -140,13 +138,3 @@ def _insert_item(
         ),
         {"id": item_id, "clinic_id": clinic_id, "plan_id": plan_id, "status": status},
     )
-
-
-def _columns(database_url: str, table: str) -> set[str]:
-    with psycopg.connect(to_psycopg_url(database_url), connect_timeout=5) as connection:
-        rows = connection.execute(
-            "SELECT column_name FROM information_schema.columns"
-            " WHERE table_schema = 'public' AND table_name = %s",
-            (table,),
-        ).fetchall()
-    return {row[0] for row in rows}

@@ -145,6 +145,23 @@ def iter_api_routes(application: FastAPI) -> Iterator[APIRoute]:
     yield from _walk_routes(application.routes)
 
 
+def route_roles(application: FastAPI) -> dict[tuple[str, str], set[str]]:
+    found: dict[tuple[str, str], set[str]] = {}
+    for route in iter_api_routes(application):
+        if not isinstance(route, APIRoute):
+            continue
+        allowed: set[str] = set()
+        for dep in route.dependant.dependencies:
+            listed = getattr(dep.call, "allowed_roles", None)
+            if listed:
+                allowed.update(listed)
+        for method in route.methods or ():
+            if method == "HEAD":
+                continue
+            found[(method, route.path)] = allowed
+    return found
+
+
 def _walk_routes(routes: Iterable[object]) -> Iterator[APIRoute]:
     for route in routes:
         if isinstance(route, APIRoute):

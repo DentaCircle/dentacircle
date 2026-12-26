@@ -19,9 +19,9 @@ from dentacircle.models.follow_up import FollowUp
 from dentacircle.repositories.audit_repository import AuditRepository
 from dentacircle.services.audit_service import record as record_audit
 from dentacircle.services.follow_up_service import book_follow_up
-from dentacircle.services.patient_service import set_patient_status
 from dentacircle.services.provisioning_service import create_user
 from tests.patient_harness import login
+from tests.support import set_follow_up_status, set_patient_inactive
 
 _ZONE = ZoneInfo("Asia/Kolkata")
 _VISIT_FIELDS = {
@@ -199,7 +199,7 @@ def test_unknown_follow_up_is_404_before_422(api: TestClient) -> None:
 
 def test_inactive_patient_is_409_and_creates_no_visit(api: TestClient) -> None:
     follow_up_id, patient_id, clinician_id, type_id = _open(api)
-    _set_inactive(UUID(patient_id))
+    set_patient_inactive(UUID(patient_id))
     before = _counts()
     response = api.post(
         f"/follow-ups/{follow_up_id}/book",
@@ -294,7 +294,7 @@ def _open(api: TestClient, status: str = "scheduled") -> tuple[str, str, str, st
     assert created.status_code == 201
     follow_up_id = str(created.json()["follow_up"]["id"])
     if status != "scheduled":
-        _set_status(UUID(follow_up_id), status)
+        set_follow_up_status(UUID(follow_up_id), status)
     clinician_id, type_id = _clinician_and_type()
     return follow_up_id, patient_id, clinician_id, type_id
 
@@ -337,22 +337,6 @@ def _second_clinician() -> str:
         )
         session.commit()
         return str(user.id)
-
-
-def _set_status(follow_up_id: UUID, status: str) -> None:
-    with Session(get_engine()) as session:
-        session.execute(
-            text("UPDATE follow_up SET status = :status WHERE id = :id"),
-            {"status": status, "id": follow_up_id},
-        )
-        session.commit()
-
-
-def _set_inactive(patient_id: UUID) -> None:
-    with Session(get_engine()) as session:
-        actor = session.scalars(select(AppUser).where(AppUser.email == "clinician@x.test")).one()
-        set_patient_status(session, actor.clinic_id, actor.id, patient_id, "inactive")
-        session.commit()
 
 
 class _FollowUpRow:

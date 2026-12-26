@@ -10,7 +10,7 @@ from sqlalchemy.exc import DBAPIError, IntegrityError
 from sqlalchemy.orm import Session
 
 from dentacircle.core.database import to_psycopg_url, to_sqlalchemy_url
-from tests.support import alembic_config
+from tests.support import alembic_config, table_columns
 from tests.test_migrations import _public_tables, _version
 
 _CLINIC = "11111111-1111-1111-1111-111111111111"
@@ -71,9 +71,9 @@ def test_upgrade_downgrade_upgrade(
     assert "inventory_batch" in tables
     assert "inventory_transaction" in tables
     assert "procedure_resource_rule" in tables
-    assert _columns(throwaway_database_url, "inventory_category") == _CATEGORY_COLUMNS
-    assert _columns(throwaway_database_url, "inventory_item") == _ITEM_COLUMNS
-    assert _columns(throwaway_database_url, "inventory_batch") == _BATCH_COLUMNS
+    assert table_columns(throwaway_database_url, "inventory_category") == _CATEGORY_COLUMNS
+    assert table_columns(throwaway_database_url, "inventory_item") == _ITEM_COLUMNS
+    assert table_columns(throwaway_database_url, "inventory_batch") == _BATCH_COLUMNS
     assert _FORBIDDEN.isdisjoint(_ITEM_COLUMNS | _BATCH_COLUMNS | _CATEGORY_COLUMNS)
 
     command.downgrade(config, "0017_lab_work")
@@ -204,9 +204,9 @@ def test_transactions_upgrade_then_down_to_batches_then_up_again(
     config = alembic_config()
     command.upgrade(config, "head")
     assert _version(throwaway_database_url) == "0024_reminders"
-    assert _columns(throwaway_database_url, "inventory_transaction") == _TRANSACTION_COLUMNS
+    assert table_columns(throwaway_database_url, "inventory_transaction") == _TRANSACTION_COLUMNS
     assert "item_id" not in _TRANSACTION_COLUMNS
-    assert _columns(throwaway_database_url, "inventory_batch") == _BATCH_COLUMNS
+    assert table_columns(throwaway_database_url, "inventory_batch") == _BATCH_COLUMNS
 
     command.downgrade(config, "0018_inventory")
     assert _version(throwaway_database_url) == "0018_inventory"
@@ -288,8 +288,8 @@ def test_a_restock_from_before_consumption_stays_valid(
         session.commit()
     command.upgrade(config, "head")
     assert _version(throwaway_database_url) == "0024_reminders"
-    assert _columns(throwaway_database_url, "inventory_transaction") == _TRANSACTION_COLUMNS
-    assert _columns(throwaway_database_url, "procedure_resource_rule") == _RULE_COLUMNS
+    assert table_columns(throwaway_database_url, "inventory_transaction") == _TRANSACTION_COLUMNS
+    assert table_columns(throwaway_database_url, "procedure_resource_rule") == _RULE_COLUMNS
     with Session(engine) as session:
         kept = session.execute(
             text("SELECT type, appointment_id, quantity_change FROM inventory_transaction")
@@ -302,7 +302,7 @@ def test_a_restock_from_before_consumption_stays_valid(
         session.rollback()
     command.downgrade(config, "0019_inventory_transactions")
     assert _version(throwaway_database_url) == "0019_inventory_transactions"
-    assert "appointment_id" not in _columns(throwaway_database_url, "inventory_transaction")
+    assert "appointment_id" not in table_columns(throwaway_database_url, "inventory_transaction")
     assert "procedure_resource_rule" not in _public_tables(throwaway_database_url)
     with Session(engine) as session:
         remaining = session.scalar(text("SELECT count(*) FROM inventory_transaction"))
@@ -354,16 +354,6 @@ def test_a_batch_cannot_point_at_another_clinics_item(migrated: str, db_session:
     db_session.commit()
     with pytest.raises(IntegrityError):
         _insert_batch(db_session, _CLINIC, _ITEM, "LOT-1")
-
-
-def _columns(database_url: str, table: str) -> set[str]:
-    with psycopg.connect(to_psycopg_url(database_url), connect_timeout=5) as connection:
-        rows = connection.execute(
-            "SELECT column_name FROM information_schema.columns"
-            " WHERE table_schema = 'public' AND table_name = %s",
-            (table,),
-        ).fetchall()
-    return {row[0] for row in rows}
 
 
 def _seed(session: Session) -> None:

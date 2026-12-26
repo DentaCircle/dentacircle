@@ -3,8 +3,6 @@
 from uuid import UUID, uuid4
 
 import pytest
-from fastapi import FastAPI
-from fastapi.routing import APIRoute
 from fastapi.testclient import TestClient
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -20,7 +18,7 @@ from dentacircle.services.care_service import add_item, create_plan
 from dentacircle.services.patient_service import register_patient, set_patient_status
 from dentacircle.services.provisioning_service import create_user, get_or_create_clinic
 from tests.patient_harness import login
-from tests.test_access import iter_api_routes
+from tests.test_access import route_roles
 
 _MARKER = "care-marker-value"
 _ROLES = ("receptionist", "clinician", "clinic_admin", "inventory_admin")
@@ -229,7 +227,7 @@ def test_care_routes_declare_their_roles(monkeypatch: pytest.MonkeyPatch) -> Non
         "DATABASE_URL",
         "postgresql://dentacircle:dentacircle@127.0.0.1:5432/dentacircle",
     )
-    found = _route_roles(create_app())
+    found = route_roles(create_app())
     read = set(CARE_READ_ROLES)
     write = set(CARE_WRITE_ROLES)
     assert found[("GET", "/patients/{patient_id}/care-plans")] == read
@@ -355,20 +353,3 @@ def _other_clinic_care() -> tuple[str, str, str]:
         item = add_item(session, clinic.id, actor.id, plan.id, "Other service")
         session.commit()
         return str(patient.id), str(plan.id), str(item.id)
-
-
-def _route_roles(application: FastAPI) -> dict[tuple[str, str], set[str]]:
-    found: dict[tuple[str, str], set[str]] = {}
-    for route in iter_api_routes(application):
-        if not isinstance(route, APIRoute):
-            continue
-        allowed: set[str] = set()
-        for dep in route.dependant.dependencies:
-            listed = getattr(dep.call, "allowed_roles", None)
-            if listed:
-                allowed.update(listed)
-        for method in route.methods or ():
-            if method == "HEAD":
-                continue
-            found[(method, route.path)] = allowed
-    return found

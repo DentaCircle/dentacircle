@@ -16,8 +16,7 @@ from dentacircle.main import create_app
 from dentacircle.services.appointment_service import book_appointment
 from dentacircle.services.patient_service import set_patient_status
 from tests.patient_harness import login
-from tests.test_access import iter_api_routes, unmarked_routes
-from tests.test_timeline_routes import _route_roles
+from tests.test_access import iter_api_routes, route_roles, unmarked_routes
 
 _ZONE = ZoneInfo("Asia/Kolkata")
 _MARKER = "distinctive-crown-marker"
@@ -280,7 +279,7 @@ def test_every_lab_route_names_its_roles(monkeypatch: pytest.MonkeyPatch) -> Non
     )
     application = create_app()
     assert unmarked_routes(application) == []
-    found = _route_roles(application)
+    found = route_roles(application)
     lab_routes = [key for key in found if "lab-work" in key[1]]
     assert sorted(lab_routes) == [
         ("GET", "/lab-work"),

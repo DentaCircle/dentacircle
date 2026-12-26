@@ -8,7 +8,7 @@ from sqlalchemy.exc import DataError, IntegrityError
 from sqlalchemy.orm import Session
 
 from dentacircle.core.database import to_psycopg_url
-from tests.support import alembic_config
+from tests.support import alembic_config, table_columns
 from tests.test_migrations import _public_tables, _version
 
 _CLINIC = "11111111-1111-1111-1111-111111111111"
@@ -82,9 +82,9 @@ def test_upgrade_downgrade_upgrade(
     command.upgrade(config, "head")
     assert _public_tables(throwaway_database_url) == _HEAD_TABLES
     assert _version(throwaway_database_url) == "0024_reminders"
-    assert _columns(throwaway_database_url, "patient") == _PATIENT_COLUMNS
-    assert _columns(throwaway_database_url, "patient_number_counter") == _COUNTER_COLUMNS
-    assert _columns(throwaway_database_url, "audit_event") == _AUDIT_COLUMNS
+    assert table_columns(throwaway_database_url, "patient") == _PATIENT_COLUMNS
+    assert table_columns(throwaway_database_url, "patient_number_counter") == _COUNTER_COLUMNS
+    assert table_columns(throwaway_database_url, "audit_event") == _AUDIT_COLUMNS
     assert "full_name" not in _AUDIT_COLUMNS
     assert "phone" not in _AUDIT_COLUMNS
     assert "date_of_birth" not in _AUDIT_COLUMNS
@@ -120,8 +120,8 @@ def test_existing_patients_become_active_and_downgrade_drops_the_columns(
 
     command.downgrade(config, "0004_patients")
     assert _version(throwaway_database_url) == "0004_patients"
-    assert "status" not in _columns(throwaway_database_url, "patient")
-    assert "changed_fields" not in _columns(throwaway_database_url, "audit_event")
+    assert "status" not in table_columns(throwaway_database_url, "patient")
+    assert "changed_fields" not in table_columns(throwaway_database_url, "audit_event")
 
     command.upgrade(config, "head")
     assert _patient_status(throwaway_database_url) == "active"
@@ -215,16 +215,6 @@ def _reject_unknown_status(database_url: str) -> None:
     with psycopg.connect(to_psycopg_url(database_url), connect_timeout=5) as connection:
         with pytest.raises(psycopg.errors.CheckViolation):
             connection.execute("UPDATE patient SET status = 'gone'")
-
-
-def _columns(database_url: str, table: str) -> set[str]:
-    with psycopg.connect(to_psycopg_url(database_url), connect_timeout=5) as connection:
-        rows = connection.execute(
-            "SELECT column_name FROM information_schema.columns"
-            " WHERE table_schema = 'public' AND table_name = %s",
-            (table,),
-        ).fetchall()
-    return {row[0] for row in rows}
 
 
 def _insert_clinic(session: Session, clinic_id: str) -> None:

@@ -17,8 +17,7 @@ from dentacircle.models.appointment_type import AppointmentType
 from dentacircle.models.audit_event import AuditEvent
 from dentacircle.repositories.appointment_repository import AppointmentRepository
 from tests.patient_harness import login
-from tests.test_access import iter_api_routes, unmarked_routes
-from tests.test_timeline_routes import _route_roles
+from tests.test_access import iter_api_routes, route_roles, unmarked_routes
 
 _MARKER = "distinctive-rule-marker"
 _READ = {("GET", "/appointment-types/{type_id}/resource-rules")}
@@ -291,7 +290,7 @@ def test_every_rule_route_names_its_roles(monkeypatch: pytest.MonkeyPatch) -> No
     )
     application = create_app()
     assert unmarked_routes(application) == []
-    found = _route_roles(application)
+    found = route_roles(application)
     rules = {
         key for key in found if key[1].endswith("/resource-rules") or "/resource-rules/" in key[1]
     }

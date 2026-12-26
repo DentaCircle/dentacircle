@@ -6,8 +6,6 @@ from uuid import UUID, uuid4
 from zoneinfo import ZoneInfo
 
 import pytest
-from fastapi import FastAPI
-from fastapi.routing import APIRoute
 from fastapi.testclient import TestClient
 from httpx import Response
 from sqlalchemy import func, select
@@ -33,7 +31,7 @@ from dentacircle.services.appointment_service import (
 from dentacircle.services.patient_service import register_patient
 from dentacircle.services.provisioning_service import create_user, get_or_create_clinic
 from tests.patient_harness import login
-from tests.test_access import iter_api_routes
+from tests.test_access import route_roles
 
 _ZONE = ZoneInfo("Asia/Kolkata")
 _NOW = datetime(2026, 10, 14, 8, 0, tzinfo=_ZONE)
@@ -355,7 +353,7 @@ def test_the_route_names_its_roles(monkeypatch: pytest.MonkeyPatch) -> None:
         "DATABASE_URL",
         "postgresql://dentacircle:dentacircle@127.0.0.1:5432/dentacircle",
     )
-    roles = _roles(create_app())
+    roles = route_roles(create_app())
     assert roles[("POST", "/appointments/{appointment_id}/reschedule")] == set(APPOINTMENT_ROLES)
 
 
@@ -494,20 +492,3 @@ def _future_at(hour: int, minute: int) -> datetime:
     while day.weekday() == 6:
         day += timedelta(days=1)
     return datetime(day.year, day.month, day.day, hour, minute, tzinfo=_ZONE)
-
-
-def _roles(application: FastAPI) -> dict[tuple[str, str], set[str]]:
-    found: dict[tuple[str, str], set[str]] = {}
-    for route in iter_api_routes(application):
-        if not isinstance(route, APIRoute):
-            continue
-        allowed: set[str] = set()
-        for dep in route.dependant.dependencies:
-            listed = getattr(dep.call, "allowed_roles", None)
-            if listed:
-                allowed.update(listed)
-        for method in route.methods or ():
-            if method == "HEAD":
-                continue
-            found[(method, route.path)] = allowed
-    return found

@@ -8,7 +8,6 @@ from uuid import UUID
 from zoneinfo import ZoneInfo
 
 from sqlalchemy import create_engine, event, select, text
-from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session
 
 from dentacircle.core.database import get_engine, to_sqlalchemy_url
@@ -37,6 +36,7 @@ from dentacircle.services.care_session_service import (
 )
 from dentacircle.services.patient_service import register_patient
 from dentacircle.services.provisioning_service import create_user, get_or_create_clinic
+from tests.support import two_connection_engine
 
 _ZONE = ZoneInfo("Asia/Kolkata")
 _START = datetime(2026, 10, 17, 10, 0, tzinfo=_ZONE)
@@ -172,7 +172,7 @@ def _race_paused(
 
     Both must commit. A deadlock makes Postgres abort one of them, and its error is raised here.
     """
-    engine = _engine(database)
+    engine = two_connection_engine(database)
     lead_locked = threading.Event()
     competitor_waiting, stop = _for_update_gate(database, needed=1, after=lead_locked)
 
@@ -234,7 +234,7 @@ def _race(
     *,
     session_first: bool,
 ) -> list[str]:
-    engine = _engine(database)
+    engine = two_connection_engine(database)
     holding = threading.Event()
     # The visit-completing request must see the session blocked on the patient row.
     relation = None if session_first else "patient"
@@ -328,15 +328,6 @@ def _for_update_gate(
         checker.dispose()
 
     return ready, stop
-
-
-def _engine(database: str) -> Engine:
-    return create_engine(
-        to_sqlalchemy_url(database),
-        pool_size=2,
-        max_overflow=0,
-        connect_args={"connect_timeout": 5},
-    )
 
 
 def _world(status: str) -> tuple[UUID, UUID, UUID, UUID]:

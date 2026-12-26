@@ -6,7 +6,7 @@ from zoneinfo import ZoneInfo
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import func, select, text
+from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -20,6 +20,7 @@ from dentacircle.services.audit_service import record as record_audit
 from dentacircle.services.patient_service import register_patient
 from dentacircle.services.provisioning_service import create_user, get_or_create_clinic
 from tests.patient_harness import login
+from tests.support import set_follow_up_status
 
 _ZONE = ZoneInfo("Asia/Kolkata")
 _ROLES = ("receptionist", "clinician", "clinic_admin", "inventory_admin")
@@ -121,7 +122,7 @@ def test_an_open_follow_up_blocks_another_and_a_closed_one_does_not(api: TestCli
     assert first.status_code == 201
     before = _snapshot()
     for status in ("scheduled", "contacted", "booked"):
-        _set_status(UUID(first.json()["follow_up"]["id"]), status)
+        set_follow_up_status(UUID(first.json()["follow_up"]["id"]), status)
         again = api.post(
             f"/patients/{patient_id}/follow-up",
             cookies=cookies,
@@ -135,7 +136,7 @@ def test_an_open_follow_up_blocks_another_and_a_closed_one_does_not(api: TestCli
     assert _snapshot()[1] == before[1]
 
     for status in ("completed", "cancelled"):
-        _set_status(kept_id, status)
+        set_follow_up_status(kept_id, status)
         created = api.post(
             f"/patients/{patient_id}/follow-up",
             cookies=cookies,
@@ -143,7 +144,7 @@ def test_an_open_follow_up_blocks_another_and_a_closed_one_does_not(api: TestCli
         )
         assert created.status_code == 201
         assert created.json()["follow_up"]["appointment_id"] is None
-        _set_status(UUID(created.json()["follow_up"]["id"]), "completed")
+        set_follow_up_status(UUID(created.json()["follow_up"]["id"]), "completed")
 
 
 def test_an_inactive_patient_is_refused(api: TestClient) -> None:
@@ -309,15 +310,6 @@ def _other_patient() -> str:
 
 def _cookie(api: TestClient, email: str = "receptionist@x.test") -> dict[str, str]:
     return {"dc_session": login(api, email)}
-
-
-def _set_status(follow_up_id: UUID, status: str) -> None:
-    with Session(get_engine()) as session:
-        session.execute(
-            text("UPDATE follow_up SET status = :status WHERE id = :id"),
-            {"status": status, "id": follow_up_id},
-        )
-        session.commit()
 
 
 def _only(patient_id: UUID) -> tuple[UUID, date, str, UUID | None]:

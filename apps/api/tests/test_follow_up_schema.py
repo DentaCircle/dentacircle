@@ -11,7 +11,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from dentacircle.core.database import clear_engine, get_engine, to_psycopg_url
-from tests.support import alembic_config
+from tests.support import alembic_config, table_columns
 from tests.test_migrations import _public_tables, _version
 
 _ZONE = ZoneInfo("Asia/Kolkata")
@@ -41,7 +41,7 @@ def test_upgrade_downgrade_upgrade(
     command.upgrade(config, "head")
     assert _version(throwaway_database_url) == "0024_reminders"
     assert "follow_up" in _public_tables(throwaway_database_url)
-    assert _columns(throwaway_database_url, "follow_up") == {
+    assert table_columns(throwaway_database_url, "follow_up") == {
         "id",
         "clinic_id",
         "patient_id",
@@ -144,13 +144,13 @@ def test_booked_appointment_column_upgrades_and_downgrades(
     clear_engine()
     config = alembic_config()
     command.upgrade(config, "0011_null_visit")
-    assert "booked_appointment_id" not in _columns(throwaway_database_url, "follow_up")
+    assert "booked_appointment_id" not in table_columns(throwaway_database_url, "follow_up")
     command.upgrade(config, "0012_booked_appointment")
-    assert "booked_appointment_id" in _columns(throwaway_database_url, "follow_up")
+    assert "booked_appointment_id" in table_columns(throwaway_database_url, "follow_up")
     command.downgrade(config, "0011_null_visit")
-    assert "booked_appointment_id" not in _columns(throwaway_database_url, "follow_up")
+    assert "booked_appointment_id" not in table_columns(throwaway_database_url, "follow_up")
     command.upgrade(config, "head")
-    assert "booked_appointment_id" in _columns(throwaway_database_url, "follow_up")
+    assert "booked_appointment_id" in table_columns(throwaway_database_url, "follow_up")
     assert _version(throwaway_database_url) == "0024_reminders"
 
 
@@ -328,16 +328,6 @@ def _insert(
             "booked": booked_appointment_id,
         },
     )
-
-
-def _columns(database_url: str, table: str) -> set[str]:
-    with psycopg.connect(to_psycopg_url(database_url), connect_timeout=5) as connection:
-        rows = connection.execute(
-            "SELECT column_name FROM information_schema.columns"
-            " WHERE table_schema = 'public' AND table_name = %s",
-            (table,),
-        ).fetchall()
-    return {row[0] for row in rows}
 
 
 def _appointment_nullable(database_url: str) -> bool:
