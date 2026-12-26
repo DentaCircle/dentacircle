@@ -6,6 +6,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from dentacircle.api.shared import ErrorResponse, trimmed
 from dentacircle.core.access import SessionDep, require_roles
 from dentacircle.domain.clinic_day import MAX_DURATION_MINUTES, MIN_DURATION_MINUTES
 from dentacircle.domain.recall import MAX_RECALL_MONTHS, MIN_RECALL_MONTHS
@@ -27,12 +28,6 @@ router = APIRouter()
 
 any_signed_in_user = require_roles(*ROLES)
 clinic_admin_only = require_roles("clinic_admin")
-
-
-def _trimmed(value: object) -> object:
-    if isinstance(value, str):
-        return value.strip()
-    return value
 
 
 def _whole_months(value: object) -> object:
@@ -57,7 +52,7 @@ class AppointmentTypeCreate(BaseModel):
     @field_validator("name", mode="before")
     @classmethod
     def trim_name(cls, value: object) -> object:
-        return _trimmed(value)
+        return trimmed(value)
 
     @field_validator("recall_after_months", mode="before")
     @classmethod
@@ -78,7 +73,7 @@ class AppointmentTypeUpdate(BaseModel):
     @field_validator("name", mode="before")
     @classmethod
     def trim_name(cls, value: object) -> object:
-        return _trimmed(value)
+        return trimmed(value)
 
     @field_validator("recall_after_months", mode="before")
     @classmethod
@@ -93,16 +88,6 @@ class AppointmentTypeResponse(BaseModel):
     recall_after_months: int | None
     effective_duration_minutes: int
     is_active: bool
-
-
-class ErrorBody(BaseModel):
-    code: str
-    message: str
-    request_id: str
-
-
-class ErrorResponse(BaseModel):
-    error: ErrorBody
 
 
 _APPOINTMENT_TYPE_ERRORS: dict[int | str, dict[str, Any]] = {

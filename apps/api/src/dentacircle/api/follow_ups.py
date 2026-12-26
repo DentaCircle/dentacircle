@@ -5,9 +5,7 @@ from typing import Annotated, Any, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
-from fastapi.exceptions import RequestValidationError
-from pydantic import BaseModel, ConfigDict, field_validator
-from pydantic_core import PydanticCustomError
+from pydantic import BaseModel, ConfigDict
 
 from dentacircle.api.appointments import (
     AppointmentResponse,
@@ -15,6 +13,7 @@ from dentacircle.api.appointments import (
     PartyResponse,
     TypeNameResponse,
 )
+from dentacircle.api.shared import MAX_PAGE, ErrorResponse, OffsetDatetime, body_field_error
 from dentacircle.core.access import SessionDep, require_roles
 from dentacircle.core.errors import CodedHttpError
 from dentacircle.domain.appointment import APPOINTMENT_STATUSES, AppointmentFieldError
@@ -65,10 +64,6 @@ FollowUpStatus = Literal["scheduled", "contacted", "booked"]
 FollowUpTiming = Literal["overdue", "due_today", "upcoming"]
 FollowUpViewName = Literal["due", "all"]
 
-# OFFSET is a PostgreSQL bigint. Cap page so (page - 1) * page_size stays in range
-# even when page_size is the maximum.
-MAX_PAGE = (2**63 - 1) // MAX_PAGE_SIZE + 1
-
 
 class FollowUpBody(BaseModel):
     id: UUID
@@ -90,14 +85,7 @@ class FollowUpBookBody(BaseModel):
 
     clinician_id: UUID
     appointment_type_id: UUID
-    starts_at: datetime
-
-    @field_validator("starts_at")
-    @classmethod
-    def require_offset(cls, value: datetime) -> datetime:
-        if value.tzinfo is None or value.utcoffset() is None:
-            raise PydanticCustomError("timezone_naive", "invalid")
-        return value
+    starts_at: OffsetDatetime
 
 
 class FollowUpResponse(BaseModel):
@@ -124,16 +112,6 @@ class FollowUpListResponse(BaseModel):
     total: int
     page: int
     page_size: int
-
-
-class ErrorBody(BaseModel):
-    code: str
-    message: str
-    request_id: str
-
-
-class ErrorResponse(BaseModel):
-    error: ErrorBody
 
 
 _READ_ERRORS: dict[int | str, dict[str, Any]] = {
@@ -254,7 +232,7 @@ def post_book(
             datetime.now(UTC),
         )
     except AppointmentFieldError as exc:
-        raise _appointment_field_error(exc) from None
+        raise body_field_error(exc.field, exc.code) from None
     except FollowUpNotFoundError:
         raise HTTPException(status_code=404) from None
     except ClinicNotFoundError:
@@ -338,7 +316,7 @@ def post_follow_up(
             datetime.now(UTC),
         )
     except FollowUpFieldError as exc:
-        raise _field_error(exc) from None
+        raise body_field_error(exc.field, exc.code) from None
     except PatientNotFoundError:
         raise HTTPException(status_code=404) from None
     except ClinicNotFoundError:
@@ -349,18 +327,6 @@ def post_follow_up(
         raise CodedHttpError(409, "follow_up_open", "Already has an open follow-up.") from None
     session.commit()
     return FollowUpResponse(follow_up=_body(created))
-
-
-def _field_error(exc: FollowUpFieldError) -> RequestValidationError:
-    return RequestValidationError(
-        [{"type": exc.code, "loc": ("body", exc.field), "msg": exc.code, "input": None}]
-    )
-
-
-def _appointment_field_error(exc: AppointmentFieldError) -> RequestValidationError:
-    return RequestValidationError(
-        [{"type": exc.code, "loc": ("body", exc.field), "msg": exc.code, "input": None}]
-    )
 
 
 def _appointment_body(item: AppointmentView) -> AppointmentResponse:

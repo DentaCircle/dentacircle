@@ -6,9 +6,9 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.exceptions import RequestValidationError
-from pydantic import BaseModel, ConfigDict, field_validator
-from pydantic_core import PydanticCustomError
+from pydantic import BaseModel, ConfigDict
 
+from dentacircle.api.shared import ErrorResponse, OffsetDatetime
 from dentacircle.core.access import SessionDep, require_roles
 from dentacircle.core.errors import CodedHttpError
 from dentacircle.domain.appointment import (
@@ -53,14 +53,7 @@ class AppointmentCreate(BaseModel):
     patient_id: UUID
     clinician_id: UUID
     appointment_type_id: UUID
-    starts_at: datetime
-
-    @field_validator("starts_at")
-    @classmethod
-    def require_offset(cls, value: datetime) -> datetime:
-        if value.tzinfo is None or value.utcoffset() is None:
-            raise PydanticCustomError("timezone_naive", "invalid")
-        return value
+    starts_at: OffsetDatetime
 
 
 class PartyResponse(BaseModel):
@@ -110,15 +103,8 @@ class StatusBody(BaseModel):
 class RescheduleBody(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    starts_at: datetime
+    starts_at: OffsetDatetime
     clinician_id: UUID | None = None
-
-    @field_validator("starts_at")
-    @classmethod
-    def require_offset(cls, value: datetime) -> datetime:
-        if value.tzinfo is None or value.utcoffset() is None:
-            raise PydanticCustomError("timezone_naive", "invalid")
-        return value
 
 
 class SlotResponse(BaseModel):
@@ -132,16 +118,6 @@ class AvailabilityResponse(BaseModel):
     is_open: bool
     duration_minutes: int
     slots: list[SlotResponse]
-
-
-class ErrorBody(BaseModel):
-    code: str
-    message: str
-    request_id: str
-
-
-class ErrorResponse(BaseModel):
-    error: ErrorBody
 
 
 _BOOK_ERRORS: dict[int | str, dict[str, Any]] = {

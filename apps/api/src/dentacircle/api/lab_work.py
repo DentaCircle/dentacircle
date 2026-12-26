@@ -5,9 +5,9 @@ from typing import Annotated, Any, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from fastapi.exceptions import RequestValidationError
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from dentacircle.api.shared import MAX_PAGE, ErrorResponse, body_field_error, trimmed
 from dentacircle.core.access import SessionDep, require_roles
 from dentacircle.core.errors import CodedHttpError
 from dentacircle.domain.lab_work import (
@@ -45,14 +45,6 @@ can_use = require_roles(*LAB_WORK_ROLES)
 LabStatus = Literal["pending", "ready", "collected", "cancelled"]
 LabView = Literal["open", "all"]
 
-MAX_PAGE = (2**63 - 1) // MAX_PAGE_SIZE + 1
-
-
-def _trimmed(value: object) -> object:
-    if isinstance(value, str):
-        return value.strip()
-    return value
-
 
 class CreateLabWorkBody(BaseModel):
     model_config = ConfigDict(extra="forbid")
@@ -64,7 +56,7 @@ class CreateLabWorkBody(BaseModel):
     @field_validator("title", mode="before")
     @classmethod
     def trim_title(cls, value: object) -> object:
-        return _trimmed(value)
+        return trimmed(value)
 
 
 class StatusBody(BaseModel):
@@ -108,16 +100,6 @@ class LabWorkListResponse(BaseModel):
     total: int
     page: int
     page_size: int
-
-
-class ErrorBody(BaseModel):
-    code: str
-    message: str
-    request_id: str
-
-
-class ErrorResponse(BaseModel):
-    error: ErrorBody
 
 
 _NOT_FOUND: dict[int | str, dict[str, Any]] = {
@@ -165,7 +147,7 @@ def post_lab_work(
             datetime.now(UTC),
         )
     except LabWorkFieldError as exc:
-        raise _field_error(exc) from None
+        raise body_field_error(exc.field, exc.code) from None
     except (LabWorkNotFoundError, ClinicNotFoundError):
         raise HTTPException(status_code=404) from None
     except LabWorkPatientInactiveError:
@@ -238,12 +220,6 @@ def post_lab_work_status(
         raise CodedHttpError(409, "invalid_status", "This lab work has already changed.") from None
     session.commit()
     return _item(updated)
-
-
-def _field_error(exc: LabWorkFieldError) -> RequestValidationError:
-    return RequestValidationError(
-        [{"type": exc.code, "loc": ("body", exc.field), "msg": exc.code, "input": None}]
-    )
 
 
 def _page(found: LabWorkPage) -> LabWorkListResponse:

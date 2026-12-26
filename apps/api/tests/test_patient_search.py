@@ -6,7 +6,7 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
-from dentacircle.api.patients import MAX_PAGE
+from dentacircle.api.shared import MAX_PAGE
 from dentacircle.core.database import get_engine
 from dentacircle.domain.patient import parse_search
 from dentacircle.services.patient_service import register_patient

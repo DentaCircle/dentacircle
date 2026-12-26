@@ -5,10 +5,10 @@ from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from fastapi.exceptions import RequestValidationError
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 from pydantic_core import PydanticCustomError
 
+from dentacircle.api.shared import MAX_PAGE, body_field_error, trimmed
 from dentacircle.core.access import SessionDep, require_roles
 from dentacircle.domain.patient import (
     MAX_NAME_LENGTH,
@@ -36,16 +36,6 @@ router = APIRouter()
 
 can_use_patients = require_roles(*PATIENT_ROLES)
 
-# OFFSET is a PostgreSQL bigint. Cap page so (page - 1) * page_size stays in range
-# even when page_size is the maximum.
-MAX_PAGE = (2**63 - 1) // MAX_PAGE_SIZE + 1
-
-
-def _trimmed(value: object) -> object:
-    if isinstance(value, str):
-        return value.strip()
-    return value
-
 
 class PatientCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
@@ -57,7 +47,7 @@ class PatientCreate(BaseModel):
     @field_validator("full_name", "phone", mode="before")
     @classmethod
     def trim_text(cls, value: object) -> object:
-        return _trimmed(value)
+        return trimmed(value)
 
     @field_validator("phone")
     @classmethod
@@ -79,7 +69,7 @@ class PatientUpdate(BaseModel):
     @field_validator("full_name", "phone", mode="before")
     @classmethod
     def trim_text(cls, value: object) -> object:
-        return _trimmed(value)
+        return trimmed(value)
 
     @field_validator("full_name", "phone")
     @classmethod
@@ -143,12 +133,6 @@ def _status(value: str) -> Literal["active", "inactive"]:
     raise RuntimeError("patient status is not active or inactive")
 
 
-def _field_error(exc: PatientFieldError) -> RequestValidationError:
-    return RequestValidationError(
-        [{"type": exc.code, "loc": ("body", exc.field), "msg": exc.code, "input": None}]
-    )
-
-
 @router.post("/patients", status_code=201)
 def post_patient(
     body: PatientCreate,
@@ -165,7 +149,7 @@ def post_patient(
             body.date_of_birth,
         )
     except PatientFieldError as exc:
-        raise _field_error(exc) from None
+        raise body_field_error(exc.field, exc.code) from None
     except ClinicNotFoundError:
         raise HTTPException(status_code=404) from None
     session.commit()
@@ -224,7 +208,7 @@ def patch_patient(
             ),
         )
     except PatientFieldError as exc:
-        raise _field_error(exc) from None
+        raise body_field_error(exc.field, exc.code) from None
     except PatientNotFoundError:
         raise HTTPException(status_code=404) from None
     except ClinicNotFoundError:
@@ -243,7 +227,7 @@ def put_patient_status(
     try:
         updated = set_patient_status(session, user.clinic.id, user.id, patient_id, body.status)
     except PatientFieldError as exc:
-        raise _field_error(exc) from None
+        raise body_field_error(exc.field, exc.code) from None
     except PatientNotFoundError:
         raise HTTPException(status_code=404) from None
     session.commit()
