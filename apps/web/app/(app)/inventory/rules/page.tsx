@@ -36,9 +36,12 @@ export default async function RulesPage({ searchParams }: RulesPageProps) {
       />
     );
   }
+  const loaded = await Promise.all(
+    types.data.map(async (type) => ({ type, rules: await listResourceRules(cookieHeader, type.id) })),
+  );
+  // Read in list order, so the first type that failed decides what the screen says.
   const sections: VisitTypeRules[] = [];
-  for (const type of types.data) {
-    const rules = await listResourceRules(cookieHeader, type.id);
+  for (const { type, rules } of loaded) {
     if (!rules.ok) {
       return (
         <RulesScreen
