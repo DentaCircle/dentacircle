@@ -114,6 +114,17 @@ class InventoryRepository:
         rows = self._session.execute(statement).all()
         return [(category, int(count)) for category, count in rows]
 
+    def count_items(self, category_id: UUID) -> int:
+        total = self._session.scalar(
+            select(func.count())
+            .select_from(InventoryItem)
+            .where(
+                InventoryItem.clinic_id == self._clinic_id,
+                InventoryItem.category_id == category_id,
+            )
+        )
+        return int(total or 0)
+
     def get_item(self, item_id: UUID, *, lock: bool = False) -> InventoryItem | None:
         statement = scoped_select(InventoryItem, self._clinic_id).where(InventoryItem.id == item_id)
         if lock:

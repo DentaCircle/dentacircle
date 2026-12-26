@@ -21,7 +21,7 @@ from dentacircle.repositories.inventory_repository import InventoryRepository
 from dentacircle.services.audit_service import record as record_audit
 from dentacircle.services.inventory_service import (
     BatchChanges,
-    BatchView,
+    BatchSummary,
     CategoryView,
     DuplicateBatchError,
     DuplicateNameError,
@@ -30,7 +30,7 @@ from dentacircle.services.inventory_service import (
     InventoryNotFoundError,
     ItemChanges,
     ItemInactiveError,
-    ItemView,
+    ItemSummary,
     TransactionView,
     add_batch,
     adjust,
@@ -94,6 +94,17 @@ def test_categories_are_sorted_by_name_and_count_their_items(database: str) -> N
     assert [row.name for row in listed] == ["Consumables", "Medicines"]
     assert [row.item_count for row in listed] == [1, 0]
     assert listed[1].id == medicines.id
+
+
+def test_renaming_a_category_counts_only_its_own_items(database: str) -> None:
+    clinic = world()
+    consumables = _category(clinic, "Consumables")
+    medicines = _category(clinic, "Medicines")
+    _item(clinic, "Gloves M", consumables.id)
+    _item(clinic, "Mask", consumables.id)
+    _item(clinic, "Gel", medicines.id)
+    assert _rename(clinic, consumables.id, "Supplies").item_count == 2
+    assert _rename(clinic, medicines.id, "Medicines").item_count == 1
 
 
 def test_an_item_starts_active_and_records_a_create_with_no_fields(database: str) -> None:
@@ -494,7 +505,7 @@ def _item(
     *,
     unit: str = "box",
     threshold: int = 0,
-) -> ItemView:
+) -> ItemSummary:
     with Session(get_engine()) as session:
         created = create_item(
             session, clinic.clinic_id, clinic.actor_id, name, category_id, unit, threshold
@@ -503,14 +514,14 @@ def _item(
         return created
 
 
-def _edit(clinic: World, item_id: UUID, changes: ItemChanges) -> ItemView:
+def _edit(clinic: World, item_id: UUID, changes: ItemChanges) -> ItemSummary:
     with Session(get_engine()) as session:
         edited = edit_item(session, clinic.clinic_id, clinic.actor_id, item_id, changes)
         session.commit()
         return edited
 
 
-def _status(clinic: World, item_id: UUID, status: str) -> ItemView:
+def _status(clinic: World, item_id: UUID, status: str) -> ItemSummary:
     with Session(get_engine()) as session:
         moved = set_item_status(session, clinic.clinic_id, clinic.actor_id, item_id, status)
         session.commit()
@@ -519,7 +530,7 @@ def _status(clinic: World, item_id: UUID, status: str) -> ItemView:
 
 def _batch(
     clinic: World, item_id: UUID, batch_number: str, expiry_on: date | None = None
-) -> BatchView:
+) -> BatchSummary:
     with Session(get_engine()) as session:
         created = add_batch(
             session,
@@ -534,7 +545,7 @@ def _batch(
         return created
 
 
-def _edit_batch(clinic: World, batch_id: UUID, changes: BatchChanges) -> BatchView:
+def _edit_batch(clinic: World, batch_id: UUID, changes: BatchChanges) -> BatchSummary:
     with Session(get_engine()) as session:
         edited = edit_batch(session, clinic.clinic_id, clinic.actor_id, batch_id, changes, NOW)
         session.commit()

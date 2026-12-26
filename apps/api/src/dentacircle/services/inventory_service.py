@@ -9,7 +9,6 @@ from psycopg.errors import ForeignKeyViolation, UniqueViolation
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from dentacircle.core.tenancy import scoped_select
 from dentacircle.domain.inventory import (
     BATCH_AUDIT_FIELDS,
     CATEGORY_AUDIT_FIELDS,
@@ -34,7 +33,6 @@ from dentacircle.domain.inventory import (
     is_expired,
     is_expiring_soon,
 )
-from dentacircle.models.app_user import AppUser
 from dentacircle.models.inventory_batch import InventoryBatch
 from dentacircle.models.inventory_category import InventoryCategory
 from dentacircle.models.inventory_item import InventoryItem
@@ -42,6 +40,7 @@ from dentacircle.models.inventory_transaction import InventoryTransaction
 from dentacircle.models.procedure_resource_rule import ProcedureResourceRule
 from dentacircle.repositories.appointment_type_repository import AppointmentTypeRepository
 from dentacircle.repositories.inventory_repository import InventoryRepository
+from dentacircle.repositories.user_repository import UserRepository
 from dentacircle.services.audit_service import record
 from dentacircle.services.clinic_day_service import clinic_zone
 
@@ -84,7 +83,7 @@ class CategoryLink:
 
 
 @dataclass(frozen=True)
-class ItemView:
+class ItemSummary:
     id: UUID
     name: str
     category: CategoryLink
@@ -93,19 +92,27 @@ class ItemView:
     status: str
     batch_count: int
     stock: int
-    usable_stock: int = 0
-    alerts: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
-class BatchView:
+class ItemView(ItemSummary):
+    usable_stock: int
+    alerts: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class BatchSummary:
     id: UUID
     batch_number: str
     expiry_on: date | None
     expired: bool
     quantity: int
     created_at: datetime
-    expiring_soon: bool = False
+
+
+@dataclass(frozen=True)
+class BatchView(BatchSummary):
+    expiring_soon: bool
 
 
 @dataclass(frozen=True)
@@ -288,7 +295,7 @@ def create_item(
     category_id: UUID,
     unit: str,
     low_stock_threshold: int,
-) -> ItemView:
+) -> ItemSummary:
     cleaned_name = clean_item_name(name)
     cleaned_unit = clean_unit(unit)
     threshold = check_threshold(low_stock_threshold)
@@ -312,7 +319,7 @@ def create_item(
     )
     _flush(session, duplicate=DuplicateNameError)
     session.refresh(item)
-    return _item_view(item, category, 0, 0)
+    return _item_summary(item, category, 0, 0)
 
 
 def edit_item(
@@ -321,7 +328,7 @@ def edit_item(
     actor_user_id: UUID,
     item_id: UUID,
     changes: ItemChanges,
-) -> ItemView:
+) -> ItemSummary:
     if not changes.fields:
         raise InventoryFieldError("body", "missing")
     cleaned_name = _required_name(changes)
@@ -375,7 +382,7 @@ def edit_item(
         )
     _flush(session, duplicate=DuplicateNameError)
     session.refresh(item)
-    return _item_view(
+    return _item_summary(
         item, category, repository.batch_count(item.id), repository.item_stock(item.id)
     )
 
@@ -386,7 +393,7 @@ def set_item_status(
     actor_user_id: UUID,
     item_id: UUID,
     status: str,
-) -> ItemView:
+) -> ItemSummary:
     checked = check_item_status(status)
     repository = InventoryRepository(session, clinic_id)
     item = repository.get_item(item_id, lock=True)
@@ -409,7 +416,7 @@ def set_item_status(
     category = repository.category_for_item(item)
     if category is None:
         raise InventoryNotFoundError
-    return _item_view(
+    return _item_summary(
         item, category, repository.batch_count(item.id), repository.item_stock(item.id)
     )
 
@@ -422,7 +429,7 @@ def add_batch(
     batch_number: str,
     expiry_on: date | None,
     now: datetime,
-) -> BatchView:
+) -> BatchSummary:
     cleaned = clean_batch_number(batch_number)
     zone = clinic_zone(session, clinic_id)
     _checked_expiry(expiry_on, zone, now)
@@ -452,7 +459,7 @@ def add_batch(
     )
     _flush(session, duplicate=DuplicateBatchError)
     session.refresh(batch)
-    return _batch_view(batch, now.astimezone(zone).date(), zone, 0)
+    return _batch_summary(batch, now.astimezone(zone).date(), zone, 0)
 
 
 def edit_batch(
@@ -462,7 +469,7 @@ def edit_batch(
     batch_id: UUID,
     changes: BatchChanges,
     now: datetime,
-) -> BatchView:
+) -> BatchSummary:
     if not changes.fields:
         raise InventoryFieldError("body", "missing")
     zone = clinic_zone(session, clinic_id)
@@ -501,7 +508,7 @@ def edit_batch(
         )
     _flush(session, duplicate=DuplicateBatchError)
     session.refresh(batch)
-    return _batch_view(
+    return _batch_summary(
         batch, now.astimezone(zone).date(), zone, repository.batch_quantity(batch.id)
     )
 
@@ -644,7 +651,7 @@ def set_resource_rule(
             "update",
             changed_fields=["quantity"],
         )
-    _flush(session, duplicate=InventoryNotFoundError)
+    _flush(session)
     return ResourceRuleView(item.id, item.name, checked)
 
 
@@ -672,7 +679,7 @@ def remove_resource_rule(
         changed_fields=[],
     )
     repository.delete_rule(rule)
-    _flush(session, duplicate=InventoryNotFoundError)
+    _flush(session)
 
 
 def consume_for_completed_visit(
@@ -698,15 +705,14 @@ def consume_for_completed_visit(
     if not active:
         return
     locked = repository.lock_batches_for_items([rule.item_id for rule in active])
+    # Read only now: the locks keep these totals true until the movements are written.
+    quantities: dict[UUID, int] = {}
+    for rule in active:
+        quantities.update(repository.batch_quantities(rule.item_id))
     by_item: dict[UUID, list[BatchStock]] = {}
     for batch in locked:
         by_item.setdefault(batch.item_id, []).append(
-            BatchStock(
-                batch.id,
-                batch.batch_number,
-                batch.expiry_on,
-                repository.batch_quantity(batch.id),
-            )
+            BatchStock(batch.id, batch.batch_number, batch.expiry_on, quantities.get(batch.id, 0))
         )
     for rule in active:
         takes = consumption_takes(by_item.get(rule.item_id, []), rule.quantity, today)
@@ -732,25 +738,16 @@ def _record_transaction(
     reason: str | None,
     quantity_change: int,
 ) -> TransactionView:
-    transaction = InventoryTransaction(
-        id=uuid4(),
-        batch_id=batch.id,
-        type=type_name,
-        reason=reason,
-        quantity_change=quantity_change,
-        created_by_user_id=actor_user_id,
-    )
-    repository.add_transaction(transaction)
-    record(
+    transaction = _add_movement(
         session,
         clinic_id,
         actor_user_id,
-        "inventory_transaction",
-        transaction.id,
-        "create",
-        changed_fields=[],
+        repository,
+        batch.id,
+        type_name,
+        quantity_change,
+        reason=reason,
     )
-    _flush(session, duplicate=InventoryNotFoundError)
     session.refresh(transaction)
     zone = clinic_zone(session, clinic_id)
     recorded_by = _actor_name(session, clinic_id, actor_user_id)
@@ -766,11 +763,36 @@ def _write_consumption(
     appointment_id: UUID,
     quantity_change: int,
 ) -> None:
+    _add_movement(
+        session,
+        clinic_id,
+        actor_user_id,
+        repository,
+        batch_id,
+        "consumption",
+        quantity_change,
+        appointment_id=appointment_id,
+    )
+
+
+def _add_movement(
+    session: Session,
+    clinic_id: UUID,
+    actor_user_id: UUID,
+    repository: InventoryRepository,
+    batch_id: UUID,
+    type_name: str,
+    quantity_change: int,
+    *,
+    reason: str | None = None,
+    appointment_id: UUID | None = None,
+) -> InventoryTransaction:
+    """Write one stock movement and its audit row."""
     transaction = InventoryTransaction(
         id=uuid4(),
         batch_id=batch_id,
-        type="consumption",
-        reason=None,
+        type=type_name,
+        reason=reason,
         quantity_change=quantity_change,
         created_by_user_id=actor_user_id,
         appointment_id=appointment_id,
@@ -785,7 +807,8 @@ def _write_consumption(
         "create",
         changed_fields=[],
     )
-    _flush(session, duplicate=InventoryNotFoundError)
+    _flush(session)
+    return transaction
 
 
 def _refuse_negative_stock(repository: InventoryRepository, batch_id: UUID, change: int) -> None:
@@ -795,12 +818,10 @@ def _refuse_negative_stock(repository: InventoryRepository, batch_id: UUID, chan
 
 
 def _actor_name(session: Session, clinic_id: UUID, actor_user_id: UUID) -> str:
-    user = session.scalars(
-        scoped_select(AppUser, clinic_id).where(AppUser.id == actor_user_id)
-    ).one_or_none()
+    user = UserRepository(session, clinic_id).get(actor_user_id)
     if user is None:
         raise InventoryNotFoundError
-    return str(user.full_name)
+    return user.full_name
 
 
 def _required_name(changes: ItemChanges) -> str | None:
@@ -836,11 +857,22 @@ def _checked_expiry(expiry_on: date | None, zone: ZoneInfo, now: datetime) -> No
 
 
 def _category_view(repository: InventoryRepository, category: InventoryCategory) -> CategoryView:
-    count = 0
-    for row, item_count in repository.list_categories():
-        if row.id == category.id:
-            count = item_count
-    return CategoryView(category.id, category.name, count)
+    return CategoryView(category.id, category.name, repository.count_items(category.id))
+
+
+def _item_summary(
+    item: InventoryItem, category: InventoryCategory, batch_count: int, stock: int
+) -> ItemSummary:
+    return ItemSummary(
+        id=item.id,
+        name=item.name,
+        category=CategoryLink(category.id, category.name),
+        unit=item.unit,
+        low_stock_threshold=item.low_stock_threshold,
+        status=item.status,
+        batch_count=batch_count,
+        stock=stock,
+    )
 
 
 def _item_view(
@@ -848,9 +880,9 @@ def _item_view(
     category: InventoryCategory,
     batch_count: int,
     stock: int,
-    usable: int = 0,
-    expired: bool = False,
-    soon: bool = False,
+    usable: int,
+    expired: bool,
+    soon: bool,
 ) -> ItemView:
     return ItemView(
         id=item.id,
@@ -870,8 +902,21 @@ def _item_view(
     )
 
 
+def _batch_summary(
+    batch: InventoryBatch, today: date, zone: ZoneInfo, quantity: int
+) -> BatchSummary:
+    return BatchSummary(
+        id=batch.id,
+        batch_number=batch.batch_number,
+        expiry_on=batch.expiry_on,
+        expired=is_expired(batch.expiry_on, today),
+        quantity=quantity,
+        created_at=batch.created_at.astimezone(zone),
+    )
+
+
 def _batch_view(
-    batch: InventoryBatch, today: date, zone: ZoneInfo, quantity: int, active: bool = False
+    batch: InventoryBatch, today: date, zone: ZoneInfo, quantity: int, active: bool
 ) -> BatchView:
     return BatchView(
         id=batch.id,
@@ -910,12 +955,13 @@ def _today(session: Session, clinic_id: UUID, now: datetime) -> date:
     return now.astimezone(clinic_zone(session, clinic_id)).date()
 
 
-def _flush(session: Session, *, duplicate: type[Exception]) -> None:
+def _flush(session: Session, *, duplicate: type[Exception] | None = None) -> None:
+    """Pass `duplicate` when a repeated name or number is possible. Without it, one is a bug."""
     try:
         session.flush()
     except IntegrityError as exc:
         session.rollback()
-        if isinstance(exc.orig, UniqueViolation):
+        if duplicate is not None and isinstance(exc.orig, UniqueViolation):
             raise duplicate from None
         if isinstance(exc.orig, ForeignKeyViolation):
             raise InventoryNotFoundError from None

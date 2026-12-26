@@ -28,6 +28,7 @@ from dentacircle.services.auth_service import CurrentUser
 from dentacircle.services.clinic_day_service import ClinicNotFoundError
 from dentacircle.services.inventory_service import (
     BatchChanges,
+    BatchSummary,
     BatchView,
     CategoryView,
     DuplicateBatchError,
@@ -39,6 +40,7 @@ from dentacircle.services.inventory_service import (
     ItemDetail,
     ItemInactiveError,
     ItemPage,
+    ItemSummary,
     ItemView,
     TransactionPage,
     TransactionView,
@@ -608,7 +610,7 @@ def _category(row: CategoryView) -> CategoryResponse:
     return CategoryResponse(id=row.id, name=row.name, item_count=row.item_count)
 
 
-def _item(row: ItemView) -> ItemResponse:
+def _item(row: ItemSummary) -> ItemResponse:
     if row.status not in ITEM_STATUSES:
         raise RuntimeError("inventory item has an unknown status")
     status: ItemStatus = "active" if row.status == "active" else "inactive"
@@ -641,7 +643,7 @@ def _detail(found: ItemDetail) -> ItemDetailResponse:
     )
 
 
-def _batch(row: BatchView) -> BatchResponse:
+def _batch(row: BatchSummary) -> BatchResponse:
     return BatchResponse(
         id=row.id,
         batch_number=row.batch_number,
