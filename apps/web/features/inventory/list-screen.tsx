@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { Pagination } from "@/components/pagination";
 import { Badge } from "@/components/ui/badge";
 import { CategoryPanel, type CategoryOption } from "@/features/inventory/category-panel";
 import { AddItemForm } from "@/features/inventory/item-form";
@@ -123,18 +124,12 @@ export function InventoryListScreen({
             </tbody>
           </table>
           </div>
-          <nav aria-label="Pages" className="flex gap-3">
-            {page > 1 ? (
-              <Link href={inventoryHref(filter, page - 1)}>Previous</Link>
-            ) : (
-              <span>Previous</span>
-            )}
-            {page * pageSize < total ? (
-              <Link href={inventoryHref(filter, page + 1)}>Next</Link>
-            ) : (
-              <span>Next</span>
-            )}
-          </nav>
+          <Pagination
+            page={page}
+            pageSize={pageSize}
+            total={total}
+            hrefFor={(target) => inventoryHref(filter, target)}
+          />
         </>
       ) : null}
     </section>

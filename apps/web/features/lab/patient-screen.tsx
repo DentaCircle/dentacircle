@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { Pagination } from "@/components/pagination";
 import { Badge } from "@/components/ui/badge";
 import { AddLabForm } from "@/features/lab/add-form";
 import { patientLabHref } from "@/features/lab/links";
@@ -69,18 +70,12 @@ export function PatientLabScreen({
         </ul>
       ) : null}
       {status === "ready" ? (
-        <nav aria-label="Pages" className="flex gap-3">
-          {page > 1 ? (
-            <Link href={patientLabHref(patientId, page - 1)}>Previous</Link>
-          ) : (
-            <span>Previous</span>
-          )}
-          {page * pageSize < total ? (
-            <Link href={patientLabHref(patientId, page + 1)}>Next</Link>
-          ) : (
-            <span>Next</span>
-          )}
-        </nav>
+        <Pagination
+          page={page}
+          pageSize={pageSize}
+          total={total}
+          hrefFor={(target) => patientLabHref(patientId, target)}
+        />
       ) : null}
     </section>
   );

@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { Pagination } from "@/components/pagination";
 import { Badge } from "@/components/ui/badge";
 import { CancelButton } from "@/features/recalls/cancel-button";
 import { ContactedButton } from "@/features/recalls/contacted-button";
@@ -127,18 +128,12 @@ export function QueueScreen({
               ))}
             </tbody>
           </table>
-          <nav aria-label="Pages" className="flex gap-3">
-            {page > 1 ? (
-              <Link href={recallsHref(view, page - 1)}>Previous</Link>
-            ) : (
-              <span>Previous</span>
-            )}
-            {page * pageSize < total ? (
-              <Link href={recallsHref(view, page + 1)}>Next</Link>
-            ) : (
-              <span>Next</span>
-            )}
-          </nav>
+          <Pagination
+            page={page}
+            pageSize={pageSize}
+            total={total}
+            hrefFor={(target) => recallsHref(view, target)}
+          />
         </>
       ) : null}
     </section>

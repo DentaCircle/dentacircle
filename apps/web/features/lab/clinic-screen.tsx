@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { Pagination } from "@/components/pagination";
 import { Badge } from "@/components/ui/badge";
 import { clinicLabHref, patientLabHref } from "@/features/lab/links";
 import { LAB_NOTICES, type LabNotice } from "@/features/lab/notices";
@@ -91,18 +92,12 @@ export function ClinicLabScreen({
               ))}
             </tbody>
           </table>
-          <nav aria-label="Pages" className="flex gap-3">
-            {page > 1 ? (
-              <Link href={clinicLabHref(view, page - 1)}>Previous</Link>
-            ) : (
-              <span>Previous</span>
-            )}
-            {page * pageSize < total ? (
-              <Link href={clinicLabHref(view, page + 1)}>Next</Link>
-            ) : (
-              <span>Next</span>
-            )}
-          </nav>
+          <Pagination
+            page={page}
+            pageSize={pageSize}
+            total={total}
+            hrefFor={(target) => clinicLabHref(view, target)}
+          />
         </>
       ) : null}
     </section>
