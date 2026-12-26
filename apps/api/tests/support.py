@@ -1,4 +1,4 @@
-"""Database helpers shared by the test harness, and visit helpers shared by loop tests."""
+"""Database, visit and messaging helpers shared by several test files."""
 
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -14,6 +14,8 @@ from sqlalchemy import create_engine, text
 from sqlalchemy.orm import Session
 
 from dentacircle.core.database import get_engine, to_psycopg_url, to_sqlalchemy_url
+from dentacircle.integrations.messaging.base import IncomingText
+from dentacircle.repositories.messaging_repository import MessagingRepository
 
 CLINIC_ZONE = ZoneInfo("Asia/Kolkata")
 
@@ -109,6 +111,15 @@ def post_visit_status(
     response = api.post(f"/appointments/{visit_id}/status", cookies=cookies, json=body)
     assert response.status_code == 200
     assert response.json()["status"] == status
+
+
+def receive_message(session: Session, clinic_id: UUID, event: IncomingText) -> None:
+    repository = MessagingRepository(session, clinic_id)
+    contact = repository.contact_for_number(event.account_key, event.number)
+    if contact is None:
+        return
+    repository.add_incoming(contact, event)
+    session.commit()
 
 
 def _with_database(database_url: str, name: str) -> str:

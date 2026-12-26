@@ -13,9 +13,10 @@ from dentacircle.models.messaging import Message
 from dentacircle.models.whatsapp_booking_session import WhatsAppBookingSession
 from dentacircle.repositories.messaging_repository import MessagingRepository
 from dentacircle.services.appointment_service import book_appointment
-from dentacircle.services.messaging_service import link_contact, receive_message
+from dentacircle.services.messaging_service import link_contact
 from dentacircle.services.whatsapp_actor import resolve_actor
 from dentacircle.services.whatsapp_booking_service import process_action
+from tests.support import receive_message
 from tests.test_whatsapp_actor import authority
 from tests.timeline_support import ZONE, world
 

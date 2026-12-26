@@ -11,6 +11,7 @@ from zoneinfo import ZoneInfo
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from dentacircle.domain.due_timing import due_timing
 from dentacircle.domain.patient import display_id
 from dentacircle.domain.recall import (
     BOOKABLE_STATUSES,
@@ -20,7 +21,6 @@ from dentacircle.domain.recall import (
     MOVABLE_RECALL_STATUSES,
     OPEN_RECALL_STATUSES,
     recall_due_on,
-    recall_timing,
 )
 from dentacircle.domain.timeline import RECALL_MOVE_KIND
 from dentacircle.models.appointment import Appointment
@@ -433,7 +433,7 @@ def _list_item(
         id=recall.id,
         status=recall.status,
         due_on=recall.due_on,
-        timing=recall_timing(recall.due_on, today),
+        timing=due_timing(recall.due_on, today),
         last_visit_on=starts_at.astimezone(zone).date(),
         recall_type=RecallTypeView(id=appointment_type.id, name=appointment_type.name),
         patient=RecallPatientView(

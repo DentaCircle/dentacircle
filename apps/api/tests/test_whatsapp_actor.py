@@ -10,7 +10,7 @@ from dentacircle.core.config import Settings
 from dentacircle.core.database import get_engine
 from dentacircle.integrations.messaging.base import IncomingText
 from dentacircle.models.messaging import Message
-from dentacircle.services.messaging_service import link_contact, receive_message
+from dentacircle.services.messaging_service import link_contact
 from dentacircle.services.whatsapp_actor import (
     InvalidWhatsAppActor,
     VerifiedCallback,
@@ -18,6 +18,7 @@ from dentacircle.services.whatsapp_actor import (
     require_patient,
     resolve_actor,
 )
+from tests.support import receive_message
 from tests.timeline_support import world
 
 pytest_plugins = ["tests.timeline_support"]

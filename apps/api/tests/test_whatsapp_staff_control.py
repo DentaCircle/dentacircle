@@ -151,9 +151,9 @@ def test_replaying_staff_send_after_patient_resume_does_not_take_over(database: 
     from dentacircle.integrations.messaging.base import IncomingText
     from dentacircle.models.messaging import Message
     from dentacircle.models.whatsapp_booking_session import WhatsAppBookingSession
-    from dentacircle.services.messaging_service import receive_message
     from dentacircle.services.whatsapp_actor import resolve_actor
     from dentacircle.services.whatsapp_booking_service import process_action
+    from tests.support import receive_message
     from tests.test_whatsapp_actor import authority
 
     clinic = world()

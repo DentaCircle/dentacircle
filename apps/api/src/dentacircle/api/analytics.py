@@ -7,7 +7,8 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from dentacircle.api.shared import ErrorResponse, IsoDate
 from dentacircle.core.access import SessionDep, require_roles
 from dentacircle.domain.appointment import APPOINTMENT_ROLES
-from dentacircle.services.analytics_service import Group, Report, read_report
+from dentacircle.domain.report_range import Group
+from dentacircle.services.analytics_service import Report, read_report
 from dentacircle.services.auth_service import CurrentUser
 from dentacircle.services.care_analytics_service import CareFollowUpReport, read_care_report
 

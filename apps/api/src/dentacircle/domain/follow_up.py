@@ -39,12 +39,3 @@ def due_date(completed_at: datetime, zone: ZoneInfo) -> date:
 def due_on_problem(due_on: date, zone: ZoneInfo, now: datetime) -> str | None:
     """Why this date is outside today through the booking horizon. None when it is allowed."""
     return date_problem(due_on, zone, now)
-
-
-def follow_up_timing(due_on: date, today: date) -> str:
-    """overdue, due_today, or upcoming from the stored date and clinic-local today."""
-    if due_on < today:
-        return "overdue"
-    if due_on == today:
-        return "due_today"
-    return "upcoming"

@@ -10,7 +10,7 @@ from uuid import UUID, uuid4
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from dentacircle.integrations.messaging.base import Connection, IncomingText, MessagingProvider
+from dentacircle.integrations.messaging.base import Connection, MessagingProvider
 from dentacircle.integrations.messaging.contact_fence import contact_fence
 from dentacircle.models.messaging import Message, MessagingContact
 from dentacircle.models.patient import Patient
@@ -266,15 +266,6 @@ def send_message(
     session.commit()
     session.refresh(row)
     return _view(repository, row), True
-
-
-def receive_message(session: Session, clinic_id: UUID, event: IncomingText) -> None:
-    repository = MessagingRepository(session, clinic_id)
-    contact = repository.contact_for_number(event.account_key, event.number)
-    if contact is None:
-        return
-    repository.add_incoming(contact, event)
-    session.commit()
 
 
 def connection_status(provider: MessagingProvider) -> Connection:

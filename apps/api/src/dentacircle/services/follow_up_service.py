@@ -13,6 +13,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from dentacircle.domain.due_timing import due_timing
 from dentacircle.domain.field_error import FieldError
 from dentacircle.domain.follow_up import (
     BOOKABLE_STATUSES,
@@ -22,7 +23,6 @@ from dentacircle.domain.follow_up import (
     OPEN_FOLLOW_UP_STATUSES,
     due_date,
     due_on_problem,
-    follow_up_timing,
     needs_follow_up,
 )
 from dentacircle.domain.patient import display_id
@@ -589,7 +589,7 @@ def _queue_item(row: FollowUp, patient: Patient, today: date) -> FollowUpQueueIt
         id=row.id,
         status=row.status,
         due_on=row.due_on,
-        timing=follow_up_timing(row.due_on, today),
+        timing=due_timing(row.due_on, today),
         patient=FollowUpPatientView(
             id=patient.id,
             display_id=display_id(patient.patient_number),
