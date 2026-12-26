@@ -1,9 +1,9 @@
 import { canBookAppointments } from "@/features/appointments/access";
 import { BookPage } from "@/features/appointments/book-page";
-import { clinicToday } from "@/features/appointments/wall-time";
+import { loadBookingOptions } from "@/features/appointments/load-booking-options";
 import { requireUser } from "@/features/auth/current-user";
 import { sessionCookieHeader } from "@/features/patients/session";
-import { getClinicDay, getPatient, listAppointmentTypes, listClinicians } from "@/lib/api/client";
+import { getPatient } from "@/lib/api/client";
 import { isForbidden, isNotFound } from "@/lib/api/errors";
 
 export const dynamic = "force-dynamic";
@@ -24,28 +24,16 @@ export default async function BookAppointmentPage({ params }: BookAppointmentPag
     return <BookPage status="error" />;
   }
   if (patient.data.status === "inactive") return <BookPage status="inactive" />;
-  const [clinicians, types, day] = await Promise.all([
-    listClinicians(cookie),
-    listAppointmentTypes(cookie),
-    getClinicDay(cookie),
-  ]);
-  if (!clinicians.ok || !types.ok || !day.ok) return <BookPage status="error" />;
-  if (clinicians.data.length === 0) return <BookPage status="no-clinicians" />;
-  if (types.data.length === 0) return <BookPage status="no-types" />;
-  let today: string;
-  try {
-    today = clinicToday(day.data.timezone);
-  } catch {
-    return <BookPage status="error" />;
-  }
+  const options = await loadBookingOptions(cookie);
+  if (options.status !== "ready") return <BookPage status={options.status} />;
   return (
     <BookPage
       status="ready"
       patientId={patient.data.id}
       patient={patient.data}
-      today={today}
-      clinicians={clinicians.data.map((row) => ({ id: row.id, label: row.full_name }))}
-      types={types.data.map((row) => ({ id: row.id, label: row.name }))}
+      today={options.today}
+      clinicians={options.clinicians}
+      types={options.types}
     />
   );
 }
