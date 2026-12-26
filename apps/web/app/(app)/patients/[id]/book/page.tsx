@@ -4,6 +4,7 @@ import { clinicToday } from "@/features/appointments/wall-time";
 import { requireUser } from "@/features/auth/current-user";
 import { sessionCookieHeader } from "@/features/patients/session";
 import { getClinicDay, getPatient, listAppointmentTypes, listClinicians } from "@/lib/api/client";
+import { isForbidden, isNotFound } from "@/lib/api/errors";
 
 export const dynamic = "force-dynamic";
 
@@ -18,8 +19,8 @@ export default async function BookAppointmentPage({ params }: BookAppointmentPag
   const cookie = await sessionCookieHeader();
   const patient = await getPatient(cookie, id);
   if (!patient.ok) {
-    if (patient.error.kind === "api" && patient.error.status === 404) return <BookPage status="not-found" />;
-    if (patient.error.kind === "api" && patient.error.status === 403) return <BookPage status="forbidden" />;
+    if (isNotFound(patient.error)) return <BookPage status="not-found" />;
+    if (isForbidden(patient.error)) return <BookPage status="forbidden" />;
     return <BookPage status="error" />;
   }
   if (patient.data.status === "inactive") return <BookPage status="inactive" />;

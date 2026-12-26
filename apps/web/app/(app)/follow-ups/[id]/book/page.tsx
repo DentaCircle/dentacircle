@@ -11,6 +11,7 @@ import {
   listFollowUps,
   type FollowUpQueueItem,
 } from "@/lib/api/client";
+import { isForbidden } from "@/lib/api/errors";
 
 export const dynamic = "force-dynamic";
 
@@ -65,7 +66,7 @@ async function findQueueItem(
   for (;;) {
     const listed = await listFollowUps(cookie, page, "all", 100);
     if (!listed.ok) {
-      if (listed.error.kind === "api" && listed.error.status === 403) return "forbidden";
+      if (isForbidden(listed.error)) return "forbidden";
       return "error";
     }
     const match = listed.data.items.find((item) => item.id === followUpId);

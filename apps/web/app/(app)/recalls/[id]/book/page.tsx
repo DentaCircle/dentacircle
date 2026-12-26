@@ -10,6 +10,7 @@ import {
   listAppointmentTypes,
   listClinicians,
 } from "@/lib/api/client";
+import { isForbidden, isNotFound } from "@/lib/api/errors";
 
 export const dynamic = "force-dynamic";
 
@@ -26,10 +27,10 @@ export default async function RecallBookRoute({ params }: RecallBookRouteProps) 
   const cookie = await sessionCookieHeader();
   const found = await getRecall(cookie, id);
   if (!found.ok) {
-    if (found.error.kind === "api" && found.error.status === 403) {
+    if (isForbidden(found.error)) {
       return <RecallBookPage status="forbidden" />;
     }
-    if (found.error.kind === "api" && found.error.status === 404) {
+    if (isNotFound(found.error)) {
       return <RecallBookPage status="closed" />;
     }
     return <RecallBookPage status="error" />;

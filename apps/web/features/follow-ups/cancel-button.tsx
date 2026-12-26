@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { followUpsHref, type QueueNotice } from "@/features/follow-ups/links";
 import { cancelFollowUp, type FollowUpQueueView } from "@/lib/api/client";
+import { isForbidden } from "@/lib/api/errors";
 
 export function CancelButton({
   followUpId,
@@ -51,7 +52,7 @@ export function CancelButton({
       }
       if (result.error.kind === "api" && result.error.code === "patient_inactive") {
         setMessage("This patient is inactive.");
-      } else if (result.error.kind === "api" && result.error.status === 403) {
+      } else if (isForbidden(result.error)) {
         setMessage("You do not have access.");
       } else if (result.error.kind === "network" || result.error.kind === "timeout") {
         setMessage("Could not reach the server.");

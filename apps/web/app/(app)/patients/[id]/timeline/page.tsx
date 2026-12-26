@@ -12,6 +12,7 @@ import {
   type TimelineScreenProps,
 } from "@/features/timeline/timeline-screen";
 import { getPatient, listTimeline, type TimelineItem } from "@/lib/api/client";
+import { isForbidden, isNotFound, type ApiError } from "@/lib/api/errors";
 import { pageFromQuery } from "@/lib/page-from-query";
 
 export const dynamic = "force-dynamic";
@@ -64,12 +65,12 @@ function daysFrom(patientId: string, items: TimelineItem[]): TimelineDayGroup[] 
 }
 
 function failureProps(
-  error: { kind: string; status?: number },
+  error: ApiError,
   patientId: string,
   page: number,
 ): TimelineScreenProps {
-  const forbidden = error.kind === "api" && error.status === 403;
-  const missing = error.kind === "api" && error.status === 404;
+  const forbidden = isForbidden(error);
+  const missing = isNotFound(error);
   if (forbidden) return emptyProps("forbidden", patientId, page);
   if (missing) return emptyProps("not-found", patientId, page);
   return emptyProps("error", patientId, page);

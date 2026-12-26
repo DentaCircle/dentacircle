@@ -4,6 +4,7 @@ import { createdDisplayId, statusFromQuery } from "@/features/patients/links";
 import { PatientList, type PatientListProps } from "@/features/patients/patient-list";
 import { sessionCookieHeader } from "@/features/patients/session";
 import { listPatients } from "@/lib/api/client";
+import { isForbidden } from "@/lib/api/errors";
 import { pageFromQuery } from "@/lib/page-from-query";
 
 export const dynamic = "force-dynamic";
@@ -70,7 +71,7 @@ function viewProps(
     total: 0,
   };
   if (!result.ok) {
-    const forbidden = result.error.kind === "api" && result.error.status === 403;
+    const forbidden = isForbidden(result.error);
     return { ...shared, status: forbidden ? "forbidden" : "error", canCreate: forbidden ? false : canCreate };
   }
   const items = result.data.items.map((patient) => ({

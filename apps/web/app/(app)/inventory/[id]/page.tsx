@@ -9,6 +9,7 @@ import { isInventoryNotice } from "@/features/inventory/notices";
 import { detailBatches, historyEntry, inventoryRow, type HistoryView } from "@/features/inventory/rows";
 import { sessionCookieHeader } from "@/features/patients/session";
 import { getInventoryItem, listInventoryCategories, listInventoryTransactions } from "@/lib/api/client";
+import { isForbidden, isNotFound, type ApiError } from "@/lib/api/errors";
 import { pageFromQuery } from "@/lib/page-from-query";
 
 export const dynamic = "force-dynamic";
@@ -73,11 +74,11 @@ function historyFrom(
 }
 
 function failure(
-  error: { kind: string; status?: number },
+  error: ApiError,
   notice: InventoryItemScreenProps["notice"],
 ): InventoryItemScreenProps {
-  if (error.kind === "api" && error.status === 403) return blank("forbidden", notice, false);
-  if (error.kind === "api" && error.status === 404) return blank("not-found", notice, false);
+  if (isForbidden(error)) return blank("forbidden", notice, false);
+  if (isNotFound(error)) return blank("not-found", notice, false);
   return blank("error", notice, false);
 }
 

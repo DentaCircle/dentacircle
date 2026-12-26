@@ -4,6 +4,7 @@ import { EditPatientScreen } from "@/features/patients/edit-patient-screen";
 import { PatientDetail } from "@/features/patients/patient-detail";
 import { sessionCookieHeader } from "@/features/patients/session";
 import { getPatient } from "@/lib/api/client";
+import { isForbidden, isNotFound, type ApiError } from "@/lib/api/errors";
 
 export const dynamic = "force-dynamic";
 
@@ -44,8 +45,8 @@ export default async function EditPatientPage({ params }: EditPatientPageProps) 
   );
 }
 
-function detailStatus(error: { kind: string; status?: number }): "forbidden" | "not-found" | "error" {
-  if (error.kind === "api" && error.status === 403) return "forbidden";
-  if (error.kind === "api" && error.status === 404) return "not-found";
+function detailStatus(error: ApiError): "forbidden" | "not-found" | "error" {
+  if (isForbidden(error)) return "forbidden";
+  if (isNotFound(error)) return "not-found";
   return "error";
 }

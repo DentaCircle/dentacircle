@@ -5,6 +5,7 @@ import { clinicToday, wallDate, wallTime } from "@/features/appointments/wall-ti
 import { requireUser } from "@/features/auth/current-user";
 import { sessionCookieHeader } from "@/features/patients/session";
 import { getAppointment, getClinicDay, listClinicians } from "@/lib/api/client";
+import { isForbidden, isNotFound } from "@/lib/api/errors";
 
 export const dynamic = "force-dynamic";
 
@@ -19,10 +20,10 @@ export default async function RescheduleRoute({ params }: RescheduleRouteProps) 
   const cookie = await sessionCookieHeader();
   const appointment = await getAppointment(cookie, id);
   if (!appointment.ok) {
-    if (appointment.error.kind === "api" && appointment.error.status === 404) {
+    if (isNotFound(appointment.error)) {
       return <ReschedulePage status="not-found" />;
     }
-    if (appointment.error.kind === "api" && appointment.error.status === 403) {
+    if (isForbidden(appointment.error)) {
       return <ReschedulePage status="forbidden" />;
     }
     return <ReschedulePage status="error" />;
@@ -31,8 +32,8 @@ export default async function RescheduleRoute({ params }: RescheduleRouteProps) 
   const [clinicians, day] = await Promise.all([listClinicians(cookie), getClinicDay(cookie)]);
   if (!clinicians.ok || !day.ok) {
     const forbidden =
-      (!clinicians.ok && clinicians.error.kind === "api" && clinicians.error.status === 403) ||
-      (!day.ok && day.error.kind === "api" && day.error.status === 403);
+      (!clinicians.ok && isForbidden(clinicians.error)) ||
+      (!day.ok && isForbidden(day.error));
     return <ReschedulePage status={forbidden ? "forbidden" : "error"} />;
   }
   let today: string;

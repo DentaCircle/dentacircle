@@ -14,6 +14,7 @@ import {
   listDocuments,
   type DocumentItem,
 } from "@/lib/api/client";
+import { isForbidden, isNotFound, type ApiError } from "@/lib/api/errors";
 import { formatDueOn } from "@/lib/dates";
 import { pageFromQuery } from "@/lib/page-from-query";
 
@@ -118,12 +119,12 @@ async function contextHeading(
 }
 
 function failureProps(
-  error: { kind: string; status?: number },
+  error: ApiError,
   patientId: string,
   page: number,
 ): DocumentsScreenProps {
-  if (error.kind === "api" && error.status === 403) return blankProps("forbidden", patientId, page);
-  if (error.kind === "api" && error.status === 404) return blankProps("not-found", patientId, page);
+  if (isForbidden(error)) return blankProps("forbidden", patientId, page);
+  if (isNotFound(error)) return blankProps("not-found", patientId, page);
   return blankProps("error", patientId, page);
 }
 

@@ -6,6 +6,7 @@ import { isLabNotice } from "@/features/lab/notices";
 import { labRow } from "@/features/lab/rows";
 import { sessionCookieHeader } from "@/features/patients/session";
 import { listClinicLabWork } from "@/lib/api/client";
+import { isForbidden } from "@/lib/api/errors";
 import { pageFromQuery } from "@/lib/page-from-query";
 
 export const dynamic = "force-dynamic";
@@ -25,7 +26,7 @@ export default async function ClinicLabPage({ searchParams }: ClinicLabPageProps
   }
   const found = await listClinicLabWork(await sessionCookieHeader(), view, page);
   if (!found.ok) {
-    const forbidden = found.error.kind === "api" && found.error.status === 403;
+    const forbidden = isForbidden(found.error);
     return <ClinicLabScreen {...blankProps(forbidden ? "forbidden" : "error", view, page, notice)} />;
   }
   if (found.data.total === 0) {

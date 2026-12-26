@@ -68,3 +68,11 @@ function isErrorShape(body: unknown): body is ErrorShape {
 export function isTimeoutError(error: unknown): boolean {
   return error instanceof DOMException && (error.name === "TimeoutError" || error.name === "AbortError");
 }
+
+export function isForbidden(error: ApiError): boolean {
+  return error.kind === "api" && error.status === 403;
+}
+
+export function isNotFound(error: ApiError): boolean {
+  return error.kind === "api" && error.status === 404;
+}

@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { fieldErrors, type PatientField } from "@/features/patients/field-errors";
-import { parseErrorBody } from "@/lib/api/errors";
+import { isForbidden, parseErrorBody } from "@/lib/api/errors";
 import { fetchWithTimeout, readJson } from "@/lib/api/transport";
 
 const PATIENT_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -87,7 +87,7 @@ export function PatientForm({ mode, patientId, initial = EMPTY_VALUES }: Patient
           } else {
             setFieldMessage(fields);
           }
-        } else if (error.kind === "api" && error.status === 403) {
+        } else if (isForbidden(error)) {
           setFormMessage("You do not have access.");
         } else {
           setFormMessage(mode === "create" && response.status >= 500 ? UNCERTAIN_SAVE : "The patient could not be saved.");

@@ -4,6 +4,7 @@ import { RulesScreen, type RulesNotice, type VisitTypeRules } from "@/features/i
 import { sessionCookieHeader } from "@/features/patients/session";
 import { listActiveInventoryItemsForRules } from "@/features/inventory/active-items";
 import { listAppointmentTypes, listResourceRules } from "@/lib/api/client";
+import { isForbidden } from "@/lib/api/errors";
 
 export const dynamic = "force-dynamic";
 
@@ -24,8 +25,8 @@ export default async function RulesPage({ searchParams }: RulesPageProps) {
   ]);
   if (!types.ok || !items.ok) {
     const forbidden =
-      (types.ok === false && types.error.kind === "api" && types.error.status === 403) ||
-      (items.ok === false && items.error.kind === "api" && items.error.status === 403);
+      (types.ok === false && isForbidden(types.error)) ||
+      (items.ok === false && isForbidden(items.error));
     return (
       <RulesScreen
         status={forbidden ? "forbidden" : "error"}
@@ -45,7 +46,7 @@ export default async function RulesPage({ searchParams }: RulesPageProps) {
     if (!rules.ok) {
       return (
         <RulesScreen
-          status={rules.error.kind === "api" && rules.error.status === 403 ? "forbidden" : "error"}
+          status={isForbidden(rules.error) ? "forbidden" : "error"}
           types={[]}
           items={[]}
           canWrite={canWriteInventory(user.roles)}

@@ -6,6 +6,7 @@ import { PatientLabScreen, type PatientLabScreenProps } from "@/features/lab/pat
 import { labRow } from "@/features/lab/rows";
 import { sessionCookieHeader } from "@/features/patients/session";
 import { getPatient, listPatientLabWork } from "@/lib/api/client";
+import { isForbidden, isNotFound, type ApiError } from "@/lib/api/errors";
 import { pageFromQuery } from "@/lib/page-from-query";
 
 export const dynamic = "force-dynamic";
@@ -48,15 +49,15 @@ export default async function PatientLabPage({ params, searchParams }: LabPagePr
 }
 
 function failureProps(
-  error: { kind: string; status?: number },
+  error: ApiError,
   patientId: string,
   page: number,
   notice: PatientLabScreenProps["notice"],
 ): PatientLabScreenProps {
-  if (error.kind === "api" && error.status === 403) {
+  if (isForbidden(error)) {
     return blankProps("forbidden", patientId, page, notice);
   }
-  if (error.kind === "api" && error.status === 404) {
+  if (isNotFound(error)) {
     return blankProps("not-found", patientId, page, notice);
   }
   return blankProps("error", patientId, page, notice);
