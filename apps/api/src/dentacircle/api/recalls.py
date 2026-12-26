@@ -7,19 +7,13 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from pydantic import BaseModel, ConfigDict
 
-from dentacircle.api.appointments import (
-    AppointmentResponse,
-    AppointmentStatus,
-    PartyResponse,
-    TypeNameResponse,
-)
+from dentacircle.api.appointments import AppointmentResponse, appointment_response
 from dentacircle.api.shared import MAX_PAGE, ErrorResponse, OffsetDatetime, body_field_error
 from dentacircle.core.access import SessionDep, require_roles
 from dentacircle.core.errors import CodedHttpError
-from dentacircle.domain.appointment import APPOINTMENT_STATUSES, AppointmentFieldError
+from dentacircle.domain.appointment import AppointmentFieldError
 from dentacircle.domain.recall import RECALL_ROLES
 from dentacircle.services.appointment_service import (
-    AppointmentView,
     PatientBusyError,
     SlotTakenError,
 )
@@ -216,7 +210,7 @@ def post_book(
             409, "patient_busy", "That patient already has an appointment then."
         ) from None
     session.commit()
-    return _appointment_body(created)
+    return appointment_response(created)
 
 
 @router.post("/recalls/{recall_id}/cancel", status_code=204, responses=_CANCEL_ERRORS)
@@ -235,26 +229,6 @@ def post_cancel(
         raise CodedHttpError(409, "invalid_status", "This recall has already changed.") from None
     session.commit()
     return Response(status_code=204)
-
-
-def _appointment_body(item: AppointmentView) -> AppointmentResponse:
-    return AppointmentResponse(
-        id=item.id,
-        patient_id=item.patient_id,
-        starts_at=item.starts_at,
-        ends_at=item.ends_at,
-        status=_visit_status(item.status),
-        clinician=PartyResponse(id=item.clinician.id, full_name=item.clinician.full_name),
-        appointment_type=TypeNameResponse(
-            id=item.appointment_type.id, name=item.appointment_type.name
-        ),
-    )
-
-
-def _visit_status(value: str) -> AppointmentStatus:
-    if value not in APPOINTMENT_STATUSES:
-        raise RuntimeError("appointment status is not one of the known statuses")
-    return value  # type: ignore[return-value]
 
 
 def _item_body(item: RecallListItem) -> RecallItemBody:

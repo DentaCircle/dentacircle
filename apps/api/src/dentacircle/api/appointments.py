@@ -184,7 +184,7 @@ def _calendar_item(item: CalendarItemView) -> CalendarItemResponse:
     )
 
 
-def _response(item: AppointmentView) -> AppointmentResponse:
+def appointment_response(item: AppointmentView) -> AppointmentResponse:
     return AppointmentResponse(
         id=item.id,
         patient_id=item.patient_id,
@@ -294,7 +294,7 @@ def post_appointment(
     except ClinicNotFoundError:
         raise HTTPException(status_code=404) from None
     session.commit()
-    return _response(created)
+    return appointment_response(created)
 
 
 @router.get("/appointments/{appointment_id}", responses=_READ_ERRORS)
@@ -421,4 +421,4 @@ def get_patient_appointments(
         raise HTTPException(status_code=404) from None
     except ClinicNotFoundError:
         raise HTTPException(status_code=404) from None
-    return [_response(row) for row in rows]
+    return [appointment_response(row) for row in rows]

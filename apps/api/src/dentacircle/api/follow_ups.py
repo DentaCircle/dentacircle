@@ -7,16 +7,11 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from pydantic import BaseModel, ConfigDict
 
-from dentacircle.api.appointments import (
-    AppointmentResponse,
-    AppointmentStatus,
-    PartyResponse,
-    TypeNameResponse,
-)
+from dentacircle.api.appointments import AppointmentResponse, appointment_response
 from dentacircle.api.shared import MAX_PAGE, ErrorResponse, OffsetDatetime, body_field_error
 from dentacircle.core.access import SessionDep, require_roles
 from dentacircle.core.errors import CodedHttpError
-from dentacircle.domain.appointment import APPOINTMENT_STATUSES, AppointmentFieldError
+from dentacircle.domain.appointment import AppointmentFieldError
 from dentacircle.domain.follow_up import (
     FOLLOW_UP_CANCEL_ROLES,
     FOLLOW_UP_CREATE_ROLES,
@@ -24,7 +19,6 @@ from dentacircle.domain.follow_up import (
     FOLLOW_UP_READ_ROLES,
 )
 from dentacircle.services.appointment_service import (
-    AppointmentView,
     PatientBusyError,
     SlotTakenError,
 )
@@ -248,7 +242,7 @@ def post_book(
             409, "patient_busy", "That patient already has an appointment then."
         ) from None
     session.commit()
-    return _appointment_body(created)
+    return appointment_response(created)
 
 
 def _follow_up_for_cancel(
@@ -329,20 +323,6 @@ def post_follow_up(
     return FollowUpResponse(follow_up=_body(created))
 
 
-def _appointment_body(item: AppointmentView) -> AppointmentResponse:
-    return AppointmentResponse(
-        id=item.id,
-        patient_id=item.patient_id,
-        starts_at=item.starts_at,
-        ends_at=item.ends_at,
-        status=_visit_status(item.status),
-        clinician=PartyResponse(id=item.clinician.id, full_name=item.clinician.full_name),
-        appointment_type=TypeNameResponse(
-            id=item.appointment_type.id, name=item.appointment_type.name
-        ),
-    )
-
-
 def _body(row: FollowUpView) -> FollowUpBody:
     return FollowUpBody(
         id=row.id,
@@ -352,12 +332,6 @@ def _body(row: FollowUpView) -> FollowUpBody:
         due_on=row.due_on,
         created_at=row.created_at,
     )
-
-
-def _visit_status(value: str) -> AppointmentStatus:
-    if value not in APPOINTMENT_STATUSES:
-        raise RuntimeError("appointment status is not one of the known statuses")
-    return value  # type: ignore[return-value]
 
 
 def _status(value: str) -> FollowUpStatus:
