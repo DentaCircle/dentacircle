@@ -147,6 +147,25 @@ def test_name_search_is_case_insensitive_and_requires_every_word(api: TestClient
     assert blank.json()["total"] == 3
 
 
+def test_name_search_finds_a_sharp_s_from_either_spelling(api: TestClient) -> None:
+    _create(api, "Sample Straße", "9000000006")
+    _create(api, "Sample Strasse", "9000000007")
+    cookie = _cookie(api)
+    found = api.get("/patients", cookies=cookie, params={"q": "Straße"})
+    assert {item["full_name"] for item in found.json()["items"]} == {
+        "Sample Straße",
+        "Sample Strasse",
+    }
+    plain = api.get("/patients", cookies=cookie, params={"q": "Strasse"})
+    assert [item["full_name"] for item in plain.json()["items"]] == ["Sample Strasse"]
+
+
+def test_a_sharp_s_search_still_finds_the_double_s_spelling(api: TestClient) -> None:
+    _create(api, "Sample Strasse", "9000000007")
+    found = api.get("/patients", cookies=_cookie(api), params={"q": "Straße"})
+    assert [item["full_name"] for item in found.json()["items"]] == ["Sample Strasse"]
+
+
 def test_phone_search_finds_the_same_patient_from_each_form(api: TestClient) -> None:
     _create(api, "Sample Ada", "+91 98765 43210")
     _create(api, "Sample Bea", "9000000003")

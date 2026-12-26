@@ -51,6 +51,7 @@ class PatientFieldError(Exception):
 class SearchFilter:
     mode: Literal["all", "none", "name", "phone", "number"]
     name_words: tuple[str, ...] = ()
+    name_words_lower: tuple[str, ...] = ()
     phone_digits: str = ""
     patient_number: int | None = None
 
@@ -140,10 +141,14 @@ def parse_search(raw: str | None) -> SearchFilter:
     if _is_phone_text(trimmed):
         digits = "".join(char for char in trimmed if char.isdigit())
         return SearchFilter("phone", phone_digits=digits)
-    words = tuple(word.casefold() for word in trimmed.split() if word)
+    words = trimmed.split()
     if not words:
         return SearchFilter("none")
-    return SearchFilter("name", name_words=words)
+    return SearchFilter(
+        "name",
+        name_words=tuple(word.casefold() for word in words),
+        name_words_lower=tuple(word.lower() for word in words),
+    )
 
 
 def _prefixed_id(trimmed: str) -> int | None:
