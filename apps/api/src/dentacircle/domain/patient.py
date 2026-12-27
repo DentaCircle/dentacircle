@@ -52,6 +52,7 @@ class SearchFilter:
     name_words: tuple[str, ...] = ()
     name_words_lower: tuple[str, ...] = ()
     phone_digits: str = ""
+    phone_digits_typed: str = ""
     patient_number: int | None = None
 
 
@@ -138,10 +139,9 @@ def parse_search(raw: str | None) -> SearchFilter:
     if number_text.isdecimal():
         if len(number_text) <= _BARE_ID_MAX_DIGITS:
             return SearchFilter("number", patient_number=int(number_text))
-        return SearchFilter("phone", phone_digits=number_text)
+        return _phone_filter(trimmed)
     if _is_phone_text(number_text):
-        digits = "".join(char for char in number_text if char.isdecimal())
-        return SearchFilter("phone", phone_digits=digits)
+        return _phone_filter(trimmed)
     words = trimmed.split()
     if not words:
         return SearchFilter("none")
@@ -150,6 +150,11 @@ def parse_search(raw: str | None) -> SearchFilter:
         name_words=tuple(word.casefold() for word in words),
         name_words_lower=tuple(word.lower() for word in words),
     )
+
+
+def _phone_filter(typed: str) -> SearchFilter:
+    digits = "".join(char for char in typed if char.isdecimal())
+    return SearchFilter("phone", phone_digits=_ascii_digits(digits), phone_digits_typed=digits)
 
 
 def _ascii_digits(text: str) -> str:

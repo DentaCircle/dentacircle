@@ -2,11 +2,13 @@
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import update
 from sqlalchemy.orm import Session
 
 from dentacircle.api.shared import MAX_PAGE
 from dentacircle.core.database import get_engine
 from dentacircle.domain.patient import parse_search
+from dentacircle.models.patient import Patient
 from dentacircle.services.patient_service import register_patient
 from dentacircle.services.provisioning_service import create_user, get_or_create_clinic
 from tests.patient_harness import login
@@ -183,6 +185,16 @@ def test_a_phone_entered_in_another_script_is_found_from_either_script(api: Test
         assert [(item["full_name"], item["phone"]) for item in items] == [
             ("Sample Ada", "98765 43210")
         ]
+
+
+def test_a_phone_stored_in_another_script_is_still_found_in_that_script(api: TestClient) -> None:
+    """Rows saved before digits were converted keep the script they were typed in."""
+    _create(api, "Sample Ada", "9876543210")
+    with Session(get_engine()) as session:
+        session.execute(update(Patient).values(phone="९८७६५४३२१०", phone_digits="९८७६५४३२१०"))
+        session.commit()
+    found = api.get("/patients", cookies=_cookie(api), params={"q": "९८७६५"})
+    assert [item["full_name"] for item in found.json()["items"]] == ["Sample Ada"]
 
 
 def test_a_superscript_search_is_an_empty_list_and_not_an_error(api: TestClient) -> None:

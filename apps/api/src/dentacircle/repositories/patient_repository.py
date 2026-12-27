@@ -102,7 +102,11 @@ def _clause(search_filter: SearchFilter) -> ColumnElement[bool] | None:
     if search_filter.mode == "number":
         return Patient.patient_number == search_filter.patient_number
     if search_filter.mode == "phone":
-        return _contains(Patient.phone_digits, search_filter.phone_digits)
+        # A phone saved before digits were converted keeps the script it was typed in.
+        return or_(
+            _contains(Patient.phone_digits, search_filter.phone_digits),
+            _contains(Patient.phone_digits, search_filter.phone_digits_typed),
+        )
     # casefold() turns "ß" into "ss" and PostgreSQL lower() keeps it, so either form may match.
     lowered = func.lower(Patient.full_name)
     return and_(
