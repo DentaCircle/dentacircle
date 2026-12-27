@@ -14,7 +14,7 @@ from dentacircle.services.follow_up_service import (
     create_manual_follow_up,
     mark_contacted,
 )
-from tests.timeline_support import AT_START, NOW, World, book, kinds, later, move, world
+from tests.timeline_support import AT_START, NOW, World, book, kinds, later, move, times, world
 
 
 def test_a_manual_follow_up_records_follow_up_created(database: str) -> None:
@@ -94,6 +94,7 @@ def test_cancelling_the_booked_visit_records_follow_up_released(database: str) -
         "visit_cancelled",
         "follow_up_released",
     ]
+    assert times(clinic, "follow_up_released") == times(clinic, "visit_cancelled") == [NOW]
 
 
 def test_no_show_on_the_booked_visit_records_follow_up_released(database: str) -> None:
@@ -105,6 +106,7 @@ def test_no_show_on_the_booked_visit_records_follow_up_released(database: str) -
         "visit_no_show",
         "follow_up_released",
     ]
+    assert times(clinic, "follow_up_released") == times(clinic, "visit_no_show") == [AT_START]
 
 
 def test_cancel_records_follow_up_cancelled(database: str) -> None:

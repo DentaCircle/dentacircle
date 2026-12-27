@@ -10,7 +10,7 @@ from dentacircle.core.database import get_engine
 from dentacircle.models.recall import Recall
 from dentacircle.services.appointment_service import cancel_appointment
 from dentacircle.services.recall_service import book_recall, cancel_recall, mark_contacted
-from tests.timeline_support import AT_START, NOW, World, book, kinds, later, move, world
+from tests.timeline_support import AT_START, NOW, World, book, kinds, later, move, times, world
 
 
 def test_completing_a_scaling_visit_records_recall_created(database: str) -> None:
@@ -62,6 +62,7 @@ def test_cancelling_the_booked_visit_records_recall_released(database: str) -> N
         cancel_appointment(session, clinic.clinic_id, clinic.actor_id, visit_id, NOW)
         session.commit()
     assert kinds(clinic.clinic_id, clinic.patient_id)[-2:] == ["visit_cancelled", "recall_released"]
+    assert times(clinic, "recall_released") == times(clinic, "visit_cancelled") == [NOW]
 
 
 def test_no_show_on_the_booked_visit_records_recall_released(database: str) -> None:
@@ -70,6 +71,7 @@ def test_no_show_on_the_booked_visit_records_recall_released(database: str) -> N
     visit_id = _book(clinic, _recall_id(clinic), later(60))
     move(clinic, visit_id, "no_show", now=later(60))
     assert kinds(clinic.clinic_id, clinic.patient_id)[-2:] == ["visit_no_show", "recall_released"]
+    assert times(clinic, "recall_released") == times(clinic, "visit_no_show") == [later(60)]
 
 
 def test_cancel_records_recall_cancelled(database: str) -> None:
