@@ -47,9 +47,14 @@ def test_clean_phone_keeps_the_entered_form_and_the_digits() -> None:
     assert clean_phone("(98765) 43210") == ("(98765) 43210", "9876543210")
 
 
+@pytest.mark.parametrize("phone", ["९८७६५ ४३२१०", "٩٨٧٦٥ ٤٣٢١٠", "98765 ४३२१०"])
+def test_clean_phone_converts_the_digits_of_another_script(phone: str) -> None:
+    assert clean_phone(phone) == ("98765 43210", "9876543210")
+
+
 @pytest.mark.parametrize(
     "phone",
-    ["", "   ", "123456", "1" * 16, "abcdefg", "12+3456789", "+" + "1" * 16],
+    ["", "   ", "123456", "1" * 16, "abcdefg", "12+3456789", "+" + "1" * 16, "900000000²"],
 )
 def test_clean_phone_rejects_a_bad_number(phone: str) -> None:
     with pytest.raises(PatientFieldError) as exc:

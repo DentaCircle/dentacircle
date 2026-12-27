@@ -13,6 +13,8 @@ Search is plain "contains". There is no trigram index.
   most phone numbers. `10000` is a phone; use `P-10000` for that id.
 - A name: any other text. Each whitespace-separated word must appear in the name,
   ignoring case. A word may appear in any order. `%` is a literal character.
+
+Ids and phones may be typed in the digits of any script. They are read as 0-9.
 """
 
 from collections.abc import Mapping
@@ -88,12 +90,13 @@ def clean_name(name: str) -> str:
 
 
 def clean_phone(phone: str) -> tuple[str, str]:
-    """Return the trimmed phone as entered, and its digits.
+    """Return the trimmed phone with its punctuation, and its digits.
 
+    Digits of another script become 0-9 in both, so a search finds them.
     A leading `+` is kept in the stored phone and dropped from the digits.
     Spaces, `-`, `(` and `)` are kept in the stored phone and dropped from the digits.
     """
-    trimmed = phone.strip()
+    trimmed = _ascii_digits(phone.strip())
     if not trimmed:
         raise PatientFieldError("phone", "string_too_short")
     if len(trimmed) > MAX_PHONE_LENGTH:
@@ -101,7 +104,7 @@ def clean_phone(phone: str) -> tuple[str, str]:
     body = trimmed[1:] if trimmed.startswith("+") else trimmed
     digits: list[str] = []
     for char in body:
-        if char.isdigit():
+        if char.isdecimal():
             digits.append(char)
             continue
         if char in " -()":
@@ -127,16 +130,17 @@ def parse_search(raw: str | None) -> SearchFilter:
     if raw is None or raw.strip() == "":
         return SearchFilter("all")
     trimmed = raw.strip()
-    prefixed = _prefixed_id(trimmed)
+    number_text = _ascii_digits(trimmed)
+    prefixed = _prefixed_id(number_text)
     if prefixed is not None:
         return SearchFilter("number", patient_number=prefixed)
     # isdecimal, not isdigit: isdigit also accepts characters such as "²" that int() refuses.
-    if trimmed.isdecimal():
-        if len(trimmed) <= _BARE_ID_MAX_DIGITS:
-            return SearchFilter("number", patient_number=int(trimmed))
-        return SearchFilter("phone", phone_digits=trimmed)
-    if _is_phone_text(trimmed):
-        digits = "".join(char for char in trimmed if char.isdigit())
+    if number_text.isdecimal():
+        if len(number_text) <= _BARE_ID_MAX_DIGITS:
+            return SearchFilter("number", patient_number=int(number_text))
+        return SearchFilter("phone", phone_digits=number_text)
+    if _is_phone_text(number_text):
+        digits = "".join(char for char in number_text if char.isdecimal())
         return SearchFilter("phone", phone_digits=digits)
     words = trimmed.split()
     if not words:
@@ -146,6 +150,11 @@ def parse_search(raw: str | None) -> SearchFilter:
         name_words=tuple(word.casefold() for word in words),
         name_words_lower=tuple(word.lower() for word in words),
     )
+
+
+def _ascii_digits(text: str) -> str:
+    """Write the decimal digits of any script as 0-9. Other characters stay."""
+    return "".join(str(int(char)) if char.isdecimal() else char for char in text)
 
 
 def _prefixed_id(trimmed: str) -> int | None:
