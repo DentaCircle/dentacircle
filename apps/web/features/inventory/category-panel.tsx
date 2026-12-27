@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { inventoryHref, type InventoryFilter } from "@/features/inventory/links";
 import { ENTER_A_NAME, inventoryFailure, type InventoryNotice } from "@/features/inventory/notices";
+import { UNREACHABLE_MESSAGE } from "@/lib/api/errors";
 import { createInventoryCategory, renameInventoryCategory } from "@/lib/api/client";
 
 export type CategoryOption = { id: string; name: string; itemCount: number };
@@ -124,7 +125,7 @@ function NameForm({
       router.push(inventoryHref(filter, 1, saved.notice));
       router.refresh();
     } catch {
-      setMessage("The change could not reach the server. Try again.");
+      setMessage(UNREACHABLE_MESSAGE);
     } finally {
       isSubmittingRef.current = false;
       setIsSubmitting(false);

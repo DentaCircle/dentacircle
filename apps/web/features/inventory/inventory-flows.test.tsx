@@ -224,7 +224,7 @@ describe("a stock movement", () => {
     await user.type(screen.getByLabelText("Quantity"), "1");
     await user.click(screen.getByRole("button", { name: "Add stock" }));
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "The change could not reach the server. Try again.",
+      "Could not reach the server.",
     );
   });
 });

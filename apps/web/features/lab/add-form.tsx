@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { patientLabHref } from "@/features/lab/links";
 import { ENTER_A_TITLE, labFailure } from "@/features/lab/notices";
+import { UNREACHABLE_MESSAGE } from "@/lib/api/errors";
 import { createLabWork } from "@/lib/api/client";
 
 export function AddLabForm({ patientId }: { patientId: string }) {
@@ -38,7 +39,7 @@ export function AddLabForm({ patientId }: { patientId: string }) {
       router.push(patientLabHref(patientId, 1, "added"));
       router.refresh();
     } catch {
-      setMessage("The change could not reach the server. Try again.");
+      setMessage(UNREACHABLE_MESSAGE);
     } finally {
       isSubmittingRef.current = false;
       setIsSubmitting(false);

@@ -1,4 +1,4 @@
-import type { ApiError } from "@/lib/api/errors";
+import { type ApiError, UNREACHABLE_MESSAGE } from "@/lib/api/errors";
 
 import type { SessionNotice } from "@/features/care-session/notices";
 
@@ -7,7 +7,7 @@ export type SessionFailure =
   | { kind: "form"; message: string };
 
 export function sessionFailure(error: ApiError): SessionFailure {
-  if (error.kind !== "api") return { kind: "form", message: "Something went wrong." };
+  if (error.kind !== "api") return { kind: "form", message: UNREACHABLE_MESSAGE };
   if (error.status === 403) return { kind: "form", message: "You do not have access." };
   if (error.status === 409 && error.code === "session_exists") {
     return { kind: "reload", notice: "session_exists" };

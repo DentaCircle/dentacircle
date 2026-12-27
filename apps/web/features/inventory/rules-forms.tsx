@@ -4,7 +4,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import type { FieldMessages } from "@/features/inventory/notices";
 import { SaveForm } from "@/features/inventory/save-form";
-import type { ApiError } from "@/lib/api/errors";
+import { type ApiError, UNREACHABLE_MESSAGE } from "@/lib/api/errors";
 import { removeResourceRule, saveResourceRule } from "@/lib/api/client";
 
 export const ENTER_A_RULE_QUANTITY = "Enter a whole number from 1 to 1,000.";
@@ -151,7 +151,7 @@ function ruleQuantityError(value: string): string | null {
 function ruleFailure(error: ApiError): FieldMessages {
   if (error.kind === "timeout") return { form: "The change took too long. Try again.", fields: {} };
   if (error.kind === "network") {
-    return { form: "The change could not reach the server. Try again.", fields: {} };
+    return { form: UNREACHABLE_MESSAGE, fields: {} };
   }
   if (error.status === 404) return { form: RULE_NOT_FOUND, fields: {} };
   if (error.status === 409) return { form: RULE_INACTIVE, fields: {} };

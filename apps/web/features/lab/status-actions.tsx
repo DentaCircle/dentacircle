@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { clinicLabHref, patientLabHref } from "@/features/lab/links";
 import { labFailure, type LabNotice } from "@/features/lab/notices";
+import { UNREACHABLE_MESSAGE } from "@/lib/api/errors";
 import { changeLabWorkStatus, type LabWorkListView, type LabWorkStatus } from "@/lib/api/client";
 
 type ReturnTarget =
@@ -46,7 +47,7 @@ export function LabStatusActions({
       }
       setMessage(labFailure(result.error));
     } catch {
-      setMessage("The change could not reach the server. Try again.");
+      setMessage(UNREACHABLE_MESSAGE);
     } finally {
       isSubmittingRef.current = false;
       setIsSubmitting(false);

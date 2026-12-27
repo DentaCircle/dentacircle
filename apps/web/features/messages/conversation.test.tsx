@@ -160,6 +160,24 @@ test("unlinked and disconnected patients cannot send", async () => {
   expect(screen.getByRole("button", { name: "Send" })).toBeDisabled();
 });
 
+test("a dropped number link says the server could not be reached", async () => {
+  vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+    const path = String(input);
+    if (init?.method === "PUT") throw new TypeError("failed");
+    if (path.endsWith("/messaging-contact")) return Response.json(null);
+    if (path.includes("/messages?")) return Response.json({ items: [], total: 0, page: 1, page_size: 20 });
+    if (path.endsWith("/messaging/connection")) return Response.json({ status: "connected", can_send_text: true });
+    return Response.json({ id: patientId, full_name: "Synthetic Example", display_id: "P-0001", status: "active" });
+  }));
+  render(<Conversation patientId={patientId} timezone="Asia/Kolkata" clinicName="Synthetic Clinic" />);
+  const link = await screen.findByRole("button", { name: "Link number" });
+  const form = link.closest("form");
+  if (form === null) throw new Error("the link button is not in a form");
+  fireEvent.submit(form);
+  expect(await screen.findByRole("alert")).toHaveTextContent("Could not reach the server.");
+  expect(link).toBeEnabled();
+});
+
 test("shows a no-access state when the API refuses the patient", async () => {
   vi.stubGlobal("fetch", vi.fn(async () => new Response(null, { status: 403 })));
   render(<Conversation patientId={patientId} timezone="Asia/Kolkata" clinicName="Synthetic Clinic" />);

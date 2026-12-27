@@ -182,7 +182,7 @@ test("a network error and a timeout each show fixed text", async () => {
 
   await user.click(screen.getByRole("button", { name: "Upload" }));
   expect(await screen.findByRole("alert")).toHaveTextContent(
-    "The upload could not reach the server. Try again.",
+    "Could not reach the server.",
   );
 
   await user.click(screen.getByRole("button", { name: "Upload" }));

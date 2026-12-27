@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 
 import { Button } from "@/components/ui/button";
+import { UNREACHABLE_MESSAGE } from "@/lib/api/errors";
 import { fetchWithTimeout } from "@/lib/api/transport";
 
 // Find instants matching the clinic wall time. Ambiguous or missing times are refused.
@@ -68,7 +69,7 @@ export function ScheduleButton({ appointmentId, timezone }: { appointmentId: str
         setMessage("Reminder could not be scheduled.");
       }
     } catch {
-      setMessage("Reminder could not be scheduled.");
+      setMessage(UNREACHABLE_MESSAGE);
     } finally {
       setBusy(false);
     }

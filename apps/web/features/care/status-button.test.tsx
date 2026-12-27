@@ -117,6 +117,18 @@ test("each failure uses the fixed sentence", async () => {
   }
 });
 
+test("a timeout or a dropped request says the server could not be reached", async () => {
+  const user = userEvent.setup();
+  for (const failure of [new DOMException("timed out", "TimeoutError"), new TypeError("failed")]) {
+    vi.stubGlobal("fetch", vi.fn(() => Promise.reject(failure)));
+    const view = render(<StatusButton patientId={PATIENT} itemId="item-1" target="started" />);
+    await user.click(screen.getByRole("button", { name: "Start" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Could not reach the server.");
+    expect(push).not.toHaveBeenCalled();
+    view.unmount();
+  }
+});
+
 function pendingFetch(): { fn: ReturnType<typeof vi.fn>; resolve: (value: unknown) => void } {
   let resolveFetch: (value: unknown) => void = () => undefined;
   const fn = vi.fn(

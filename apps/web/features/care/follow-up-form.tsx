@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { careHref } from "@/features/care/notices";
 import { createFollowUp } from "@/lib/api/client";
-import type { ApiError } from "@/lib/api/errors";
+import { type ApiError, UNREACHABLE_MESSAGE } from "@/lib/api/errors";
 
 const DATE_MESSAGE = "Choose a date from today through the next year.";
 
@@ -64,7 +64,7 @@ export function FollowUpForm({ patientId }: { patientId: string }) {
 }
 
 function failureMessage(error: ApiError): string {
-  if (error.kind !== "api") return "Something went wrong.";
+  if (error.kind !== "api") return UNREACHABLE_MESSAGE;
   if (error.status === 409 && error.code === "patient_inactive") return "This patient is inactive.";
   if (error.status === 422 && (error.message.includes("before_today") || error.message.includes("beyond_horizon"))) {
     return DATE_MESSAGE;

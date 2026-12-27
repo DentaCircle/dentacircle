@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 
 import { Button } from "@/components/ui/button";
+import { UNREACHABLE_MESSAGE } from "@/lib/api/errors";
 import { fetchWithTimeout } from "@/lib/api/transport";
 
 export function ReminderActions({ id }: { id: string }) {
@@ -27,7 +28,7 @@ export function ReminderActions({ id }: { id: string }) {
         setError("The reminder could not be updated.");
       }
     } catch {
-      setError("The reminder could not be updated.");
+      setError(UNREACHABLE_MESSAGE);
     } finally {
       setBusy(false);
     }

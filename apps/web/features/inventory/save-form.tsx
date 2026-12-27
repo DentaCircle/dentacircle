@@ -4,6 +4,7 @@ import { useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 
 import { Button } from "@/components/ui/button";
+import { UNREACHABLE_MESSAGE } from "@/lib/api/errors";
 import type { FieldMessages } from "@/features/inventory/notices";
 
 type SaveFormProps = {
@@ -58,7 +59,7 @@ export function SaveForm({
       router.push(afterSave);
       router.refresh();
     } catch {
-      setFormMessage("The change could not reach the server. Try again.");
+      setFormMessage(UNREACHABLE_MESSAGE);
     } finally {
       isSubmittingRef.current = false;
       setIsSubmitting(false);

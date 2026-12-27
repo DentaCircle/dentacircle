@@ -1,4 +1,4 @@
-import type { ApiError } from "@/lib/api/errors";
+import { type ApiError, UNREACHABLE_MESSAGE } from "@/lib/api/errors";
 import type { FileProblem } from "@/features/documents/sizes";
 
 export type DocumentNotice = "uploaded" | "linked" | "unlinked";
@@ -28,7 +28,7 @@ export function problemMessage(problem: FileProblem): string {
 
 export function uploadFailure(error: ApiError): string {
   if (error.kind === "timeout") return "The upload took too long. Try again.";
-  if (error.kind === "network") return "The upload could not reach the server. Try again.";
+  if (error.kind === "network") return UNREACHABLE_MESSAGE;
   if (error.status === 413) return TOO_LARGE;
   if (error.status === 415) return WRONG_TYPE;
   if (error.status === 409 && error.code === "patient_inactive") {
@@ -43,7 +43,7 @@ export function uploadFailure(error: ApiError): string {
 /** Fixed text only. A server message, a file name or an id is never shown. */
 export function linkFailure(error: ApiError): string {
   if (error.kind === "timeout") return "The change took too long. Try again.";
-  if (error.kind === "network") return "The change could not reach the server. Try again.";
+  if (error.kind === "network") return UNREACHABLE_MESSAGE;
   if (error.status === 409 && error.code === "patient_inactive") {
     return "This patient is inactive.";
   }

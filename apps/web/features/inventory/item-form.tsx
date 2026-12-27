@@ -15,6 +15,7 @@ import {
   ENTER_A_UNIT,
   inventoryFailure,
 } from "@/features/inventory/notices";
+import { UNREACHABLE_MESSAGE } from "@/lib/api/errors";
 import { createInventoryItem, updateInventoryItem } from "@/lib/api/client";
 
 type ItemFields = {
@@ -141,7 +142,7 @@ function ItemFieldsForm({
       router.push(afterSave());
       router.refresh();
     } catch {
-      setFormMessage("The change could not reach the server. Try again.");
+      setFormMessage(UNREACHABLE_MESSAGE);
     } finally {
       isSubmittingRef.current = false;
       setIsSubmitting(false);

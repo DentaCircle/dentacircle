@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 
 import { Button } from "@/components/ui/button";
 import type { QueueNotice } from "@/features/queues/notices";
-import { isForbidden, type ApiResult } from "@/lib/api/errors";
+import { type ApiResult, isForbidden, UNREACHABLE_MESSAGE } from "@/lib/api/errors";
 
 type QueueCancelButtonProps = {
   label: string;
@@ -54,12 +54,12 @@ export function QueueCancelButton({ label, question, cancel, hrefFor }: QueueCan
       } else if (isForbidden(result.error)) {
         setMessage("You do not have access.");
       } else if (result.error.kind === "network" || result.error.kind === "timeout") {
-        setMessage("Could not reach the server.");
+        setMessage(UNREACHABLE_MESSAGE);
       } else {
         setMessage("Something went wrong.");
       }
     } catch {
-      setMessage("Could not reach the server.");
+      setMessage(UNREACHABLE_MESSAGE);
     }
     isSubmittingRef.current = false;
     setIsSubmitting(false);

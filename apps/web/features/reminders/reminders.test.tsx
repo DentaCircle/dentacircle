@@ -55,7 +55,7 @@ test("a reminder action timeout clears pending, shows the fixed copy, and only a
     expect(complete).toBeDisabled();
 
     await passTime(1);
-    expect(screen.getByRole("alert")).toHaveTextContent("The reminder could not be updated.");
+    expect(screen.getByRole("alert")).toHaveTextContent("Could not reach the server.");
     expect(complete).toBeEnabled();
     expect(cancel).toBeEnabled();
     expect(refresh).not.toHaveBeenCalled();
@@ -85,7 +85,7 @@ test("a schedule timeout clears pending, shows the fixed copy, and only a delibe
     expect(submit).toBeDisabled();
 
     await passTime(1);
-    expect(screen.getByRole("status")).toHaveTextContent("Reminder could not be scheduled.");
+    expect(screen.getByRole("status")).toHaveTextContent("Could not reach the server.");
     expect(submit).toBeEnabled();
     expect(refresh).not.toHaveBeenCalled();
     await passTime(10 * REQUEST_TIMEOUT_MS);

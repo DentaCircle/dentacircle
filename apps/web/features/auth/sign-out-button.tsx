@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 
 import { Button } from "@/components/ui/button";
+import { UNREACHABLE_MESSAGE } from "@/lib/api/errors";
 import { fetchWithTimeout } from "@/lib/api/transport";
 
 export function SignOutButton() {
@@ -27,7 +28,7 @@ export function SignOutButton() {
       router.push("/login");
       router.refresh();
     } catch {
-      setMessage("Could not reach the server.");
+      setMessage(UNREACHABLE_MESSAGE);
     } finally {
       setIsSubmitting(false);
     }

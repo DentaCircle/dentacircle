@@ -210,7 +210,7 @@ describe("a lab status change", () => {
     );
     await userEvent.click(screen.getByRole("button", { name: "Mark ready" }));
     expect(screen.getByRole("alert")).toHaveTextContent(
-      "The change could not reach the server. Try again.",
+      "Could not reach the server.",
     );
     expect(screen.getByRole("button", { name: "Mark ready" })).toBeEnabled();
   });
@@ -240,7 +240,7 @@ describe("lab helpers", () => {
       "The change took too long. Try again.",
     );
     expect(labFailure({ kind: "network", message: "x" })).toBe(
-      "The change could not reach the server. Try again.",
+      "Could not reach the server.",
     );
     expect(labFailure(apiError(409, "invalid_status").error)).toBe(
       "That lab work has already changed.",

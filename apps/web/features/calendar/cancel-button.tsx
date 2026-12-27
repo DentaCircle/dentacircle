@@ -6,6 +6,7 @@ import { Dialog } from "radix-ui";
 
 import { Button } from "@/components/ui/button";
 import { withNotice } from "@/features/calendar/links";
+import { UNREACHABLE_MESSAGE } from "@/lib/api/errors";
 import { fetchWithTimeout } from "@/lib/api/transport";
 
 export function CancelButton({
@@ -45,7 +46,7 @@ export function CancelButton({
         setMessage("Something went wrong.");
       }
     } catch {
-      setMessage("Something went wrong.");
+      setMessage(UNREACHABLE_MESSAGE);
     }
     isSubmittingRef.current = false;
     setIsSubmitting(false);

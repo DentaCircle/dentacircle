@@ -130,7 +130,7 @@ test("a timeout clears pending, shows the fixed copy, and only a deliberate retr
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
 
     await passTime(1);
-    expect(screen.getByRole("alert")).toHaveTextContent("Something went wrong.");
+    expect(screen.getByRole("alert")).toHaveTextContent("Could not reach the server.");
     expect(yes).toBeEnabled();
     expect(push).not.toHaveBeenCalled();
     await passTime(10 * REQUEST_TIMEOUT_MS);

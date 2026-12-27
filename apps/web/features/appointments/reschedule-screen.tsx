@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { UNREACHABLE_MESSAGE } from "@/lib/api/errors";
 import { fetchWithTimeout } from "@/lib/api/transport";
 import { ChoiceField, type BookChoice } from "@/features/appointments/choice-field";
 import { conflictMessage, errorCode } from "@/features/appointments/request-errors";
@@ -70,7 +71,7 @@ export function RescheduleScreen({
         setMessage("Something went wrong.");
       }
     } catch {
-      setMessage("Could not reach the server.");
+      setMessage(UNREACHABLE_MESSAGE);
     }
     isSubmittingRef.current = false;
     setIsSubmitting(false);
