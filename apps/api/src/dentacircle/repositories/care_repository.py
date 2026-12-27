@@ -31,6 +31,18 @@ class CareRepository:
         statement = scoped_select(CareItem, self._clinic_id).where(CareItem.id == item_id)
         return self._session.scalars(statement).one_or_none()
 
+    def patient_id_for_item(self, item_id: UUID) -> UUID | None:
+        """Only the id, so no item row is cached before the caller takes its locks."""
+        return self._session.scalar(
+            select(CarePlan.patient_id)
+            .join(CareItem, CareItem.care_plan_id == CarePlan.id)
+            .where(
+                CarePlan.clinic_id == self._clinic_id,
+                CareItem.clinic_id == self._clinic_id,
+                CareItem.id == item_id,
+            )
+        )
+
     def get_item_for_update(self, item_id: UUID) -> CareItem | None:
         """Lock the row so two status moves of the same item cannot both succeed."""
         statement = (

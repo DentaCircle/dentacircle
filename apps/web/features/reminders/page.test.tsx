@@ -1,6 +1,8 @@
 import { render, screen } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import RemindersPage from "@/app/(app)/reminders/page";
+import { REQUEST_TIMEOUT_MS } from "@/lib/api/errors";
+import { hangingFetch, passTime } from "@/lib/test/hanging-fetch";
 
 const roles = vi.hoisted(() => ({ value: ["receptionist"] }));
 vi.mock("@/features/auth/current-user", () => ({ requireUser: async () => ({ roles: roles.value }) }));
@@ -35,4 +37,19 @@ test("a role without reminder access sees the access screen without loading remi
   render(await RemindersPage({ searchParams: Promise.resolve({}) }));
   expect(screen.getByRole("alert")).toHaveTextContent("You do not have access.");
   expect(fetchMock).not.toHaveBeenCalled();
+});
+
+test("a stalled API ends in the load failure instead of hanging the page", async () => {
+  vi.useFakeTimers();
+  try {
+    vi.stubGlobal("fetch", hangingFetch());
+    let page: Awaited<ReturnType<typeof RemindersPage>> | null = null;
+    void RemindersPage({ searchParams: Promise.resolve({}) }).then((result) => { page = result; });
+    await passTime(REQUEST_TIMEOUT_MS);
+    expect(page).not.toBeNull();
+    render(page);
+    expect(screen.getByRole("alert")).toHaveTextContent("Reminders could not be loaded.");
+  } finally {
+    vi.useRealTimers();
+  }
 });

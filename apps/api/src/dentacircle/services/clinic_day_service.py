@@ -3,6 +3,7 @@
 from dataclasses import dataclass
 from datetime import time
 from uuid import UUID, uuid4
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -53,6 +54,17 @@ def read_clinic_day(session: Session, clinic_id: UUID) -> ClinicDay:
             for row in repository.list_hours()
         ],
     )
+
+
+def clinic_zone(session: Session, clinic_id: UUID) -> ZoneInfo:
+    """The clinic's timezone. A missing clinic or an unknown zone name is not found."""
+    clinic = ClinicDayRepository(session, clinic_id).get_clinic()
+    if clinic is None:
+        raise ClinicNotFoundError
+    try:
+        return ZoneInfo(clinic.timezone)
+    except ZoneInfoNotFoundError:
+        raise ClinicNotFoundError from None
 
 
 def replace_clinic_day(

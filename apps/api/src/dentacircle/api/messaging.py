@@ -1,7 +1,7 @@
 """Staff messaging routes and the credential-protected OpenWA callback."""
 
 from datetime import datetime
-from typing import Annotated, Literal
+from typing import Annotated, Literal, NoReturn
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request, Response
@@ -162,7 +162,7 @@ def message_body(row: MessageView, patient_id: UUID) -> MessageBody:
     )
 
 
-def fail(exc: Exception) -> None:
+def fail(exc: Exception) -> NoReturn:
     if isinstance(exc, PatientNotFoundError):
         raise HTTPException(404) from None
     if isinstance(exc, MessagingInvalid):
@@ -248,7 +248,6 @@ def put_contact(
         )
     except (PatientNotFoundError, MessagingInvalid, MessagingUnavailable, ContactConflict) as exc:
         fail(exc)
-        raise AssertionError from exc
     return ContactBody(
         id=row.id,
         patient_id=row.patient_id,
@@ -274,7 +273,6 @@ def put_automation(
         )
     except (PatientNotFoundError, AutomationConflict) as exc:
         fail(exc)
-        raise AssertionError from exc
     return ContactBody(
         id=row.id,
         patient_id=row.patient_id,
@@ -328,7 +326,6 @@ def send(
         )
     except (PatientNotFoundError, MessagingInvalid, MessagingUnavailable, ContactConflict) as exc:
         fail(exc)
-        raise AssertionError from exc
     response.status_code = 201 if created else 200
     return message_body(row, patient_id)
 

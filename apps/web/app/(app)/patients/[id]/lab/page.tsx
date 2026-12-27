@@ -1,12 +1,12 @@
 import { PatientWorkspace } from "@/features/patients/patient-workspace";
 import { requireUser } from "@/features/auth/current-user";
 import { canUseLab } from "@/features/lab/access";
-import { pageFromQuery } from "@/features/lab/links";
 import { isLabNotice } from "@/features/lab/notices";
 import { PatientLabScreen, type PatientLabScreenProps } from "@/features/lab/patient-screen";
 import { labRow } from "@/features/lab/rows";
 import { sessionCookieHeader } from "@/features/patients/session";
 import { getPatient, listPatientLabWork } from "@/lib/api/client";
+import { pageFromQuery } from "@/lib/page-from-query";
 
 export const dynamic = "force-dynamic";
 

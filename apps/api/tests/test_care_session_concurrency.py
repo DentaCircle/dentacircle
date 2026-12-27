@@ -9,7 +9,7 @@ from zoneinfo import ZoneInfo
 
 import pytest
 from alembic import command
-from sqlalchemy import create_engine, select, text
+from sqlalchemy import create_engine, event, select, text
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session
 
@@ -135,6 +135,89 @@ def test_a_session_and_a_cancel_yield_one_success(database: str) -> None:
         assert visit.status == "arrived"
 
 
+def test_a_session_and_a_visit_completion_do_not_deadlock(database: str) -> None:
+    clinic_id, actor_id, visit_id, item_id = _world("in_progress")
+    _race_paused(
+        database,
+        lambda session: record_session(
+            session, clinic_id, actor_id, visit_id, [(item_id, "started")]
+        ),
+        lambda session: change_status(
+            session, clinic_id, actor_id, _ROLES, visit_id, "completed", _START
+        ),
+        pause_after_locking="appointment",
+    )
+    with Session(get_engine()) as session:
+        visit = session.get(Appointment, visit_id)
+        assert visit is not None
+        assert visit.status == "completed"
+        assert session.scalar(select(CareSession).where(CareSession.appointment_id == visit_id))
+
+
+def test_a_manual_move_and_a_session_do_not_deadlock(database: str) -> None:
+    """Both use the same item. With two items they would never wait on each other."""
+    clinic_id, actor_id, visit_id, item_id = _world("in_progress")
+    _race_paused(
+        database,
+        lambda session: change_item_status(session, clinic_id, actor_id, item_id, "started"),
+        lambda session: record_session(
+            session, clinic_id, actor_id, visit_id, [(item_id, "completed")]
+        ),
+        pause_after_locking="care_item",
+    )
+    with Session(get_engine()) as session:
+        row = session.get(CareItem, item_id)
+        assert row is not None
+        assert row.status == "completed"
+        assert session.scalar(select(CareSession).where(CareSession.appointment_id == visit_id))
+
+
+def _race_paused(
+    database: str,
+    first: Callable[[Session], object],
+    second: Callable[[Session], object],
+    *,
+    pause_after_locking: str,
+) -> None:
+    """Pause the first request just after one row lock, until the second is blocked.
+
+    Both must commit. A deadlock makes Postgres abort one of them, and its error is raised here.
+    """
+    engine = _engine(database)
+    lead_locked = threading.Event()
+    competitor_waiting, stop = _for_update_gate(database, needed=1, after=lead_locked)
+
+    def pause_once(*args: object) -> None:
+        statement = " ".join(str(args[2]).lower().split())
+        if lead_locked.is_set() or "for update" not in statement:
+            return
+        if f"from {pause_after_locking} " in statement:
+            lead_locked.set()
+            assert competitor_waiting.wait(timeout=5)
+
+    def lead() -> None:
+        with Session(engine) as session:
+            event.listen(session.connection(), "after_cursor_execute", pause_once)
+            first(session)
+            session.commit()
+
+    def compete() -> None:
+        assert lead_locked.wait(timeout=5)
+        with Session(engine) as session:
+            second(session)
+            session.commit()
+
+    try:
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            started = pool.submit(lead)
+            followed = pool.submit(compete)
+            started.result(timeout=10)
+            followed.result(timeout=10)
+    finally:
+        stop()
+        engine.dispose()
+
+
 def _race_session(
     database: str,
     first: Callable[[Session], object],
@@ -164,8 +247,8 @@ def _race(
 ) -> list[str]:
     engine = _engine(database)
     holding = threading.Event()
-    # The visit-completing request must see the session blocked on the visit row.
-    relation = None if session_first else "appointment"
+    # The visit-completing request must see the session blocked on the patient row.
+    relation = None if session_first else "patient"
     competitor_waiting, stop = _for_update_gate(
         database, needed=1, after=holding, relation=relation
     )

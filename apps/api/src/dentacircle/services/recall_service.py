@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from datetime import date, datetime
 from typing import TYPE_CHECKING
 from uuid import UUID, uuid4
-from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+from zoneinfo import ZoneInfo
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -28,11 +28,10 @@ from dentacircle.models.appointment_type import AppointmentType
 from dentacircle.models.patient import Patient
 from dentacircle.models.recall import Recall
 from dentacircle.repositories.appointment_type_repository import AppointmentTypeRepository
-from dentacircle.repositories.clinic_day_repository import ClinicDayRepository
 from dentacircle.repositories.patient_repository import PatientRepository
 from dentacircle.repositories.recall_repository import RecallRepository
 from dentacircle.services.audit_service import record
-from dentacircle.services.clinic_day_service import ClinicNotFoundError
+from dentacircle.services.clinic_day_service import clinic_zone
 from dentacircle.services.patient_lock import lock_patient
 from dentacircle.services.timeline_service import record as record_timeline
 from dentacircle.services.whatsapp_actor import WhatsAppActor, require_patient
@@ -51,9 +50,10 @@ def record_recall(
 ) -> None:
     """Close this visit's booked recall, then create or move one for an active patient.
 
-    The visit row is already locked. The patient lock is taken here, then the recall.
-    A type with no interval writes nothing. An inactive patient still closes a booked
-    recall and gets no new row. A booked recall for a different visit is left alone.
+    The caller already holds the patient lock, then the visit lock. `lock_patient` here
+    re-takes a lock this transaction owns. The recall lock comes next. A type
+    with no interval writes nothing. An inactive patient still closes a booked recall
+    and gets no new row. A booked recall for a different visit is left alone.
     """
     patient = lock_patient(session, clinic_id, appointment.patient_id)
     _move_booked_recall(
@@ -130,10 +130,11 @@ def release_booked_recall(
     actor_user_id: UUID,
     appointment: Appointment,
 ) -> None:
-    """Return the booked recall for this visit to contacted. The visit is already locked.
+    """Return the booked recall for this visit to contacted.
 
-    The patient lock is taken here, then the recall. `due_on` and the visit id stay.
-    A visit that is not the booked visit does nothing.
+    The caller already holds the patient lock, then the visit lock. `lock_patient` here
+    re-takes a lock this transaction owns. The recall lock comes next. `due_on` and the
+    visit id stay. A visit that is not the booked visit does nothing.
     """
     lock_patient(session, clinic_id, appointment.patient_id)
     _move_booked_recall(session, clinic_id, actor_user_id, appointment.id, "contacted")
@@ -228,7 +229,7 @@ def list_recalls(
     now: datetime,
 ) -> RecallListPage:
     """Open recalls for this clinic, with timing calculated from clinic-local today."""
-    zone = _zone(session, clinic_id)
+    zone = clinic_zone(session, clinic_id)
     today = now.astimezone(zone).date()
     if view == "due":
         statuses = DUE_LIST_STATUSES
@@ -411,7 +412,7 @@ def _locked_row(session: Session, clinic_id: UUID, recall_id: UUID) -> tuple[Rec
 def _require_item(
     session: Session, clinic_id: UUID, recall_id: UUID, now: datetime
 ) -> RecallListItem:
-    zone = _zone(session, clinic_id)
+    zone = clinic_zone(session, clinic_id)
     found = RecallRepository(session, clinic_id).queue_row(recall_id)
     if found is None:
         raise RecallNotFoundError
@@ -442,13 +443,3 @@ def _list_item(
             phone=patient.phone,
         ),
     )
-
-
-def _zone(session: Session, clinic_id: UUID) -> ZoneInfo:
-    clinic = ClinicDayRepository(session, clinic_id).get_clinic()
-    if clinic is None:
-        raise ClinicNotFoundError
-    try:
-        return ZoneInfo(clinic.timezone)
-    except ZoneInfoNotFoundError:
-        raise ClinicNotFoundError from None

@@ -1,12 +1,10 @@
 """Read clinic-wide appointment, care and follow-up analytics."""
 
-import re
-from datetime import date
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from pydantic import BaseModel, BeforeValidator
 
+from dentacircle.api.shared import ErrorResponse, IsoDate
 from dentacircle.core.access import SessionDep, require_roles
 from dentacircle.domain.appointment import APPOINTMENT_ROLES
 from dentacircle.services.analytics_service import Group, Report, read_report
@@ -15,25 +13,6 @@ from dentacircle.services.care_analytics_service import CareFollowUpReport, read
 
 router = APIRouter()
 can_read = require_roles(*APPOINTMENT_ROLES)
-
-
-def _iso_date(value: object) -> object:
-    if isinstance(value, str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", value) is None:
-        raise ValueError("invalid_date")
-    return value
-
-
-IsoDate = Annotated[date, BeforeValidator(_iso_date)]
-
-
-class ErrorBody(BaseModel):
-    code: str
-    message: str
-    request_id: str
-
-
-class ErrorResponse(BaseModel):
-    error: ErrorBody
 
 
 @router.get(

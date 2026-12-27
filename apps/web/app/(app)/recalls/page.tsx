@@ -1,9 +1,10 @@
 import { requireUser } from "@/features/auth/current-user";
 import { sessionCookieHeader } from "@/features/patients/session";
 import { canUseRecallQueue } from "@/features/recalls/access";
-import { noticeFromQuery, pageFromQuery, viewFromQuery } from "@/features/recalls/links";
+import { noticeFromQuery, viewFromQuery } from "@/features/recalls/links";
 import { QueueScreen, type QueueScreenProps } from "@/features/recalls/queue-screen";
 import { listRecalls } from "@/lib/api/client";
+import { pageFromQuery } from "@/lib/page-from-query";
 
 export const dynamic = "force-dynamic";
 

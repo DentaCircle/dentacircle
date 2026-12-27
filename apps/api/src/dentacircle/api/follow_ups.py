@@ -5,19 +5,13 @@ from typing import Annotated, Any, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
-from fastapi.exceptions import RequestValidationError
-from pydantic import BaseModel, ConfigDict, field_validator
-from pydantic_core import PydanticCustomError
+from pydantic import BaseModel, ConfigDict
 
-from dentacircle.api.appointments import (
-    AppointmentResponse,
-    AppointmentStatus,
-    PartyResponse,
-    TypeNameResponse,
-)
+from dentacircle.api.appointments import AppointmentResponse, appointment_response
+from dentacircle.api.shared import MAX_PAGE, ErrorResponse, OffsetDatetime, body_field_error
 from dentacircle.core.access import SessionDep, require_roles
 from dentacircle.core.errors import CodedHttpError
-from dentacircle.domain.appointment import APPOINTMENT_STATUSES, AppointmentFieldError
+from dentacircle.domain.appointment import AppointmentFieldError
 from dentacircle.domain.follow_up import (
     FOLLOW_UP_CANCEL_ROLES,
     FOLLOW_UP_CREATE_ROLES,
@@ -25,7 +19,6 @@ from dentacircle.domain.follow_up import (
     FOLLOW_UP_READ_ROLES,
 )
 from dentacircle.services.appointment_service import (
-    AppointmentView,
     PatientBusyError,
     SlotTakenError,
 )
@@ -65,10 +58,6 @@ FollowUpStatus = Literal["scheduled", "contacted", "booked"]
 FollowUpTiming = Literal["overdue", "due_today", "upcoming"]
 FollowUpViewName = Literal["due", "all"]
 
-# OFFSET is a PostgreSQL bigint. Cap page so (page - 1) * page_size stays in range
-# even when page_size is the maximum.
-MAX_PAGE = (2**63 - 1) // MAX_PAGE_SIZE + 1
-
 
 class FollowUpBody(BaseModel):
     id: UUID
@@ -90,14 +79,7 @@ class FollowUpBookBody(BaseModel):
 
     clinician_id: UUID
     appointment_type_id: UUID
-    starts_at: datetime
-
-    @field_validator("starts_at")
-    @classmethod
-    def require_offset(cls, value: datetime) -> datetime:
-        if value.tzinfo is None or value.utcoffset() is None:
-            raise PydanticCustomError("timezone_naive", "invalid")
-        return value
+    starts_at: OffsetDatetime
 
 
 class FollowUpResponse(BaseModel):
@@ -124,16 +106,6 @@ class FollowUpListResponse(BaseModel):
     total: int
     page: int
     page_size: int
-
-
-class ErrorBody(BaseModel):
-    code: str
-    message: str
-    request_id: str
-
-
-class ErrorResponse(BaseModel):
-    error: ErrorBody
 
 
 _READ_ERRORS: dict[int | str, dict[str, Any]] = {
@@ -254,7 +226,7 @@ def post_book(
             datetime.now(UTC),
         )
     except AppointmentFieldError as exc:
-        raise _appointment_field_error(exc) from None
+        raise body_field_error(exc.field, exc.code) from None
     except FollowUpNotFoundError:
         raise HTTPException(status_code=404) from None
     except ClinicNotFoundError:
@@ -270,7 +242,7 @@ def post_book(
             409, "patient_busy", "That patient already has an appointment then."
         ) from None
     session.commit()
-    return _appointment_body(created)
+    return appointment_response(created)
 
 
 def _follow_up_for_cancel(
@@ -338,7 +310,7 @@ def post_follow_up(
             datetime.now(UTC),
         )
     except FollowUpFieldError as exc:
-        raise _field_error(exc) from None
+        raise body_field_error(exc.field, exc.code) from None
     except PatientNotFoundError:
         raise HTTPException(status_code=404) from None
     except ClinicNotFoundError:
@@ -351,32 +323,6 @@ def post_follow_up(
     return FollowUpResponse(follow_up=_body(created))
 
 
-def _field_error(exc: FollowUpFieldError) -> RequestValidationError:
-    return RequestValidationError(
-        [{"type": exc.code, "loc": ("body", exc.field), "msg": exc.code, "input": None}]
-    )
-
-
-def _appointment_field_error(exc: AppointmentFieldError) -> RequestValidationError:
-    return RequestValidationError(
-        [{"type": exc.code, "loc": ("body", exc.field), "msg": exc.code, "input": None}]
-    )
-
-
-def _appointment_body(item: AppointmentView) -> AppointmentResponse:
-    return AppointmentResponse(
-        id=item.id,
-        patient_id=item.patient_id,
-        starts_at=item.starts_at,
-        ends_at=item.ends_at,
-        status=_visit_status(item.status),
-        clinician=PartyResponse(id=item.clinician.id, full_name=item.clinician.full_name),
-        appointment_type=TypeNameResponse(
-            id=item.appointment_type.id, name=item.appointment_type.name
-        ),
-    )
-
-
 def _body(row: FollowUpView) -> FollowUpBody:
     return FollowUpBody(
         id=row.id,
@@ -386,12 +332,6 @@ def _body(row: FollowUpView) -> FollowUpBody:
         due_on=row.due_on,
         created_at=row.created_at,
     )
-
-
-def _visit_status(value: str) -> AppointmentStatus:
-    if value not in APPOINTMENT_STATUSES:
-        raise RuntimeError("appointment status is not one of the known statuses")
-    return value  # type: ignore[return-value]
 
 
 def _status(value: str) -> FollowUpStatus:

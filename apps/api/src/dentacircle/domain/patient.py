@@ -132,7 +132,8 @@ def parse_search(raw: str | None) -> SearchFilter:
     prefixed = _prefixed_id(trimmed)
     if prefixed is not None:
         return SearchFilter("number", patient_number=prefixed)
-    if trimmed.isdigit():
+    # isdecimal, not isdigit: isdigit also accepts characters such as "²" that int() refuses.
+    if trimmed.isdecimal():
         if len(trimmed) <= _BARE_ID_MAX_DIGITS:
             return SearchFilter("number", patient_number=int(trimmed))
         return SearchFilter("phone", phone_digits=trimmed)
@@ -151,7 +152,7 @@ def _prefixed_id(trimmed: str) -> int | None:
     rest = trimmed[1:]
     if rest.startswith("-"):
         rest = rest[1:]
-    if not rest.isdigit():
+    if not rest.isdecimal():
         return None
     number = int(rest)
     if number > _MAX_PATIENT_NUMBER:

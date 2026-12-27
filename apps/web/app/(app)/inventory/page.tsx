@@ -1,11 +1,12 @@
 import { requireUser } from "@/features/auth/current-user";
 import { canReadInventory, canWriteInventory } from "@/features/inventory/access";
 import { InventoryListScreen, type InventoryListScreenProps } from "@/features/inventory/list-screen";
-import { alertFromQuery, pageFromQuery, statusFromQuery, type InventoryFilter } from "@/features/inventory/links";
+import { alertFromQuery, statusFromQuery, type InventoryFilter } from "@/features/inventory/links";
 import { isInventoryNotice } from "@/features/inventory/notices";
 import { inventoryRow } from "@/features/inventory/rows";
 import { sessionCookieHeader } from "@/features/patients/session";
 import { listInventoryCategories, listInventoryItems } from "@/lib/api/client";
+import { pageFromQuery } from "@/lib/page-from-query";
 
 export const dynamic = "force-dynamic";
 

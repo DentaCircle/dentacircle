@@ -23,8 +23,10 @@ MAX_QUANTITY_CHANGE = 1_000_000
 MAX_RULE_QUANTITY = 1_000
 EARLIEST_EXPIRY = date(2000, 1, 1)
 EXPIRY_HORIZON_YEARS = 20
+# The rule is written twice: `is_expiring_soon` here and the alert query in
+# InventoryRepository.list_items. Change both together.
+EXPIRING_SOON_DAYS = 30
 ITEM_STATUSES = ("active", "inactive")
-ITEM_LIST_VIEWS = ("active", "inactive", "all")
 INVENTORY_WRITE_ROLES = ("inventory_admin", "clinic_admin")
 INVENTORY_READ_ROLES = ("inventory_admin", "clinic_admin", "clinician")
 TRANSACTION_TYPES = ("restock", "adjustment", "consumption")
@@ -114,12 +116,6 @@ def check_item_status(status: str) -> str:
     return status
 
 
-def check_list_view(status: str) -> str:
-    if status not in ITEM_LIST_VIEWS:
-        raise InventoryFieldError("status", "literal_error")
-    return status
-
-
 def expiry_problem(day: date, zone: ZoneInfo, now: datetime) -> str | None:
     """Why this date is outside 2000-01-01 through 20 years after clinic-today.
 
@@ -141,9 +137,11 @@ def is_expired(expiry_on: date | None, today: date) -> bool:
 
 
 def is_expiring_soon(expiry_on: date | None, quantity: int, today: date) -> bool:
-    """A stocked batch expiring today through 30 days from today."""
+    """A stocked batch expiring today through EXPIRING_SOON_DAYS from today."""
     return (
-        quantity > 0 and expiry_on is not None and today <= expiry_on <= today + timedelta(days=30)
+        quantity > 0
+        and expiry_on is not None
+        and today <= expiry_on <= today + timedelta(days=EXPIRING_SOON_DAYS)
     )
 
 

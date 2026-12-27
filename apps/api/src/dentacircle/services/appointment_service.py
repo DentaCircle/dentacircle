@@ -203,10 +203,6 @@ def cancel_appointment(
     appointment_id: UUID,
     now: datetime,
 ) -> CalendarItemView:
-    # Cancel does not compare the clock. The argument is here so every appointment
-    # write takes the same `now` the route already has.
-    occurred_at = now
-    del now
     zone, _timezone_name, _default_minutes = _clinic_clock(session, clinic_id)
     repository = AppointmentRepository(session, clinic_id)
     _lock_visit_patient(session, clinic_id, appointment_id)
@@ -215,7 +211,7 @@ def cancel_appointment(
         raise AppointmentNotFoundError
     if row.status not in MOVABLE_STATUSES:
         raise InvalidStatusError
-    cancel_for_visit(session, clinic_id, actor_user_id, row.id, occurred_at)
+    cancel_for_visit(session, clinic_id, actor_user_id, row.id, now)
     row.status = "cancelled"
     record(
         session,
@@ -233,7 +229,7 @@ def cancel_appointment(
         row.patient_id,
         "visit_cancelled",
         appointment_id=row.id,
-        occurred_at=occurred_at,
+        occurred_at=now,
     )
     release_booked_follow_up(session, clinic_id, actor_user_id, row)
     release_booked_recall(session, clinic_id, actor_user_id, row)
@@ -251,10 +247,9 @@ def change_status(
     now: datetime,
     follow_up_due_on: date | None = None,
 ) -> CalendarItemView:
-    """Lock the visit, apply one allowed status move, and write one audit event.
+    """Lock the patient, then the visit, apply one allowed move, and write one audit event.
 
     Completing the visit may also create or update a follow-up in this same transaction.
-    The patient row is locked before this visit row.
     """
     zone, _timezone_name, _default_minutes = _clinic_clock(session, clinic_id)
     repository = AppointmentRepository(session, clinic_id)

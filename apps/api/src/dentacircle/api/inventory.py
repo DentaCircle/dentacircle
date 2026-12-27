@@ -5,10 +5,10 @@ from typing import Annotated, Any, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from fastapi.exceptions import RequestValidationError
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 from pydantic_core import PydanticCustomError
 
+from dentacircle.api.shared import MAX_PAGE, ErrorResponse, body_field_error, trimmed
 from dentacircle.core.access import SessionDep, require_roles
 from dentacircle.core.errors import CodedHttpError
 from dentacircle.domain.inventory import (
@@ -67,13 +67,6 @@ ItemStatus = Literal["active", "inactive"]
 ItemListView = Literal["active", "inactive", "all"]
 AlertCode = Literal["out_of_stock", "low_stock", "expired", "expiring_soon"]
 AlertFilter = Literal["attention", "out_of_stock", "low_stock", "expired", "expiring_soon"]
-MAX_PAGE = (2**63 - 1) // MAX_PAGE_SIZE + 1
-
-
-def _trimmed(value: object) -> object:
-    if isinstance(value, str):
-        return value.strip()
-    return value
 
 
 def _whole(value: object) -> object:
@@ -92,7 +85,7 @@ class CategoryBody(BaseModel):
     @field_validator("name", mode="before")
     @classmethod
     def trim_name(cls, value: object) -> object:
-        return _trimmed(value)
+        return trimmed(value)
 
 
 class CategoryResponse(BaseModel):
@@ -112,7 +105,7 @@ class ItemCreate(BaseModel):
     @field_validator("name", "unit", mode="before")
     @classmethod
     def trim_text(cls, value: object) -> object:
-        return _trimmed(value)
+        return trimmed(value)
 
     @field_validator("low_stock_threshold", mode="before")
     @classmethod
@@ -131,7 +124,7 @@ class ItemUpdate(BaseModel):
     @field_validator("name", "unit", mode="before")
     @classmethod
     def trim_text(cls, value: object) -> object:
-        return _trimmed(value)
+        return trimmed(value)
 
     @field_validator("low_stock_threshold", mode="before")
     @classmethod
@@ -188,7 +181,7 @@ class BatchCreate(BaseModel):
     @field_validator("batch_number", mode="before")
     @classmethod
     def trim_number(cls, value: object) -> object:
-        return _trimmed(value)
+        return trimmed(value)
 
 
 class BatchUpdate(BaseModel):
@@ -200,7 +193,7 @@ class BatchUpdate(BaseModel):
     @field_validator("batch_number", mode="before")
     @classmethod
     def trim_number(cls, value: object) -> object:
-        return _trimmed(value)
+        return trimmed(value)
 
     @field_validator("batch_number")
     @classmethod
@@ -294,16 +287,6 @@ class ItemListResponse(BaseModel):
     page_size: int
 
 
-class ErrorBody(BaseModel):
-    code: str
-    message: str
-    request_id: str
-
-
-class ErrorResponse(BaseModel):
-    error: ErrorBody
-
-
 _NOT_FOUND: dict[int | str, dict[str, Any]] = {
     404: {"model": ErrorResponse, "description": "Not Found"},
 }
@@ -350,7 +333,7 @@ def post_category(
     try:
         created = create_category(session, user.clinic.id, user.id, body.name)
     except InventoryFieldError as exc:
-        raise _field_error(exc) from None
+        raise body_field_error(exc.field, exc.code) from None
     except DuplicateNameError:
         raise CodedHttpError(409, "duplicate_name", "That name is already in use.") from None
     session.commit()
@@ -375,7 +358,7 @@ def patch_category(
     try:
         renamed = rename_category(session, user.clinic.id, user.id, category_id, body.name)
     except InventoryFieldError as exc:
-        raise _field_error(exc) from None
+        raise body_field_error(exc.field, exc.code) from None
     except (InventoryNotFoundError, ClinicNotFoundError):
         raise HTTPException(status_code=404) from None
     except DuplicateNameError:
@@ -401,7 +384,7 @@ def post_item(
             body.low_stock_threshold,
         )
     except InventoryFieldError as exc:
-        raise _field_error(exc) from None
+        raise body_field_error(exc.field, exc.code) from None
     except (InventoryNotFoundError, ClinicNotFoundError):
         raise HTTPException(status_code=404) from None
     except DuplicateNameError:
@@ -460,7 +443,7 @@ def patch_item(
             ),
         )
     except InventoryFieldError as exc:
-        raise _field_error(exc) from None
+        raise body_field_error(exc.field, exc.code) from None
     except (InventoryNotFoundError, ClinicNotFoundError):
         raise HTTPException(status_code=404) from None
     except DuplicateNameError:
@@ -479,7 +462,7 @@ def post_item_status(
     try:
         updated = set_item_status(session, user.clinic.id, user.id, item_id, body.status)
     except InventoryFieldError as exc:
-        raise _field_error(exc) from None
+        raise body_field_error(exc.field, exc.code) from None
     except (InventoryNotFoundError, ClinicNotFoundError):
         raise HTTPException(status_code=404) from None
     except InvalidItemStatusError:
@@ -506,7 +489,7 @@ def post_batch(
             datetime.now(UTC),
         )
     except InventoryFieldError as exc:
-        raise _field_error(exc) from None
+        raise body_field_error(exc.field, exc.code) from None
     except (InventoryNotFoundError, ClinicNotFoundError):
         raise HTTPException(status_code=404) from None
     except ItemInactiveError:
@@ -540,7 +523,7 @@ def patch_batch(
             datetime.now(UTC),
         )
     except InventoryFieldError as exc:
-        raise _field_error(exc) from None
+        raise body_field_error(exc.field, exc.code) from None
     except (InventoryNotFoundError, ClinicNotFoundError):
         raise HTTPException(status_code=404) from None
     except DuplicateBatchError:
@@ -565,7 +548,7 @@ def post_restock(
     try:
         created = restock(session, user.clinic.id, user.id, batch_id, body.quantity)
     except InventoryFieldError as exc:
-        raise _field_error(exc) from None
+        raise body_field_error(exc.field, exc.code) from None
     except (InventoryNotFoundError, ClinicNotFoundError):
         raise HTTPException(status_code=404) from None
     except ItemInactiveError:
@@ -597,7 +580,7 @@ def post_adjustment(
             body.reason,
         )
     except InventoryFieldError as exc:
-        raise _field_error(exc) from None
+        raise body_field_error(exc.field, exc.code) from None
     except (InventoryNotFoundError, ClinicNotFoundError):
         raise HTTPException(status_code=404) from None
     except InsufficientStockError:
@@ -619,12 +602,6 @@ def get_transactions(
     except (InventoryNotFoundError, ClinicNotFoundError):
         raise HTTPException(status_code=404) from None
     return _transaction_page(found)
-
-
-def _field_error(exc: InventoryFieldError) -> RequestValidationError:
-    return RequestValidationError(
-        [{"type": exc.code, "loc": ("body", exc.field), "msg": exc.code, "input": None}]
-    )
 
 
 def _category(row: CategoryView) -> CategoryResponse:

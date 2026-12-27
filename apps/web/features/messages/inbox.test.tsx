@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, test, vi } from "vitest";
 import { Inbox } from "@/features/messages/inbox";
@@ -67,3 +67,43 @@ test("a hung connection check leaves the inbox readable", async () => {
     vi.useRealTimers();
   }
 });
+
+test("a slow answer for an earlier page does not replace the page on screen", async () => {
+  const answers = new Map<number, (response: Response) => void>();
+  vi.stubGlobal("fetch", vi.fn((input: RequestInfo | URL) => {
+    const url = String(input);
+    if (url.includes("connection")) {
+      return Promise.resolve(Response.json({ status: "connected", can_send_text: true }));
+    }
+    const page = Number(new URL(url, "http://localhost").searchParams.get("page"));
+    if (page === 1) return Promise.resolve(Response.json(inboxPage(1)));
+    return new Promise<Response>((resolve) => { answers.set(page, resolve); });
+  }));
+  render(<Inbox timezone="Asia/Kolkata" />);
+  await screen.findByText("Message on page 1");
+
+  await userEvent.click(screen.getByRole("button", { name: "Next" }));
+  await userEvent.click(screen.getByRole("button", { name: "Next" }));
+  answers.get(3)?.(Response.json(inboxPage(3)));
+  await screen.findByText("Message on page 3");
+  answers.get(2)?.(Response.json(inboxPage(2)));
+  // Let the late answer be read before checking that it changed nothing.
+  await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+
+  expect(screen.getByText("Page 3")).toBeInTheDocument();
+  expect(screen.getByText("Message on page 3")).toBeInTheDocument();
+  expect(screen.queryByText("Message on page 2")).not.toBeInTheDocument();
+});
+
+function inboxPage(page: number) {
+  return {
+    items: [{
+      patient: { id: `p${page}`, display_id: `P-000${page}`, full_name: "Synthetic Person", status: "active" },
+      latest_message: { origin: "provider", state: "received", body: `Message on page ${page}`, created_at: "2026-01-01T00:00:00Z" },
+      message_count: 1,
+    }],
+    total: 60,
+    page,
+    page_size: 20,
+  };
+}

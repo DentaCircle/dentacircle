@@ -32,13 +32,6 @@ export function inventoryItemHref(itemId: string, notice?: InventoryNotice, page
   return `/inventory/${itemId}?${query}`;
 }
 
-export function pageFromQuery(value: string | undefined): number {
-  if (value === undefined || !/^[1-9]\d*$/.test(value)) return 1;
-  const page = Number(value);
-  if (!Number.isSafeInteger(page)) return 1;
-  return page;
-}
-
 export function statusFromQuery(value: string | undefined): InventoryListStatus {
   if (value === "inactive" || value === "all") return value;
   return "active";

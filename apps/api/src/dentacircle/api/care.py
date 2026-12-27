@@ -5,9 +5,9 @@ from typing import Annotated, Any, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException
-from fastapi.exceptions import RequestValidationError
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from dentacircle.api.shared import ErrorResponse, body_field_error, trimmed
 from dentacircle.core.access import SessionDep, require_roles
 from dentacircle.core.errors import CodedHttpError
 from dentacircle.domain.care import (
@@ -43,12 +43,6 @@ CareItemStatus = Literal["planned", "started", "completed", "cancelled"]
 CareStatusTarget = Literal["started", "completed", "cancelled"]
 
 
-def _trimmed(value: object) -> object:
-    if isinstance(value, str):
-        return value.strip()
-    return value
-
-
 class TitleBody(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -57,7 +51,7 @@ class TitleBody(BaseModel):
     @field_validator("title", mode="before")
     @classmethod
     def trim_title(cls, value: object) -> object:
-        return _trimmed(value)
+        return trimmed(value)
 
 
 class NameBody(BaseModel):
@@ -68,7 +62,7 @@ class NameBody(BaseModel):
     @field_validator("name", mode="before")
     @classmethod
     def trim_name(cls, value: object) -> object:
-        return _trimmed(value)
+        return trimmed(value)
 
 
 class StatusBody(BaseModel):
@@ -91,16 +85,6 @@ class CarePlanResponse(BaseModel):
     created_at: datetime
     is_open: bool
     items: list[CareItemResponse]
-
-
-class ErrorBody(BaseModel):
-    code: str
-    message: str
-    request_id: str
-
-
-class ErrorResponse(BaseModel):
-    error: ErrorBody
 
 
 _READ_ERRORS: dict[int | str, dict[str, Any]] = {
@@ -200,7 +184,7 @@ def post_care_plan(
     try:
         created = create_plan(session, user.clinic.id, user.id, patient_id, body.title)
     except CareFieldError as exc:
-        raise _field_error(exc) from None
+        raise body_field_error(exc.field, exc.code) from None
     except CareNotFoundError:
         raise HTTPException(status_code=404) from None
     except PatientInactiveError:
@@ -219,7 +203,7 @@ def patch_care_plan(
     try:
         updated = rename_plan(session, user.clinic.id, user.id, plan_id, body.title)
     except CareFieldError as exc:
-        raise _field_error(exc) from None
+        raise body_field_error(exc.field, exc.code) from None
     except CareNotFoundError:
         raise HTTPException(status_code=404) from None
     session.commit()
@@ -236,7 +220,7 @@ def post_care_item(
     try:
         created = add_item(session, user.clinic.id, user.id, plan_id, body.name)
     except CareFieldError as exc:
-        raise _field_error(exc) from None
+        raise body_field_error(exc.field, exc.code) from None
     except CareNotFoundError:
         raise HTTPException(status_code=404) from None
     except PatientInactiveError:
@@ -255,7 +239,7 @@ def patch_care_item(
     try:
         updated = rename_item(session, user.clinic.id, user.id, item_id, body.name)
     except CareFieldError as exc:
-        raise _field_error(exc) from None
+        raise body_field_error(exc.field, exc.code) from None
     except CareNotFoundError:
         raise HTTPException(status_code=404) from None
     except InvalidStatusError:
@@ -279,12 +263,6 @@ def post_care_item_status(
         raise CodedHttpError(409, "invalid_status", "This care item has already changed.") from None
     session.commit()
     return _item(updated)
-
-
-def _field_error(exc: CareFieldError) -> RequestValidationError:
-    return RequestValidationError(
-        [{"type": exc.code, "loc": ("body", exc.field), "msg": exc.code, "input": None}]
-    )
 
 
 def _plan(plan: CarePlanView) -> CarePlanResponse:

@@ -4,16 +4,15 @@ from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from typing import Literal
 from uuid import UUID, uuid4
-from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+from zoneinfo import ZoneInfo
 
 from sqlalchemy.orm import Session
 
 from dentacircle.domain.timeline import TIMELINE_KINDS, subject_column
 from dentacircle.models.timeline_event import TimelineEvent
-from dentacircle.repositories.clinic_day_repository import ClinicDayRepository
 from dentacircle.repositories.patient_repository import PatientRepository
 from dentacircle.repositories.timeline_repository import TimelineRepository
-from dentacircle.services.clinic_day_service import ClinicNotFoundError
+from dentacircle.services.clinic_day_service import clinic_zone
 from dentacircle.services.whatsapp_actor import WhatsAppActor, require_patient
 
 
@@ -169,7 +168,7 @@ def list_timeline(
 
     if PatientRepository(session, clinic_id).get(patient_id) is None:
         raise PatientNotFoundError
-    zone = _zone(session, clinic_id)
+    zone = clinic_zone(session, clinic_id)
     repository = TimelineRepository(session, clinic_id)
     rows, total = repository.list_for_patient(patient_id, page, page_size)
     loaded = _loaded(repository, rows)
@@ -304,13 +303,3 @@ def _subject(row: TimelineEvent, zone: ZoneInfo, loaded: _Loaded) -> SubjectView
         due_on, type_name = recall
         return RecallSubject(due_on=due_on, type_name=type_name)
     raise RuntimeError("timeline event has no subject")
-
-
-def _zone(session: Session, clinic_id: UUID) -> ZoneInfo:
-    clinic = ClinicDayRepository(session, clinic_id).get_clinic()
-    if clinic is None:
-        raise ClinicNotFoundError
-    try:
-        return ZoneInfo(clinic.timezone)
-    except ZoneInfoNotFoundError:
-        raise ClinicNotFoundError from None

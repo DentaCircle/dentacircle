@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { fetchConnection } from "@/features/messages/connection";
 import { messageActor, messageState } from "@/features/messages/message-labels";
@@ -17,8 +17,11 @@ export function Inbox({ timezone }: { timezone: string }) {
   const [data, setData] = useState<InboxPage | null>(null);
   const [connection, setConnection] = useState<Connection | null>(null);
   const [error, setError] = useState("");
+  const loadSequence = useRef(0);
 
   const load = useCallback(async () => {
+    // Answers can arrive out of order. Only the newest load may change the screen.
+    const sequence = ++loadSequence.current;
     setError("");
     try {
       const options = { cache: "no-store" as const };
@@ -26,6 +29,7 @@ export function Inbox({ timezone }: { timezone: string }) {
         fetchWithTimeout(`/api/messages?page=${page}`, options),
         fetchConnection(),
       ]);
+      if (sequence !== loadSequence.current) return;
       if (!response.ok) {
         setError(response.status === 403
           ? "You do not have access to messages."
@@ -33,9 +37,11 @@ export function Inbox({ timezone }: { timezone: string }) {
         return;
       }
       setConnection(status);
-      setData(await response.json() as InboxPage);
+      const nextData = await response.json() as InboxPage;
+      if (sequence !== loadSequence.current) return;
+      setData(nextData);
     } catch {
-      setError("Messages could not be loaded.");
+      if (sequence === loadSequence.current) setError("Messages could not be loaded.");
     }
   }, [page]);
 

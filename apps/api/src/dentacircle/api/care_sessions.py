@@ -8,6 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from fastapi.exceptions import RequestValidationError
 from pydantic import BaseModel, ConfigDict, Field
 
+from dentacircle.api.shared import ErrorResponse, body_field_error
 from dentacircle.core.access import SessionDep, require_roles
 from dentacircle.core.errors import CodedHttpError
 from dentacircle.domain.care_session import (
@@ -68,16 +69,6 @@ class SessionResponse(BaseModel):
 
 class SessionEnvelope(BaseModel):
     session: SessionResponse | None
-
-
-class ErrorBody(BaseModel):
-    code: str
-    message: str
-    request_id: str
-
-
-class ErrorResponse(BaseModel):
-    error: ErrorBody
 
 
 _READ_ERRORS: dict[int | str, dict[str, Any]] = {
@@ -151,7 +142,7 @@ def post_care_session(
             [(item.care_item_id, item.status) for item in body.items],
         )
     except SessionFieldError as exc:
-        raise _field_error(exc) from None
+        raise body_field_error(exc.field, exc.code) from None
     except CareSessionNotFoundError:
         raise HTTPException(status_code=404) from None
     except InvalidVisitStatusError:
@@ -168,12 +159,6 @@ def post_care_session(
         raise CodedHttpError(409, "item_changed", "A care item has already changed.") from None
     session.commit()
     return _session(recorded)
-
-
-def _field_error(exc: SessionFieldError) -> RequestValidationError:
-    return RequestValidationError(
-        [{"type": exc.code, "loc": ("body", exc.field), "msg": exc.code, "input": None}]
-    )
 
 
 def _unknown_item() -> RequestValidationError:

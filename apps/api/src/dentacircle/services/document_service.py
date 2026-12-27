@@ -10,7 +10,7 @@ from collections.abc import Iterator
 from dataclasses import dataclass
 from datetime import date, datetime
 from uuid import UUID, uuid4
-from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+from zoneinfo import ZoneInfo
 
 from sqlalchemy.orm import Session
 
@@ -18,13 +18,12 @@ from dentacircle.domain.document import check_upload, clean_filename
 from dentacircle.integrations.storage import DocumentStorage, StorageNotFoundError
 from dentacircle.models.document import Document
 from dentacircle.repositories.appointment_repository import AppointmentRepository
-from dentacircle.repositories.clinic_day_repository import ClinicDayRepository
 from dentacircle.repositories.document_repository import DocumentRepository
 from dentacircle.repositories.follow_up_repository import FollowUpRepository
 from dentacircle.repositories.lab_work_repository import LabWorkRepository
 from dentacircle.repositories.patient_repository import PatientRepository
 from dentacircle.services.audit_service import record
-from dentacircle.services.clinic_day_service import ClinicNotFoundError
+from dentacircle.services.clinic_day_service import clinic_zone
 from dentacircle.services.patient_service import PatientNotFoundError
 from dentacircle.services.timeline_service import record as record_timeline
 
@@ -310,7 +309,7 @@ def _require_owned_links(
 
 
 def _views(session: Session, clinic_id: UUID, rows: list[Document]) -> list[DocumentView]:
-    zone = _zone(session, clinic_id)
+    zone = clinic_zone(session, clinic_id)
     repository = DocumentRepository(session, clinic_id)
     names = repository.uploader_names({row.uploaded_by_user_id for row in rows})
     appointments = repository.appointment_links(
@@ -382,13 +381,3 @@ def _follow_up_link(row: Document, follow_ups: dict[UUID, date]) -> FollowUpLink
     if due_on is None:
         raise RuntimeError("document points at a missing follow-up")
     return FollowUpLinkView(id=row.follow_up_id, due_on=due_on)
-
-
-def _zone(session: Session, clinic_id: UUID) -> ZoneInfo:
-    clinic = ClinicDayRepository(session, clinic_id).get_clinic()
-    if clinic is None:
-        raise ClinicNotFoundError
-    try:
-        return ZoneInfo(clinic.timezone)
-    except ZoneInfoNotFoundError:
-        raise ClinicNotFoundError from None

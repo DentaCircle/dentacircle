@@ -13,6 +13,7 @@ from dentacircle.models.care_plan import CarePlan
 from dentacircle.repositories.care_repository import CareRepository
 from dentacircle.repositories.patient_repository import PatientRepository
 from dentacircle.services.audit_service import record
+from dentacircle.services.patient_lock import lock_patient
 from dentacircle.services.timeline_service import record as record_timeline
 
 
@@ -190,8 +191,13 @@ def change_item_status(
     *,
     occurred_at: datetime | None = None,
 ) -> CareItemView:
-    """Lock the item, apply one allowed status move, and write one audit event."""
-    row = CareRepository(session, clinic_id).get_item_for_update(item_id)
+    """Lock the patient, then the item, apply one allowed move, and write one audit event."""
+    repository = CareRepository(session, clinic_id)
+    patient_id = repository.patient_id_for_item(item_id)
+    if patient_id is None:
+        raise CareNotFoundError
+    lock_patient(session, clinic_id, patient_id)
+    row = repository.get_item_for_update(item_id)
     if row is None:
         raise CareNotFoundError
     move_locked_item(session, clinic_id, actor_user_id, row, target, occurred_at=occurred_at)

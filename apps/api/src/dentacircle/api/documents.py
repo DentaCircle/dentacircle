@@ -10,6 +10,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, ConfigDict, model_validator
 
+from dentacircle.api.shared import MAX_PAGE, ErrorResponse
 from dentacircle.core.access import SessionDep, require_roles
 from dentacircle.core.errors import CodedHttpError
 from dentacircle.domain.document import (
@@ -57,8 +58,6 @@ can_write = require_roles(*DOCUMENT_WRITE_ROLES)
 StorageDep = Annotated[DocumentStorage, Depends(get_storage)]
 
 DocumentContentType = Literal["application/pdf", "image/png", "image/jpeg"]
-
-MAX_PAGE = (2**63 - 1) // MAX_PAGE_SIZE + 1
 
 
 class UploaderBody(BaseModel):
@@ -116,16 +115,6 @@ class DocumentListResponse(BaseModel):
     total: int
     page: int
     page_size: int
-
-
-class ErrorBody(BaseModel):
-    code: str
-    message: str
-    request_id: str
-
-
-class ErrorResponse(BaseModel):
-    error: ErrorBody
 
 
 _NOT_FOUND: dict[int | str, dict[str, Any]] = {

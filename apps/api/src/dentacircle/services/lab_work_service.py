@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 from datetime import date, datetime
 from uuid import UUID, uuid4
-from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+from zoneinfo import ZoneInfo
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -21,11 +21,10 @@ from dentacircle.domain.patient import display_id
 from dentacircle.models.lab_work import LabWork
 from dentacircle.models.patient import Patient
 from dentacircle.repositories.appointment_repository import AppointmentRepository
-from dentacircle.repositories.clinic_day_repository import ClinicDayRepository
 from dentacircle.repositories.lab_work_repository import LabWorkRepository
 from dentacircle.repositories.patient_repository import PatientRepository
 from dentacircle.services.audit_service import record
-from dentacircle.services.clinic_day_service import ClinicNotFoundError
+from dentacircle.services.clinic_day_service import clinic_zone
 from dentacircle.services.follow_up_service import place_follow_up_for_ready_lab
 from dentacircle.services.patient_service import PatientNotFoundError
 from dentacircle.services.timeline_service import record as record_timeline
@@ -101,7 +100,7 @@ def create_lab_work(
     is not this patient's is the same 404 as a missing patient.
     """
     cleaned = clean_title(title)
-    zone = _zone(session, clinic_id)
+    zone = clinic_zone(session, clinic_id)
     if expected_on is not None:
         problem = expected_on_problem(expected_on, zone, now)
         if problem is not None:
@@ -155,7 +154,7 @@ def change_lab_status(
     lab_work, patient = _locked(session, clinic_id, lab_work_id)
     if not can_move(lab_work.status, status):
         raise InvalidLabStatusError
-    zone = _zone(session, clinic_id)
+    zone = clinic_zone(session, clinic_id)
     if status == "ready":
         place_follow_up_for_ready_lab(
             session,
@@ -200,7 +199,7 @@ def list_patient_lab_work(
     """Newest first, every status. An unknown patient is an error. An inactive one is listed."""
     if PatientRepository(session, clinic_id).get(patient_id) is None:
         raise PatientNotFoundError
-    zone = _zone(session, clinic_id)
+    zone = clinic_zone(session, clinic_id)
     rows, total = LabWorkRepository(session, clinic_id).list_for_patient(
         patient_id, page, page_size
     )
@@ -221,7 +220,7 @@ def list_clinic_lab_work(
     now: datetime,
 ) -> LabWorkPage:
     """Open work first by expected date. Overdue is calculated at read time."""
-    zone = _zone(session, clinic_id)
+    zone = clinic_zone(session, clinic_id)
     rows, total = LabWorkRepository(session, clinic_id).list_for_clinic(
         statuses_for_view(view), page, page_size
     )
@@ -240,7 +239,7 @@ def get_lab_work(
     found = LabWorkRepository(session, clinic_id).get_with_patient(lab_work_id)
     if found is None:
         raise LabWorkNotFoundError
-    zone = _zone(session, clinic_id)
+    zone = clinic_zone(session, clinic_id)
     return _views(session, clinic_id, [found], zone, now)[0]
 
 
@@ -331,13 +330,3 @@ def _appointment(
         starts_at=starts_at.astimezone(zone),
         type_name=type_name,
     )
-
-
-def _zone(session: Session, clinic_id: UUID) -> ZoneInfo:
-    clinic = ClinicDayRepository(session, clinic_id).get_clinic()
-    if clinic is None:
-        raise ClinicNotFoundError
-    try:
-        return ZoneInfo(clinic.timezone)
-    except ZoneInfoNotFoundError:
-        raise ClinicNotFoundError from None

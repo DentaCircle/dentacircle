@@ -4,10 +4,10 @@ from typing import Annotated, Any
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Response
-from fastapi.exceptions import RequestValidationError
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 from pydantic_core import PydanticCustomError
 
+from dentacircle.api.shared import ErrorResponse, body_field_error
 from dentacircle.core.access import SessionDep, require_roles
 from dentacircle.core.errors import CodedHttpError
 from dentacircle.domain.inventory import (
@@ -56,16 +56,6 @@ class RuleResponse(BaseModel):
     quantity: int
 
 
-class ErrorBody(BaseModel):
-    code: str
-    message: str
-    request_id: str
-
-
-class ErrorResponse(BaseModel):
-    error: ErrorBody
-
-
 _READ_ERRORS: dict[int | str, dict[str, Any]] = {
     404: {"model": ErrorResponse, "description": "Not Found"},
 }
@@ -78,12 +68,6 @@ _WRITE_ERRORS: dict[int | str, dict[str, Any]] = {
 
 def _rule(row: ResourceRuleView) -> RuleResponse:
     return RuleResponse(item_id=row.item_id, item_name=row.item_name, quantity=row.quantity)
-
-
-def _field_error(exc: InventoryFieldError) -> RequestValidationError:
-    return RequestValidationError(
-        [{"type": exc.code, "loc": ("body", exc.field), "msg": exc.code, "input": None}]
-    )
 
 
 @router.get(
@@ -123,7 +107,7 @@ def put_resource_rule(
             body.quantity,
         )
     except InventoryFieldError as exc:
-        raise _field_error(exc) from None
+        raise body_field_error(exc.field, exc.code) from None
     except (InventoryNotFoundError, ClinicNotFoundError):
         raise HTTPException(status_code=404) from None
     except ItemInactiveError:

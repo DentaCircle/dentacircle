@@ -33,10 +33,3 @@ export function noticeFromQuery(value: string | undefined): QueueNotice | null {
 export function noticeText(notice: QueueNotice): string {
   return NOTICES[notice];
 }
-
-export function pageFromQuery(value: string | undefined): number {
-  if (value === undefined || !/^[1-9]\d*$/.test(value)) return 1;
-  const page = Number(value);
-  if (!Number.isSafeInteger(page)) return 1;
-  return page;
-}

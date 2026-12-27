@@ -7,6 +7,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
 
+from dentacircle.api.shared import MAX_PAGE, ErrorResponse
 from dentacircle.core.access import SessionDep, require_roles
 from dentacircle.domain.timeline import TIMELINE_KINDS, TIMELINE_READ_ROLES
 from dentacircle.services.auth_service import CurrentUser
@@ -66,8 +67,6 @@ TimelineKind = Literal[
     "lab_work_collected",
     "lab_work_cancelled",
 ]
-
-MAX_PAGE = (2**63 - 1) // MAX_PAGE_SIZE + 1
 
 
 class ActorBody(BaseModel):
@@ -136,16 +135,6 @@ class TimelineListResponse(BaseModel):
     total: int
     page: int
     page_size: int
-
-
-class ErrorBody(BaseModel):
-    code: str
-    message: str
-    request_id: str
-
-
-class ErrorResponse(BaseModel):
-    error: ErrorBody
 
 
 _READ_ERRORS: dict[int | str, dict[str, Any]] = {

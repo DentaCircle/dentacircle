@@ -4,7 +4,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 
-from dentacircle.api.analytics import ErrorResponse, IsoDate
+from dentacircle.api.shared import ErrorResponse, IsoDate
 from dentacircle.core.access import SessionDep, require_roles
 from dentacircle.services.audit_service import AuditPage, InvalidAuditQueryError, list_events
 from dentacircle.services.auth_service import CurrentUser

@@ -20,13 +20,6 @@ export function labDocumentsHref(patientId: string, labWorkId: string): string {
   return `/patients/${patientId}/documents?lab_work_id=${encodeURIComponent(labWorkId)}`;
 }
 
-export function pageFromQuery(value: string | undefined): number {
-  if (value === undefined || !/^[1-9]\d*$/.test(value)) return 1;
-  const page = Number(value);
-  if (!Number.isSafeInteger(page)) return 1;
-  return page;
-}
-
 export function viewFromQuery(value: string | undefined): LabWorkListView {
   return value === "all" ? "all" : "open";
 }

@@ -19,9 +19,6 @@ APPOINTMENT_STATUSES = (
 )
 # These do not occupy the clinician. The exclusion constraint uses the same pair.
 NON_BLOCKING_STATUSES = ("cancelled", "no_show")
-BLOCKING_STATUSES = tuple(
-    status for status in APPOINTMENT_STATUSES if status not in NON_BLOCKING_STATUSES
-)
 APPOINTMENT_ROLES = ("receptionist", "clinician", "clinic_admin")
 SLOT_STEP_MINUTES = 15
 HORIZON_DAYS = 365

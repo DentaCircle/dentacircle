@@ -5,22 +5,15 @@ from typing import Annotated, Any, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
-from fastapi.exceptions import RequestValidationError
-from pydantic import BaseModel, ConfigDict, field_validator
-from pydantic_core import PydanticCustomError
+from pydantic import BaseModel, ConfigDict
 
-from dentacircle.api.appointments import (
-    AppointmentResponse,
-    AppointmentStatus,
-    PartyResponse,
-    TypeNameResponse,
-)
+from dentacircle.api.appointments import AppointmentResponse, appointment_response
+from dentacircle.api.shared import MAX_PAGE, ErrorResponse, OffsetDatetime, body_field_error
 from dentacircle.core.access import SessionDep, require_roles
 from dentacircle.core.errors import CodedHttpError
-from dentacircle.domain.appointment import APPOINTMENT_STATUSES, AppointmentFieldError
+from dentacircle.domain.appointment import AppointmentFieldError
 from dentacircle.domain.recall import RECALL_ROLES
 from dentacircle.services.appointment_service import (
-    AppointmentView,
     PatientBusyError,
     SlotTakenError,
 )
@@ -47,8 +40,6 @@ can_use = require_roles(*RECALL_ROLES)
 RecallStatus = Literal["scheduled", "contacted", "booked"]
 RecallTiming = Literal["overdue", "due_today", "upcoming"]
 RecallViewName = Literal["due", "all"]
-
-MAX_PAGE = (2**63 - 1) // MAX_PAGE_SIZE + 1
 
 
 class RecallPatientBody(BaseModel):
@@ -85,24 +76,7 @@ class RecallBookBody(BaseModel):
 
     clinician_id: UUID
     appointment_type_id: UUID
-    starts_at: datetime
-
-    @field_validator("starts_at")
-    @classmethod
-    def require_offset(cls, value: datetime) -> datetime:
-        if value.tzinfo is None or value.utcoffset() is None:
-            raise PydanticCustomError("timezone_naive", "invalid")
-        return value
-
-
-class ErrorBody(BaseModel):
-    code: str
-    message: str
-    request_id: str
-
-
-class ErrorResponse(BaseModel):
-    error: ErrorBody
+    starts_at: OffsetDatetime
 
 
 _LIST_ERRORS: dict[int | str, dict[str, Any]] = {
@@ -220,7 +194,7 @@ def post_book(
             datetime.now(UTC),
         )
     except AppointmentFieldError as exc:
-        raise _appointment_field_error(exc) from None
+        raise body_field_error(exc.field, exc.code) from None
     except RecallNotFoundError:
         raise HTTPException(status_code=404) from None
     except ClinicNotFoundError:
@@ -236,7 +210,7 @@ def post_book(
             409, "patient_busy", "That patient already has an appointment then."
         ) from None
     session.commit()
-    return _appointment_body(created)
+    return appointment_response(created)
 
 
 @router.post("/recalls/{recall_id}/cancel", status_code=204, responses=_CANCEL_ERRORS)
@@ -255,32 +229,6 @@ def post_cancel(
         raise CodedHttpError(409, "invalid_status", "This recall has already changed.") from None
     session.commit()
     return Response(status_code=204)
-
-
-def _appointment_field_error(exc: AppointmentFieldError) -> RequestValidationError:
-    return RequestValidationError(
-        [{"type": exc.code, "loc": ("body", exc.field), "msg": exc.code, "input": None}]
-    )
-
-
-def _appointment_body(item: AppointmentView) -> AppointmentResponse:
-    return AppointmentResponse(
-        id=item.id,
-        patient_id=item.patient_id,
-        starts_at=item.starts_at,
-        ends_at=item.ends_at,
-        status=_visit_status(item.status),
-        clinician=PartyResponse(id=item.clinician.id, full_name=item.clinician.full_name),
-        appointment_type=TypeNameResponse(
-            id=item.appointment_type.id, name=item.appointment_type.name
-        ),
-    )
-
-
-def _visit_status(value: str) -> AppointmentStatus:
-    if value not in APPOINTMENT_STATUSES:
-        raise RuntimeError("appointment status is not one of the known statuses")
-    return value  # type: ignore[return-value]
 
 
 def _item_body(item: RecallListItem) -> RecallItemBody:

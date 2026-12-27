@@ -78,10 +78,3 @@ const LAB_STATUS_TEXT: Record<LabWorkStatus, string> = {
 export function labLinkText(link: DocumentLabWorkLink): string {
   return `Lab work: ${link.title}, ${LAB_STATUS_TEXT[link.status]}`;
 }
-
-export function pageFromQuery(value: string | undefined): number {
-  if (value === undefined || !/^[1-9]\d*$/.test(value)) return 1;
-  const page = Number(value);
-  if (!Number.isSafeInteger(page)) return 1;
-  return page;
-}

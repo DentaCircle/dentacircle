@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from datetime import date, datetime
 from typing import TYPE_CHECKING
 from uuid import UUID, uuid4
-from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+from zoneinfo import ZoneInfo
 
 from psycopg.errors import UniqueViolation
 from sqlalchemy import select
@@ -30,11 +30,10 @@ from dentacircle.models.appointment import Appointment
 from dentacircle.models.follow_up import FollowUp
 from dentacircle.models.patient import Patient
 from dentacircle.repositories.care_repository import CareRepository
-from dentacircle.repositories.clinic_day_repository import ClinicDayRepository
 from dentacircle.repositories.follow_up_repository import FollowUpRepository
 from dentacircle.repositories.patient_repository import PatientRepository
 from dentacircle.services.audit_service import record
-from dentacircle.services.clinic_day_service import ClinicNotFoundError
+from dentacircle.services.clinic_day_service import clinic_zone
 from dentacircle.services.patient_lock import lock_patient
 from dentacircle.services.patient_service import PatientNotFoundError
 from dentacircle.services.timeline_service import record as record_timeline
@@ -113,13 +112,14 @@ def record_incomplete_care(
     completed_at: datetime,
     due_on: date | None = None,
 ) -> None:
-    """Lock the patient, close this visit's booked follow-up, then create or retarget.
+    """Close this visit's booked follow-up, then create or retarget the open one.
 
-    The visit row is already locked by the caller. The patient lock is taken after that
-    one, and the follow-up lock after the patient. Closing first frees the open slot
-    before a new row is written. A clinician date is used as given. Without one, the
-    seven-day rule still applies, and only when the patient is active with an open item.
-    An inactive patient still has the booked follow-up closed, and gets no new row.
+    The caller already holds the patient lock, then the visit lock. `lock_patient` here
+    re-takes a lock this transaction owns. The follow-up lock comes after those two.
+    Closing first frees the open slot before a new row is written. A clinician date is
+    used as given. Without one, the seven-day rule still applies, and only when the
+    patient is active with an open item. An inactive patient still has the booked
+    follow-up closed, and gets no new row.
     """
     patient = lock_patient(session, clinic_id, appointment.patient_id)
     complete_booked_follow_up(
@@ -153,6 +153,45 @@ def record_incomplete_care(
     )
 
 
+def _add_scheduled(
+    session: Session,
+    clinic_id: UUID,
+    actor_user_id: UUID,
+    patient_id: UUID,
+    appointment_id: UUID | None,
+    due_on: date,
+    occurred_at: datetime | None,
+) -> FollowUp:
+    """Add one scheduled follow-up with its audit event and timeline step. Does not flush."""
+    follow_up = FollowUp(
+        id=uuid4(),
+        patient_id=patient_id,
+        appointment_id=appointment_id,
+        status="scheduled",
+        due_on=due_on,
+    )
+    FollowUpRepository(session, clinic_id).add(follow_up)
+    record(
+        session,
+        clinic_id,
+        actor_user_id,
+        "follow_up",
+        follow_up.id,
+        "create",
+        changed_fields=[],
+    )
+    record_timeline(
+        session,
+        clinic_id,
+        actor_user_id,
+        patient_id,
+        "follow_up_created",
+        follow_up_id=follow_up.id,
+        occurred_at=occurred_at,
+    )
+    return follow_up
+
+
 def _save_dated_follow_up(
     session: Session,
     clinic_id: UUID,
@@ -167,31 +206,14 @@ def _save_dated_follow_up(
     repository = FollowUpRepository(session, clinic_id)
     existing = repository.get_open(patient_id)
     if existing is None:
-        follow_up = FollowUp(
-            id=uuid4(),
-            patient_id=patient_id,
-            appointment_id=appointment_id,
-            status="scheduled",
-            due_on=due_on,
-        )
-        repository.add(follow_up)
-        record(
-            session,
-            clinic_id,
-            actor_user_id,
-            "follow_up",
-            follow_up.id,
-            "create",
-            changed_fields=[],
-        )
-        record_timeline(
+        _add_scheduled(
             session,
             clinic_id,
             actor_user_id,
             patient_id,
-            "follow_up_created",
-            follow_up_id=follow_up.id,
-            occurred_at=occurred_at,
+            appointment_id,
+            due_on,
+            occurred_at,
         )
         return
     existing.appointment_id = appointment_id
@@ -228,7 +250,7 @@ def create_manual_follow_up(
     now: datetime,
 ) -> FollowUpView:
     """Lock the patient, then create one scheduled follow-up with no visit."""
-    zone = _zone(session, clinic_id)
+    zone = clinic_zone(session, clinic_id)
     patient = PatientRepository(session, clinic_id).get(patient_id, lock=True)
     if patient is None:
         raise PatientNotFoundError
@@ -240,32 +262,7 @@ def create_manual_follow_up(
     repository = FollowUpRepository(session, clinic_id)
     if repository.get_open(patient.id) is not None:
         raise FollowUpOpenError
-    follow_up = FollowUp(
-        id=uuid4(),
-        patient_id=patient.id,
-        appointment_id=None,
-        status="scheduled",
-        due_on=due_on,
-    )
-    repository.add(follow_up)
-    record(
-        session,
-        clinic_id,
-        actor_user_id,
-        "follow_up",
-        follow_up.id,
-        "create",
-        changed_fields=[],
-    )
-    record_timeline(
-        session,
-        clinic_id,
-        actor_user_id,
-        patient.id,
-        "follow_up_created",
-        follow_up_id=follow_up.id,
-        occurred_at=now,
-    )
+    follow_up = _add_scheduled(session, clinic_id, actor_user_id, patient.id, None, due_on, now)
     try:
         session.flush()
     except IntegrityError as exc:
@@ -296,32 +293,7 @@ def place_follow_up_for_ready_lab(
     repository = FollowUpRepository(session, clinic_id)
     existing = repository.get_open(patient.id, lock=True)
     if existing is None:
-        follow_up = FollowUp(
-            id=uuid4(),
-            patient_id=patient.id,
-            appointment_id=None,
-            status="scheduled",
-            due_on=today,
-        )
-        repository.add(follow_up)
-        record(
-            session,
-            clinic_id,
-            actor_user_id,
-            "follow_up",
-            follow_up.id,
-            "create",
-            changed_fields=[],
-        )
-        record_timeline(
-            session,
-            clinic_id,
-            actor_user_id,
-            patient.id,
-            "follow_up_created",
-            follow_up_id=follow_up.id,
-            occurred_at=occurred_at,
-        )
+        _add_scheduled(session, clinic_id, actor_user_id, patient.id, None, today, occurred_at)
         return
     if existing.status == "booked" or existing.due_on <= today:
         return
@@ -365,7 +337,7 @@ def list_follow_ups(
     now: datetime,
 ) -> FollowUpQueuePage:
     """Open follow-ups for this clinic, with timing calculated from clinic-local today."""
-    today = now.astimezone(_zone(session, clinic_id)).date()
+    today = now.astimezone(clinic_zone(session, clinic_id)).date()
     if view == "due":
         statuses: frozenset[str] = DUE_QUEUE_STATUSES
         due_on_on_or_before: date | None = today
@@ -402,7 +374,7 @@ def complete_booked_follow_up(
 ) -> None:
     """Close the booked follow-up for this visit. The patient row is already locked.
 
-    The caller holds the visit lock, then the patient lock. This takes the follow-up
+    The caller holds the patient lock, then the visit lock. This takes the follow-up
     lock next. A visit that is not the booked visit does nothing.
     """
     _move_booked_follow_up(
@@ -416,10 +388,11 @@ def release_booked_follow_up(
     actor_user_id: UUID,
     appointment: Appointment,
 ) -> None:
-    """Return the booked follow-up for this visit to contacted. The visit is already locked.
+    """Return the booked follow-up for this visit to contacted.
 
-    The patient lock is taken here, then the follow-up. `due_on` and the visit id stay.
-    A visit that is not the booked visit does nothing.
+    The caller already holds the patient lock, then the visit lock. `lock_patient` here
+    re-takes a lock this transaction owns. The follow-up lock comes next. `due_on` and
+    the visit id stay. A visit that is not the booked visit does nothing.
     """
     lock_patient(session, clinic_id, appointment.patient_id)
     _move_booked_follow_up(session, clinic_id, actor_user_id, appointment.id, "contacted")
@@ -526,7 +499,7 @@ def mark_contacted(
         follow_up_id=row.id,
         occurred_at=now,
     )
-    today = now.astimezone(_zone(session, clinic_id)).date()
+    today = now.astimezone(clinic_zone(session, clinic_id)).date()
     return _queue_item(row, patient, today)
 
 
@@ -628,16 +601,6 @@ def _queue_item(row: FollowUp, patient: Patient, today: date) -> FollowUpQueueIt
             phone=patient.phone,
         ),
     )
-
-
-def _zone(session: Session, clinic_id: UUID) -> ZoneInfo:
-    clinic = ClinicDayRepository(session, clinic_id).get_clinic()
-    if clinic is None:
-        raise ClinicNotFoundError
-    try:
-        return ZoneInfo(clinic.timezone)
-    except ZoneInfoNotFoundError:
-        raise ClinicNotFoundError from None
 
 
 def _is_open_conflict(exc: IntegrityError) -> bool:
