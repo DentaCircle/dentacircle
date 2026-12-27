@@ -233,6 +233,28 @@ test("a file that was just linked leaves the open list and the others stay", asy
   expect(screen.getByText("second.pdf")).toBeInTheDocument();
 });
 
+test("reopening the list loads it again, so an unlinked file is back", async () => {
+  const user = userEvent.setup();
+  vi.mocked(listDocumentsInBrowser)
+    .mockResolvedValueOnce({ ok: true, data: pageOf([listed("doc-2", "first.pdf", "visit-1")], 1) })
+    .mockResolvedValueOnce({ ok: true, data: pageOf([listed("doc-2", "first.pdf", null)], 1) });
+  render(
+    <DocumentsScreen
+      {...props({
+        context: { kind: "visit", id: "visit-1" },
+        contextHeading: "Documents for this visit",
+      })}
+    />,
+  );
+  const toggle = screen.getByRole("button", { name: "Link a document that is already uploaded" });
+  await user.click(toggle);
+  expect(await screen.findByText("No other documents to link.")).toBeInTheDocument();
+  await user.click(toggle);
+  await user.click(toggle);
+  expect(await screen.findByText("first.pdf")).toBeInTheDocument();
+  expect(listDocumentsInBrowser).toHaveBeenLastCalledWith(patientId, 1, 100);
+});
+
 function listed(id: string, filename: string, appointmentId: string | null): DocumentItem {
   return {
     id,

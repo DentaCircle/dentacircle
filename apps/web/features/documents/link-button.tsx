@@ -114,7 +114,8 @@ export function LinkExisting({
   async function onToggle() {
     const next = !isOpen;
     setIsOpen(next);
-    if (next && page === 0) await load(1);
+    // Load on every open: a file may have been linked or unlinked since the last one.
+    if (next) await load(1);
   }
 
   return (
