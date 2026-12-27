@@ -107,6 +107,20 @@ test("due view switch and empty copy", () => {
 
   rerender(
     <QueueScreen
+      status="empty"
+      items={[]}
+      total={0}
+      page={1}
+      pageSize={20}
+      view="all"
+      notice={null}
+    />,
+  );
+  expect(screen.getByText("There are no open recalls.")).toBeInTheDocument();
+  expect(screen.queryByText("No recalls are due.")).not.toBeInTheDocument();
+
+  rerender(
+    <QueueScreen
       status="forbidden"
       items={[]}
       total={0}
