@@ -1,4 +1,4 @@
-import { validationErrors, type ApiError } from "@/lib/api/errors";
+import { type ApiError, UNREACHABLE_MESSAGE, validationErrors } from "@/lib/api/errors";
 
 export type InventoryNotice =
   | "category-added"
@@ -89,7 +89,7 @@ export function inventoryFailure(error: ApiError): FieldMessages {
     return { form: "The change took too long. Try again.", fields: {} };
   }
   if (error.kind === "network") {
-    return { form: "The change could not reach the server. Try again.", fields: {} };
+    return { form: UNREACHABLE_MESSAGE, fields: {} };
   }
   if (error.status === 409 && error.code === "duplicate_name") {
     return { form: NAME_TAKEN, fields: {} };

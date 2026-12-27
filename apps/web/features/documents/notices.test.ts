@@ -20,7 +20,7 @@ test("each failure has its own fixed text", () => {
   expect(uploadFailure(api(422, "validation_error"))).toBe("That file or its name is not valid.");
   expect(uploadFailure(api(500, "internal_error"))).toBe("Something went wrong.");
   expect(uploadFailure({ kind: "network", message: "The API could not be reached." })).toBe(
-    "The upload could not reach the server. Try again.",
+    "Could not reach the server.",
   );
   expect(uploadFailure({ kind: "timeout", message: "The API did not respond in time." })).toBe(
     "The upload took too long. Try again.",

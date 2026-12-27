@@ -14,6 +14,7 @@ import {
   inventoryFailure,
 } from "@/features/inventory/notices";
 import type { BatchRow } from "@/features/inventory/rows";
+import { UNREACHABLE_MESSAGE } from "@/lib/api/errors";
 import {
   createInventoryBatch,
   setInventoryItemStatus,
@@ -50,7 +51,7 @@ export function ItemStatusButton({
       router.push(inventoryItemHref(itemId, next === "inactive" ? "deactivated" : "reactivated"));
       router.refresh();
     } catch {
-      setMessage("The change could not reach the server. Try again.");
+      setMessage(UNREACHABLE_MESSAGE);
     } finally {
       isSubmittingRef.current = false;
       setIsSubmitting(false);
@@ -160,7 +161,7 @@ function BatchFields({
       router.push(afterSave());
       router.refresh();
     } catch {
-      setFormMessage("The change could not reach the server. Try again.");
+      setFormMessage(UNREACHABLE_MESSAGE);
     } finally {
       isSubmittingRef.current = false;
       setIsSubmitting(false);

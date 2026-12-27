@@ -62,7 +62,9 @@ export function QueueScreen({
       {status === "forbidden" ? <p role="alert">You do not have access.</p> : null}
       {status === "error" ? <p role="alert">Recalls could not be loaded.</p> : null}
       {status === "forbidden" ? null : <ViewLinks view={view} />}
-      {status === "empty" ? <p>No recalls are due.</p> : null}
+      {status === "empty" ? (
+        <p>{view === "due" ? "No recalls are due." : "There are no open recalls."}</p>
+      ) : null}
       {status === "ready" ? (
         <>
           <table className="w-full text-left text-sm">

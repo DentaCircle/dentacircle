@@ -6,7 +6,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from "react"
 
 import { PatientWorkspace } from "@/features/patients/patient-workspace";
 import { fetchConnection } from "@/features/messages/connection";
-import { GATEWAY_TIMEOUT_MS } from "@/lib/api/errors";
+import { GATEWAY_TIMEOUT_MS, UNREACHABLE_MESSAGE } from "@/lib/api/errors";
 import type { components } from "@/lib/api/schema";
 import { fetchWithTimeout } from "@/lib/api/transport";
 
@@ -88,7 +88,7 @@ export function Conversation({ patientId, timezone, clinicName }: { patientId: s
         setNumber("");
       }
     } catch {
-      setError("Number could not be linked.");
+      setError(UNREACHABLE_MESSAGE);
     } finally {
       inFlight.current = false;
       setBusy(false);

@@ -81,6 +81,18 @@ def kinds(clinic_id: UUID, patient_id: UUID) -> list[str]:
         return [row.kind for row in rows]
 
 
+def times(clinic: World, kind: str) -> list[datetime]:
+    with Session(get_engine()) as session:
+        rows = session.scalars(
+            select(TimelineEvent.occurred_at).where(
+                TimelineEvent.clinic_id == clinic.clinic_id,
+                TimelineEvent.patient_id == clinic.patient_id,
+                TimelineEvent.kind == kind,
+            )
+        )
+        return list(rows)
+
+
 def book(clinic: World, start: datetime, type_id: UUID | None = None) -> UUID:
     with Session(get_engine()) as session:
         visit = book_appointment(

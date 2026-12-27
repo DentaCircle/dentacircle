@@ -2,11 +2,13 @@
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import update
 from sqlalchemy.orm import Session
 
 from dentacircle.api.shared import MAX_PAGE
 from dentacircle.core.database import get_engine
 from dentacircle.domain.patient import parse_search
+from dentacircle.models.patient import Patient
 from dentacircle.services.patient_service import register_patient
 from dentacircle.services.provisioning_service import create_user, get_or_create_clinic
 from tests.patient_harness import login
@@ -40,6 +42,8 @@ def test_a_short_number_is_not_a_phone_fragment() -> None:
         ("98765", "98765"),
         ("+91 98765 43210", "919876543210"),
         ("(98765) 43210", "9876543210"),
+        ("९८७६५", "98765"),
+        ("९८७६५ ४३२१०", "9876543210"),
     ],
 )
 def test_phone_forms_keep_digits_only(raw: str, digits: str) -> None:
@@ -58,6 +62,10 @@ def test_digits_of_another_script_still_find_the_patient_number() -> None:
     parsed = parse_search("१२")
     assert parsed.mode == "number"
     assert parsed.patient_number == 12
+
+
+def test_a_name_search_keeps_the_digits_of_another_script() -> None:
+    assert parse_search("Sample १२").name_words == ("sample", "१२")
 
 
 def test_several_name_words_keep_their_order_independent_list() -> None:
@@ -166,6 +174,27 @@ def test_phone_search_finds_the_same_patient_from_each_form(api: TestClient) -> 
         found = api.get("/patients", cookies=cookie, params={"q": raw})
         assert [item["full_name"] for item in found.json()["items"]] == ["Sample Ada"]
         assert found.json()["total"] == 1
+
+
+def test_a_phone_entered_in_another_script_is_found_from_either_script(api: TestClient) -> None:
+    _create(api, "Sample Ada", "९८७६५ ४३२१०")
+    cookie = _cookie(api)
+    for raw in ("98765 43210", "९८७६५ ४३२१०", "9876543210"):
+        found = api.get("/patients", cookies=cookie, params={"q": raw})
+        items = found.json()["items"]
+        assert [(item["full_name"], item["phone"]) for item in items] == [
+            ("Sample Ada", "98765 43210")
+        ]
+
+
+def test_a_phone_stored_in_another_script_is_still_found_in_that_script(api: TestClient) -> None:
+    """Rows saved before digits were converted keep the script they were typed in."""
+    _create(api, "Sample Ada", "9876543210")
+    with Session(get_engine()) as session:
+        session.execute(update(Patient).values(phone="९८७६५४३२१०", phone_digits="९८७६५४३२१०"))
+        session.commit()
+    found = api.get("/patients", cookies=_cookie(api), params={"q": "९८७६५"})
+    assert [item["full_name"] for item in found.json()["items"]] == ["Sample Ada"]
 
 
 def test_a_superscript_search_is_an_empty_list_and_not_an_error(api: TestClient) -> None:

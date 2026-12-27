@@ -20,6 +20,8 @@ stops being useful, propose removing it.
   `repositories` (data access) -> `models`. Domain rules live in `domain/` and `services/`.
 - Routes stay thin: parse input, check permission, call one service, return a schema.
   No business rules and no direct DB queries in routes.
+- Routes commit, services do not. Documents and messaging are the exceptions: their
+  services commit, because the save must line up with a stored file or a provider call.
 - Anything external (AI, messaging, storage, telephony, payments) sits behind an interface
   in `integrations/`. Core code never imports a provider SDK directly.
 - Frontend code is grouped by feature under `apps/web/features/`. Shared UI goes in

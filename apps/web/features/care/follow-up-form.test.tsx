@@ -66,6 +66,16 @@ test("a past or distant date shows a plain message", async () => {
   }
 });
 
+test("a dropped request says the server could not be reached", async () => {
+  const user = userEvent.setup();
+  vi.stubGlobal("fetch", vi.fn(() => Promise.reject(new TypeError("failed"))));
+  render(<FollowUpForm patientId={patientId} />);
+  await user.type(screen.getByLabelText("Follow-up date"), "2026-10-24");
+  await user.click(screen.getByRole("button", { name: "Create follow-up" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent("Could not reach the server.");
+  expect(push).not.toHaveBeenCalled();
+});
+
 test("an inactive patient stays on the form", async () => {
   const user = userEvent.setup();
   vi.stubGlobal(

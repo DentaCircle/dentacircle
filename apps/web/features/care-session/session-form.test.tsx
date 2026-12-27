@@ -101,6 +101,20 @@ test("each failure shows the matching notice", async () => {
   }
 });
 
+test("a dropped save says the server could not be reached and stays on the form", async () => {
+  const user = userEvent.setup();
+  push.mockReset();
+  vi.stubGlobal("fetch", vi.fn(() => Promise.reject(new TypeError("failed"))));
+  render(<SessionForm appointmentId="visit-1" plans={PLANS} />);
+  await user.click(
+    within(screen.getByRole("group", { name: "Scaling" })).getByRole("radio", { name: "Started" }),
+  );
+  await user.click(screen.getByRole("button", { name: "Save care session" }));
+  await user.click(screen.getByRole("button", { name: "Yes" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent("Could not reach the server.");
+  expect(push).not.toHaveBeenCalled();
+});
+
 test("a refused save stays on the form", async () => {
   const user = userEvent.setup();
   const cases = [

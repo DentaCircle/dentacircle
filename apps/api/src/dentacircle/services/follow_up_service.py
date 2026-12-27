@@ -382,15 +382,18 @@ def release_booked_follow_up(
     clinic_id: UUID,
     actor_user_id: UUID,
     appointment: Appointment,
+    occurred_at: datetime,
 ) -> None:
-    """Return the booked follow-up for this visit to contacted.
+    """Return the booked follow-up for this visit to contacted, at the time the visit changed.
 
     The caller already holds the patient lock, then the visit lock. `lock_patient` here
     re-takes a lock this transaction owns. The follow-up lock comes next. `due_on` and
     the visit id stay. A visit that is not the booked visit does nothing.
     """
     lock_patient(session, clinic_id, appointment.patient_id)
-    _move_booked_follow_up(session, clinic_id, actor_user_id, appointment.id, "contacted")
+    _move_booked_follow_up(
+        session, clinic_id, actor_user_id, appointment.id, "contacted", occurred_at=occurred_at
+    )
 
 
 def cancel_follow_up(

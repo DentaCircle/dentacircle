@@ -110,7 +110,7 @@ def test_actions_are_audited_without_values(api: TestClient) -> None:
         assert "contacted" not in stored
 
 
-def test_checks_run_session_then_role_then_body_then_missing(api: TestClient) -> None:
+def test_checks_run_session_then_role_then_missing_then_body(api: TestClient) -> None:
     missing = str(uuid4())
     api.cookies.clear()
     assert api.post(f"/recalls/{missing}/book", json={"starts_at": "nope"}).status_code == 401
@@ -120,8 +120,15 @@ def test_checks_run_session_then_role_then_body_then_missing(api: TestClient) ->
         json={"starts_at": "nope"},
     )
     assert denied.status_code == 403
-    bad = api.post(
+    missing_and_bad = api.post(
         f"/recalls/{missing}/book",
+        cookies=_cookie(api, "clinician@x.test"),
+        json={"starts_at": "nope"},
+    )
+    assert missing_and_bad.status_code == 404
+    recall_id, _visit_id = _recall(api)
+    bad = api.post(
+        f"/recalls/{recall_id}/book",
         cookies=_cookie(api, "clinician@x.test"),
         json={"starts_at": "nope"},
     )

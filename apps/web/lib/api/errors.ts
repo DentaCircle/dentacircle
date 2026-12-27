@@ -1,6 +1,8 @@
 export const GENERIC_ERROR_MESSAGE = "The response could not be read.";
 export const NETWORK_ERROR_MESSAGE = "The API could not be reached.";
 export const TIMEOUT_ERROR_MESSAGE = "The API did not respond in time.";
+/** What staff read when a save does not reach the server or gets no answer in time. */
+export const UNREACHABLE_MESSAGE = "Could not reach the server.";
 export const REQUEST_TIMEOUT_MS = 5_000;
 
 /**

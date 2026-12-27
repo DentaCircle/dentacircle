@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { fieldErrors, type PatientField } from "@/features/patients/field-errors";
-import { isForbidden, parseErrorBody } from "@/lib/api/errors";
+import { isForbidden, parseErrorBody, UNREACHABLE_MESSAGE } from "@/lib/api/errors";
 import { fetchWithTimeout, readJson } from "@/lib/api/transport";
 
 const PATIENT_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -87,7 +87,7 @@ export function PatientForm(props: PatientFormProps) {
         }
       }
     } catch {
-      setFormMessage(props.mode === "create" ? UNCERTAIN_SAVE : "Could not reach the server.");
+      setFormMessage(props.mode === "create" ? UNCERTAIN_SAVE : UNREACHABLE_MESSAGE);
     }
 
     isSubmittingRef.current = false;

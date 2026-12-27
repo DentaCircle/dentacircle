@@ -133,7 +133,7 @@ test("a timeout or a dropped request uses the same sentence", async () => {
     vi.stubGlobal("fetch", vi.fn(() => Promise.reject(failure)));
     const view = render(<StatusButton appointmentId="visit-1" returnHref={HREF} target="arrived" />);
     await user.click(screen.getByRole("button", { name: "Mark arrived" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("Something went wrong.");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Could not reach the server.");
     expect(screen.getByRole("button", { name: "Mark arrived" })).toBeEnabled();
     view.unmount();
   }

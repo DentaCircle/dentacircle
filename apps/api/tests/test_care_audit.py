@@ -68,6 +68,21 @@ def test_a_rename_records_the_field_name_and_not_the_value(database: str) -> Non
         assert _NAME not in stored
 
 
+def test_a_rename_to_the_same_name_records_nothing(database: str) -> None:
+    clinic_id, actor_id, patient_id = _world()
+    plan_id, item_id = _plan_and_item(clinic_id, actor_id, patient_id)
+    with Session(get_engine()) as session:
+        plan = rename_plan(session, clinic_id, actor_id, plan_id, f" {_TITLE} ")
+        item = rename_item(session, clinic_id, actor_id, item_id, f" {_NAME} ")
+        session.commit()
+    assert plan.title == _TITLE
+    assert item.name == _NAME
+    with Session(get_engine()) as session:
+        audit = AuditRepository(session, clinic_id)
+        assert [event.action for event in audit.list_for_entity("care_plan", plan_id)] == ["create"]
+        assert [event.action for event in audit.list_for_entity("care_item", item_id)] == ["create"]
+
+
 def test_a_status_change_records_the_field_and_not_the_value(database: str) -> None:
     clinic_id, actor_id, patient_id = _world()
     _plan_id, item_id = _plan_and_item(clinic_id, actor_id, patient_id)

@@ -1,4 +1,4 @@
-import { parseErrorBody } from "@/lib/api/errors";
+import { parseErrorBody, UNREACHABLE_MESSAGE } from "@/lib/api/errors";
 import { fetchWithTimeout, readJson } from "@/lib/api/transport";
 
 /** The queues that can mark a row contacted. Each is also its API path segment. */
@@ -21,7 +21,7 @@ export type ContactedFailure = Exclude<ContactedOutcome, "contacted" | "changed"
 const FAILURE_MESSAGES: Record<ContactedFailure, string> = {
   patient_inactive: "This patient is inactive.",
   forbidden: "You do not have access.",
-  unreachable: "Could not reach the server.",
+  unreachable: UNREACHABLE_MESSAGE,
   failed: "Something went wrong.",
 };
 

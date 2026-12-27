@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import { Button } from "@/components/ui/button";
-import { GATEWAY_TIMEOUT_MS } from "@/lib/api/errors";
+import { GATEWAY_TIMEOUT_MS, UNREACHABLE_MESSAGE } from "@/lib/api/errors";
 import { fetchWithTimeout } from "@/lib/api/transport";
 
 type PatientStatus = "active" | "inactive";
@@ -48,7 +48,7 @@ export function PatientStatusButton({
         setMessage("The status could not be saved.");
       }
     } catch {
-      setMessage("Could not reach the server.");
+      setMessage(UNREACHABLE_MESSAGE);
     }
     isSubmittingRef.current = false;
     setIsSubmitting(false);

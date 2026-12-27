@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { withNotice, type CalendarNotice } from "@/features/calendar/links";
 import { changeAppointmentStatus } from "@/lib/api/client";
-import type { ApiError } from "@/lib/api/errors";
+import { type ApiError, UNREACHABLE_MESSAGE } from "@/lib/api/errors";
 
 export type StatusTarget = "arrived" | "in_progress" | "completed" | "no_show";
 
@@ -140,7 +140,7 @@ export function StatusButton({
 }
 
 function failureMessage(error: ApiError): string {
-  if (error.kind !== "api") return "Something went wrong.";
+  if (error.kind !== "api") return UNREACHABLE_MESSAGE;
   if (error.status === 403) return "You do not have access.";
   if (error.status === 422 && error.message.includes("not_today")) {
     return "Arrived can only be set on the day of the visit.";

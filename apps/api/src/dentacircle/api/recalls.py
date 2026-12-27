@@ -177,15 +177,11 @@ def post_contacted(
 
 @router.post("/recalls/{recall_id}/book", status_code=201, responses=_BOOK_ERRORS)
 def post_book(
-    recall_id: UUID,
+    recall_id: Annotated[UUID, Depends(_recall_for_write)],
     body: RecallBookBody,
     user: Annotated[CurrentUser, Depends(can_use)],
     session: SessionDep,
 ) -> AppointmentResponse:
-    try:
-        recall_in_clinic(session, user.clinic.id, recall_id)
-    except RecallNotFoundError:
-        raise HTTPException(status_code=404) from None
     try:
         created = book_recall(
             session,
