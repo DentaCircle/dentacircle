@@ -34,15 +34,6 @@ def recall_due_on(completed_at: datetime, zone: ZoneInfo, months: int) -> date:
     return add_months(completed_at.astimezone(zone).date(), months)
 
 
-def recall_timing(due_on: date, today: date) -> str:
-    """overdue, due_today, or upcoming from the stored date and clinic-local today."""
-    if due_on < today:
-        return "overdue"
-    if due_on == today:
-        return "due_today"
-    return "upcoming"
-
-
 def recall_months_problem(months: int | None) -> str | None:
     """Why this interval is not allowed. None when it is empty or from 1 to 60."""
     if months is None:

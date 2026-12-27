@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 from dentacircle.core.database import clear_engine, get_engine
 from dentacircle.main import create_app
 from dentacircle.services.provisioning_service import create_user, get_or_create_clinic
-from tests.test_migrations import _config
+from tests.support import alembic_config
 
 PASSWORD = "synthetic-password-marker"
 USERS = {
@@ -26,7 +26,7 @@ USERS = {
 def patient_api(database_url: str, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
     monkeypatch.setenv("DATABASE_URL", database_url)
     monkeypatch.setenv("COOKIE_SECURE", "false")
-    command.upgrade(_config(), "head")
+    command.upgrade(alembic_config(), "head")
     clear_engine()
     with Session(get_engine()) as session:
         clinic = get_or_create_clinic(session, "Synthetic Clinic")

@@ -10,8 +10,6 @@ from dentacircle.integrations.messaging.base import Connection, IncomingText, Se
 from dentacircle.services.messaging_service import ContactConflict, link_contact, send_message
 from tests.timeline_support import world
 
-pytest_plugins = ["tests.timeline_support"]
-
 
 class FakeProvider:
     def __init__(self) -> None:
@@ -106,7 +104,7 @@ def test_incoming_is_deduplicated_and_unknown_is_ignored(database: str) -> None:
     from sqlalchemy import func, select
 
     from dentacircle.models.messaging import Message
-    from dentacircle.services.messaging_service import receive_message
+    from tests.support import receive_message
 
     clinic = world()
     with Session(get_engine(), expire_on_commit=False) as session:
@@ -185,7 +183,7 @@ def test_attempt_and_audit_exist_before_dispatch_and_state_is_audited(database: 
 
 def test_incoming_does_not_change_timeline_and_inactive_history_remains(database: str) -> None:
     from dentacircle.models.patient import Patient
-    from dentacircle.services.messaging_service import receive_message
+    from tests.support import receive_message
     from tests.timeline_support import kinds
 
     clinic = world()
@@ -282,7 +280,7 @@ def test_concurrent_callback_deduplicates_before_acknowledgement(database: str) 
     from sqlalchemy import func, select
 
     from dentacircle.models.messaging import Message
-    from dentacircle.services.messaging_service import receive_message
+    from tests.support import receive_message
 
     clinic = world()
     with Session(get_engine(), expire_on_commit=False) as session:

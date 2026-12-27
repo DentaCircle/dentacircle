@@ -19,13 +19,13 @@ from dentacircle.services.clinic_day_service import (
     replace_clinic_day,
 )
 from dentacircle.services.provisioning_service import get_or_create_clinic
-from tests.test_migrations import _config
+from tests.support import alembic_config
 
 
 @pytest.fixture
 def migrated(throwaway_database_url: str, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("DATABASE_URL", throwaway_database_url)
-    command.upgrade(_config(), "head")
+    command.upgrade(alembic_config(), "head")
 
 
 def test_effective_duration_uses_the_type_then_the_clinic_default(

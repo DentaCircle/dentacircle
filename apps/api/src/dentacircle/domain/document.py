@@ -88,11 +88,6 @@ def content_disposition(disposition: str, filename: str) -> str:
     return f"{disposition}; filename=\"{fallback}\"; filename*=UTF-8''{quote(filename, safe='')}"
 
 
-def attachment_disposition(filename: str) -> str:
-    """Content-Disposition for a download. The name is only a label, never a path."""
-    return content_disposition("attachment", filename)
-
-
 def is_inline_image(content_type: str) -> bool:
     """PNG and JPEG are shown with a sandbox policy. PDF is not."""
     return content_type in (PNG, JPEG)

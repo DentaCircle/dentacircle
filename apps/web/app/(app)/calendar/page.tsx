@@ -5,7 +5,8 @@ import { CalendarScreen } from "@/features/calendar/calendar-screen";
 import { datesInView, readCalendarQuery } from "@/features/calendar/links";
 import { requireUser } from "@/features/auth/current-user";
 import { sessionCookieHeader } from "@/features/patients/session";
-import { getClinicDay, listAppointments, listClinicians, type ApiResult } from "@/lib/api/client";
+import { getClinicDay, listAppointments, listClinicians } from "@/lib/api/client";
+import { isForbidden } from "@/lib/api/errors";
 
 export const dynamic = "force-dynamic";
 
@@ -20,7 +21,9 @@ export default async function CalendarPage({ searchParams }: CalendarPageProps) 
   const cookie = await sessionCookieHeader();
   const [clinicians, day] = await Promise.all([listClinicians(cookie), getClinicDay(cookie)]);
   if (!clinicians.ok || !day.ok) {
-    return <CalendarScreen status={isForbidden(clinicians) || isForbidden(day) ? "forbidden" : "error"} />;
+    const forbidden =
+      (!clinicians.ok && isForbidden(clinicians.error)) || (!day.ok && isForbidden(day.error));
+    return <CalendarScreen status={forbidden ? "forbidden" : "error"} />;
   }
   let today: string;
   try {
@@ -38,7 +41,7 @@ export default async function CalendarPage({ searchParams }: CalendarPageProps) 
   const last = dates[dates.length - 1];
   if (first === undefined || last === undefined) return <CalendarScreen status="error" />;
   const listed = await listAppointments(cookie, first, last, query.clinician);
-  if (!listed.ok) return <CalendarScreen status={isForbidden(listed) ? "forbidden" : "error"} />;
+  if (!listed.ok) return <CalendarScreen status={isForbidden(listed.error) ? "forbidden" : "error"} />;
   const days = buildDays(dates, listed.data, today);
   if (days === null) return <CalendarScreen status="error" />;
   return (
@@ -55,8 +58,4 @@ export default async function CalendarPage({ searchParams }: CalendarPageProps) 
       timezone={day.data.timezone}
     />
   );
-}
-
-function isForbidden<T>(result: ApiResult<T>): boolean {
-  return !result.ok && result.error.kind === "api" && result.error.status === 403;
 }

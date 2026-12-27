@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { Pagination } from "@/components/pagination";
 import { inventoryItemHref } from "@/features/inventory/links";
 import type { HistoryView } from "@/features/inventory/rows";
 
@@ -55,18 +56,13 @@ export function HistoryPanel({ itemId, history }: { itemId: string; history: His
               ))}
             </tbody>
           </table>
-          <nav aria-label="Stock history pages" className="flex gap-3">
-            {history.page > 1 ? (
-              <Link href={inventoryItemHref(itemId, undefined, history.page - 1)}>Previous</Link>
-            ) : (
-              <span>Previous</span>
-            )}
-            {history.page * history.pageSize < history.total ? (
-              <Link href={inventoryItemHref(itemId, undefined, history.page + 1)}>Next</Link>
-            ) : (
-              <span>Next</span>
-            )}
-          </nav>
+          <Pagination
+            page={history.page}
+            pageSize={history.pageSize}
+            total={history.total}
+            hrefFor={(target) => inventoryItemHref(itemId, undefined, target)}
+            label="Stock history pages"
+          />
         </>
       ) : null}
     </section>

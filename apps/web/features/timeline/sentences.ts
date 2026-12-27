@@ -1,4 +1,3 @@
-import { formatDueOn } from "@/features/care/follow-up-line";
 import type {
   TimelineCareItemSubject,
   TimelineFollowUpSubject,
@@ -9,6 +8,7 @@ import type {
   TimelineSessionSubject,
   TimelineVisitSubject,
 } from "@/lib/api/client";
+import { formatDueOn } from "@/lib/dates";
 
 const VISIT_LEAD: Record<string, string> = {
   visit_booked: "Visit booked",

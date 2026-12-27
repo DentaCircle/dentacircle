@@ -1,11 +1,9 @@
 """The M3 loop through the HTTP routes: follow-up, recall, queues, release, and timeline."""
 
-from collections.abc import Iterator
 from datetime import UTC, date, datetime, timedelta
 from typing import TypedDict, cast
 from uuid import UUID
 
-import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import text
 from sqlalchemy.orm import Session
@@ -14,7 +12,7 @@ from dentacircle.core.database import get_engine
 from dentacircle.domain.recall import add_months
 from dentacircle.domain.timeline import TIMELINE_KINDS
 from dentacircle.services.provisioning_service import create_user, get_or_create_clinic
-from tests.patient_harness import PASSWORD, login, patient_api
+from tests.patient_harness import PASSWORD, login
 from tests.support import CLINIC_ZONE, next_open_slot, place_visit_today, post_visit_status
 
 # Newest first, after the Scaling visit, the follow-up visit, and the recall visit.
@@ -72,12 +70,6 @@ class _RecallRow(TypedDict):
     due_on: str
     recall_type: _TypeName
     patient: _Party
-
-
-@pytest.fixture
-def api(throwaway_database_url: str, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
-    with patient_api(throwaway_database_url, monkeypatch) as client:
-        yield client
 
 
 def test_the_scaling_loop_covers_queues_recalls_and_the_timeline(api: TestClient) -> None:

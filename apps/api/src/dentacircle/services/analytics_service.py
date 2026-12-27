@@ -1,17 +1,16 @@
 """Clinic-local appointment and recorded-attendance reports."""
 
 from dataclasses import dataclass
-from datetime import UTC, date, datetime, timedelta
-from typing import Literal
+from datetime import UTC, date, datetime
 from uuid import UUID
 from zoneinfo import ZoneInfo
 
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
+from dentacircle.domain.report_range import Group, bucket_edges, validate_range
 from dentacircle.repositories.analytics_repository import read_visits
 
-Group = Literal["day", "week", "month"]
 ATTENDED = {"arrived", "in_progress", "completed"}
 
 
@@ -53,31 +52,6 @@ class Report(BaseModel):
     group_by: Group
     summary: Metrics
     buckets: list[Bucket]
-
-
-def validate_range(start: date | None, end: date | None, today: date) -> tuple[date, date]:
-    if start is None and end is None:
-        return today - timedelta(days=29), today
-    if start is None or end is None or start > end or end > today or (end - start).days >= 366:
-        raise ValueError("invalid_range")
-    return start, end
-
-
-def bucket_edges(start: date, end: date, group: Group) -> list[tuple[date, date]]:
-    """Chronological day, Monday-Sunday week or calendar month buckets, clipped to the range."""
-    edges: list[tuple[date, date]] = []
-    cursor = start
-    while cursor <= end:
-        if group == "day":
-            last = cursor
-        elif group == "week":
-            last = cursor + timedelta(days=6 - cursor.weekday())
-        else:
-            last = (cursor.replace(day=28) + timedelta(days=4)).replace(day=1) - timedelta(days=1)
-        last = min(last, end)
-        edges.append((cursor, last))
-        cursor = last + timedelta(days=1)
-    return edges
 
 
 def _metrics(

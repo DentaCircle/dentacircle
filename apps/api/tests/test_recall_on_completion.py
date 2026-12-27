@@ -32,7 +32,7 @@ from dentacircle.services.audit_service import record as record_audit
 from dentacircle.services.care_service import add_item, create_plan
 from dentacircle.services.patient_service import register_patient, set_patient_status
 from dentacircle.services.provisioning_service import create_user, get_or_create_clinic
-from tests.test_migrations import _config
+from tests.support import alembic_config
 
 _ZONE = ZoneInfo("Asia/Kolkata")
 _ROLES = ["clinician"]
@@ -43,7 +43,7 @@ _UTC_EVENING = datetime(2026, 10, 20, 20, 30, tzinfo=ZoneInfo("UTC"))
 @pytest.fixture
 def database(throwaway_database_url: str, monkeypatch: pytest.MonkeyPatch) -> str:
     monkeypatch.setenv("DATABASE_URL", throwaway_database_url)
-    command.upgrade(_config(), "head")
+    command.upgrade(alembic_config(), "head")
     clear_engine()
     _PHONE["n"] = 1
     _SLOT["n"] = 0

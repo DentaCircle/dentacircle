@@ -14,8 +14,6 @@ from dentacircle.services.lab_work_service import change_lab_status, create_lab_
 from dentacircle.services.patient_service import set_patient_status
 from tests.timeline_support import NOW, World, kinds, world
 
-pytest_plugins = ["tests.timeline_support"]
-
 _TODAY = date(2026, 10, 12)
 _LATER = date(2026, 10, 20)
 

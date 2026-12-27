@@ -1,9 +1,5 @@
 "use client";
 
-import { useRef, useState, type FormEvent, type ReactNode } from "react";
-import { useRouter } from "next/navigation";
-
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { inventoryItemHref } from "@/features/inventory/links";
@@ -14,6 +10,7 @@ import {
   NEGATIVE_CHANGE,
   inventoryFailure,
 } from "@/features/inventory/notices";
+import { SaveForm } from "@/features/inventory/save-form";
 import { adjustInventoryBatch, restockInventoryBatch } from "@/lib/api/client";
 
 const REASONS = [
@@ -24,7 +21,7 @@ const REASONS = [
 
 export function AddStockForm({ itemId, batchId }: { itemId: string; batchId: string }) {
   return (
-    <StockForm
+    <SaveForm
       idPrefix={`restock-${batchId}`}
       button="Add stock"
       fields={
@@ -43,14 +40,14 @@ export function AddStockForm({ itemId, batchId }: { itemId: string; batchId: str
         if (!result.ok) return inventoryFailure(result.error);
         return "saved";
       }}
-      afterSave={() => inventoryItemHref(itemId, "stock-added")}
+      afterSave={inventoryItemHref(itemId, "stock-added")}
     />
   );
 }
 
 export function AdjustForm({ itemId, batchId }: { itemId: string; batchId: string }) {
   return (
-    <StockForm
+    <SaveForm
       idPrefix={`adjust-${batchId}`}
       button="Adjust"
       fields={
@@ -105,7 +102,7 @@ export function AdjustForm({ itemId, batchId }: { itemId: string; batchId: strin
         if (!result.ok) return inventoryFailure(result.error);
         return "saved";
       }}
-      afterSave={() => inventoryItemHref(itemId, "stock-adjusted")}
+      afterSave={inventoryItemHref(itemId, "stock-adjusted")}
     />
   );
 }
@@ -116,93 +113,5 @@ function QuantityField({ id, label, name }: { id: string; label: string; name: s
       <Label htmlFor={id}>{label}</Label>
       <Input id={id} name={name} inputMode="numeric" className="w-36" />
     </div>
-  );
-}
-
-function StockForm({
-  idPrefix,
-  button,
-  fields,
-  validate,
-  onSave,
-  afterSave,
-}: {
-  idPrefix: string;
-  button: string;
-  fields: ReactNode;
-  validate: (data: FormData) => Record<string, string> | null;
-  onSave: (
-    data: FormData,
-  ) => Promise<"saved" | { form: string | null; fields: Record<string, string> }>;
-  afterSave: () => string;
-}) {
-  const router = useRouter();
-  const isSubmittingRef = useRef(false);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [formMessage, setFormMessage] = useState<string | null>(null);
-  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
-
-  async function onSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (isSubmittingRef.current) return;
-    const form = event.currentTarget;
-    const data = new FormData(form);
-    const local = validate(data);
-    if (local !== null) {
-      setFieldErrors(local);
-      setFormMessage(null);
-      return;
-    }
-    isSubmittingRef.current = true;
-    setIsSubmitting(true);
-    setFormMessage(null);
-    setFieldErrors({});
-    try {
-      const result = await onSave(data);
-      if (result !== "saved") {
-        setFormMessage(result.form);
-        setFieldErrors(result.fields);
-        return;
-      }
-      form.reset();
-      router.push(afterSave());
-      router.refresh();
-    } catch {
-      setFormMessage("The change could not reach the server. Try again.");
-    } finally {
-      isSubmittingRef.current = false;
-      setIsSubmitting(false);
-    }
-  }
-
-  return (
-    <form onSubmit={onSubmit} className="flex flex-wrap items-end gap-2" data-form={idPrefix}>
-      {fields}
-      <Button type="submit" disabled={isSubmitting}>
-        {button}
-      </Button>
-      <FieldErrors errors={fieldErrors} />
-      {formMessage === null ? null : <Alert text={formMessage} />}
-    </form>
-  );
-}
-
-function FieldErrors({ errors }: { errors: Record<string, string> }) {
-  const messages = Object.values(errors);
-  if (messages.length === 0) return null;
-  return (
-    <>
-      {messages.map((message) => (
-        <Alert key={message} text={message} />
-      ))}
-    </>
-  );
-}
-
-function Alert({ text }: { text: string }) {
-  return (
-    <p role="alert" className="text-sm text-destructive">
-      {text}
-    </p>
   );
 }

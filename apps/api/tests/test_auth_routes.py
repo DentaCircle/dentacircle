@@ -12,7 +12,7 @@ from dentacircle.core.database import get_engine
 from dentacircle.core.security import hash_token
 from dentacircle.models.auth_session import AuthSession
 from dentacircle.services.provisioning_service import create_user, get_or_create_clinic
-from tests.test_migrations import _config
+from tests.support import alembic_config
 
 _PASSWORD = "synthetic-password-marker"
 _EMAIL = "a@x.test"
@@ -23,7 +23,7 @@ def api(throwaway_database_url: str, monkeypatch: pytest.MonkeyPatch) -> TestCli
     monkeypatch.setenv("DATABASE_URL", throwaway_database_url)
     monkeypatch.setenv("COOKIE_SECURE", "false")
     monkeypatch.setenv("SESSION_TTL_HOURS", "12")
-    command.upgrade(_config(), "head")
+    command.upgrade(alembic_config(), "head")
     from dentacircle.core.database import clear_engine
     from dentacircle.main import create_app
 

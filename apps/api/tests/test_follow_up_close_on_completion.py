@@ -25,7 +25,7 @@ from dentacircle.services.follow_up_service import (
 )
 from dentacircle.services.patient_service import register_patient, set_patient_status
 from dentacircle.services.provisioning_service import create_user, get_or_create_clinic
-from tests.test_migrations import _config
+from tests.support import alembic_config, set_follow_up_status
 
 _ZONE = ZoneInfo("Asia/Kolkata")
 _BEFORE = datetime(2026, 10, 20, 9, 0, tzinfo=_ZONE)
@@ -37,7 +37,7 @@ _CHOSEN = date(2026, 10, 25)
 @pytest.fixture
 def database(throwaway_database_url: str, monkeypatch: pytest.MonkeyPatch) -> str:
     monkeypatch.setenv("DATABASE_URL", throwaway_database_url)
-    command.upgrade(_config(), "head")
+    command.upgrade(alembic_config(), "head")
     clear_engine()
     _PHONE["n"] = 1
     _SLOT["n"] = 0
@@ -101,7 +101,7 @@ def test_scheduled_and_contacted_are_not_closed_by_completion(database: str) -> 
         _item(clinic_id, actor_id, patient_id)
         follow_up_id, due_on = _scheduled(clinic_id, actor_id, patient_id)
         if status == "contacted":
-            _set_status(follow_up_id, "contacted")
+            set_follow_up_status(follow_up_id, "contacted")
         visit_id = _other_visit(clinic_id, actor_id, patient_id, type_id)
         _complete(clinic_id, actor_id, visit_id)
         rows = _rows(patient_id)
@@ -361,15 +361,6 @@ def _visit_status(visit_id: UUID) -> str:
         visit = session.get(Appointment, visit_id)
     assert visit is not None
     return visit.status
-
-
-def _set_status(follow_up_id: UUID, status: str) -> None:
-    with Session(get_engine()) as session:
-        session.execute(
-            text("UPDATE follow_up SET status = :status WHERE id = :id"),
-            {"status": status, "id": follow_up_id},
-        )
-        session.commit()
 
 
 def _set_closed(follow_up_id: UUID, status: str, visit_id: UUID) -> None:

@@ -7,7 +7,11 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from pydantic import BaseModel, ConfigDict
 
-from dentacircle.api.appointments import AppointmentResponse, appointment_response
+from dentacircle.api.appointments import (
+    AppointmentResponse,
+    appointment_response,
+    booking_conflict,
+)
 from dentacircle.api.shared import MAX_PAGE, ErrorResponse, OffsetDatetime, body_field_error
 from dentacircle.core.access import SessionDep, require_roles
 from dentacircle.core.errors import CodedHttpError
@@ -21,10 +25,10 @@ from dentacircle.services.auth_service import CurrentUser
 from dentacircle.services.clinic_day_service import ClinicNotFoundError
 from dentacircle.services.patient_service import DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE
 from dentacircle.services.recall_service import (
-    PatientInactiveError,
     RecallInvalidStatusError,
     RecallListItem,
     RecallNotFoundError,
+    RecallPatientInactiveError,
     book_recall,
     cancel_recall,
     get_recall_queue_item,
@@ -163,7 +167,7 @@ def post_contacted(
         raise HTTPException(status_code=404) from None
     except ClinicNotFoundError:
         raise HTTPException(status_code=404) from None
-    except PatientInactiveError:
+    except RecallPatientInactiveError:
         raise CodedHttpError(409, "patient_inactive", "This patient is inactive.") from None
     except RecallInvalidStatusError:
         raise CodedHttpError(409, "invalid_status", "This recall has already changed.") from None
@@ -199,16 +203,12 @@ def post_book(
         raise HTTPException(status_code=404) from None
     except ClinicNotFoundError:
         raise HTTPException(status_code=404) from None
-    except PatientInactiveError:
+    except RecallPatientInactiveError:
         raise CodedHttpError(409, "patient_inactive", "This patient is inactive.") from None
     except RecallInvalidStatusError:
         raise CodedHttpError(409, "invalid_status", "This recall has already changed.") from None
-    except SlotTakenError:
-        raise CodedHttpError(409, "slot_taken", "That time was just taken.") from None
-    except PatientBusyError:
-        raise CodedHttpError(
-            409, "patient_busy", "That patient already has an appointment then."
-        ) from None
+    except (SlotTakenError, PatientBusyError) as exc:
+        raise booking_conflict(exc) from None
     session.commit()
     return appointment_response(created)
 
@@ -223,7 +223,7 @@ def post_cancel(
         cancel_recall(session, user.clinic.id, user.id, recall_id)
     except RecallNotFoundError:
         raise HTTPException(status_code=404) from None
-    except PatientInactiveError:
+    except RecallPatientInactiveError:
         raise CodedHttpError(409, "patient_inactive", "This patient is inactive.") from None
     except RecallInvalidStatusError:
         raise CodedHttpError(409, "invalid_status", "This recall has already changed.") from None

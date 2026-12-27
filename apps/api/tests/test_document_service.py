@@ -34,8 +34,6 @@ from dentacircle.services.provisioning_service import create_user, get_or_create
 from dentacircle.services.timeline_service import DocumentSubject, list_timeline
 from tests.timeline_support import AT_START, NOW, World, book, world
 
-pytest_plugins = ["tests.timeline_support"]
-
 _PDF = b"%PDF-1.7\nsynthetic body"
 _PNG = b"\x89PNG\r\n\x1a\nsynthetic body"
 _NAME = "Synthetic Report.pdf"

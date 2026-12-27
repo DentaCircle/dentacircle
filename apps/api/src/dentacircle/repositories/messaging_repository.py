@@ -7,7 +7,6 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from dentacircle.integrations.messaging.base import IncomingText
-from dentacircle.models.app_user import AppUser
 from dentacircle.models.messaging import Message, MessagingContact
 from dentacircle.models.patient import Patient
 
@@ -34,6 +33,31 @@ class MessagingRepository:
                 MessagingContact.clinic_id == self.clinic_id,
                 MessagingContact.account_key == account,
                 MessagingContact.number == number,
+            )
+        )
+
+    def contact_for_reply(self, contact_id: UUID, account_key: str) -> MessagingContact | None:
+        """The contact a queued reply goes to, locked."""
+        return self.session.scalar(
+            select(MessagingContact)
+            .where(
+                MessagingContact.clinic_id == self.clinic_id,
+                MessagingContact.id == contact_id,
+                MessagingContact.account_key == account_key,
+            )
+            .with_for_update()
+        )
+
+    def message(self, message_id: UUID) -> Message | None:
+        return self.session.scalar(
+            select(Message).where(Message.clinic_id == self.clinic_id, Message.id == message_id)
+        )
+
+    def reply_to(self, message_id: UUID) -> Message | None:
+        """The automatic reply this inbound message caused."""
+        return self.session.scalar(
+            select(Message).where(
+                Message.clinic_id == self.clinic_id, Message.caused_by_message_id == message_id
             )
         )
 
@@ -154,8 +178,3 @@ class MessagingRepository:
             .limit(page_size)
         ).all()
         return [(patient, message, count, state) for patient, message, count, state in rows], total
-
-    def actor(self, user_id: UUID) -> AppUser | None:
-        return self.session.scalar(
-            select(AppUser).where(AppUser.clinic_id == self.clinic_id, AppUser.id == user_id)
-        )

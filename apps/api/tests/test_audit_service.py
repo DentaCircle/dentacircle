@@ -6,11 +6,10 @@ from uuid import UUID, uuid4
 from zoneinfo import ZoneInfo
 
 import pytest
-from alembic import command
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from dentacircle.core.database import clear_engine, get_engine
+from dentacircle.core.database import get_engine
 from dentacircle.domain.audit import AUDIT_PAGE_SIZE
 from dentacircle.models.audit_event import AuditEvent
 from dentacircle.models.clinic import Clinic
@@ -25,17 +24,8 @@ from dentacircle.services.audit_service import (
     list_events,
 )
 from dentacircle.services.provisioning_service import create_user, get_or_create_clinic
-from tests.test_migrations import _config
 
 TODAY = date(2026, 6, 15)
-
-
-@pytest.fixture
-def database(throwaway_database_url: str, monkeypatch: pytest.MonkeyPatch) -> str:
-    monkeypatch.setenv("DATABASE_URL", throwaway_database_url)
-    command.upgrade(_config(), "head")
-    clear_engine()
-    return throwaway_database_url
 
 
 def _clinic(name: str) -> tuple[UUID, UUID, ZoneInfo]:

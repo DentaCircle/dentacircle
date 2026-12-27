@@ -17,7 +17,7 @@ from dentacircle.repositories.automatic_dispatch_repository import AutomaticDisp
 from dentacircle.repositories.patient_repository import PatientRepository, send_status_gate
 from dentacircle.services.audit_service import record
 from dentacircle.services.whatsapp_actor import WhatsAppActor
-from dentacircle.services.whatsapp_booking_service import BookingResultUnavailable
+from dentacircle.services.whatsapp_booking_result import BookingResultUnavailable
 
 DispatchResult = Literal["busy", "idle", "sent", "superseded"]
 Guard = Callable[[Session, Message], str | None]

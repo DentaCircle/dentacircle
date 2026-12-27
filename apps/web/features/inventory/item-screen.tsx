@@ -69,7 +69,7 @@ export function InventoryItemScreen({
                 categories={categories}
                 initial={{
                   name: item.name,
-                  categoryId: categoryId(categories, item.categoryName),
+                  categoryId: item.categoryId,
                   unit: item.unit,
                   threshold: String(item.threshold),
                 }}
@@ -144,8 +144,4 @@ export function InventoryItemScreen({
       ) : null}
     </section>
   );
-}
-
-function categoryId(categories: CategoryOption[], name: string): string {
-  return categories.find((category) => category.name === name)?.id ?? "";
 }

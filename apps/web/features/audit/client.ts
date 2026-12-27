@@ -1,4 +1,5 @@
 import type { components } from "@/lib/api/schema";
+import { isObject } from "@/lib/is-object";
 
 export type AuditItem = components["schemas"]["AuditItem"];
 export type AuditPage = components["schemas"]["AuditPage"];
@@ -10,7 +11,7 @@ export type AuditResult =
   | { kind: "unavailable" };
 
 const FILTER_KEYS = ["from", "to", "entity_type", "action"] as const;
-const REQUEST_TIMEOUT_MS = 10_000;
+const AUDIT_TIMEOUT_MS = 10_000;
 
 /** The API decides access; this only avoids a request that would be refused. */
 export function canReadAudit(roles: readonly string[]): boolean {
@@ -43,7 +44,7 @@ export async function fetchAuditPage(filters: AuditFilters, cursor: string | nul
   try {
     const response = await fetch(`/api/audit-events${query === "" ? "" : `?${query}`}`, {
       cache: "no-store",
-      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+      signal: AbortSignal.timeout(AUDIT_TIMEOUT_MS),
     });
     if (response.status === 422) return { kind: "invalid" };
     if (response.status === 403) return { kind: "forbidden" };
@@ -73,8 +74,4 @@ function isAuditItem(value: unknown): boolean {
     isObject(value.actor) &&
     (value.actor.kind === "whatsapp" || (value.actor.kind === "staff" && typeof value.actor.name === "string"))
   );
-}
-
-function isObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }

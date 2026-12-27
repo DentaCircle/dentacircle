@@ -71,6 +71,14 @@ export function calendarHref(query: {
   return `/calendar?${params.toString()}`;
 }
 
+/** The same calendar view with a notice, for the page to show after a change. */
+export function withNotice(href: string, notice: CalendarNotice): string {
+  const query = href.includes("?") ? href.slice(href.indexOf("?") + 1) : "";
+  const params = new URLSearchParams(query);
+  params.set("notice", notice);
+  return `/calendar?${params.toString()}`;
+}
+
 export function stepDate(date: string, view: CalendarViewMode, direction: -1 | 1): string {
   const days = view === "week" ? 7 : 1;
   return addCalendarDays(date, direction * days);

@@ -10,6 +10,7 @@ import { wallTime } from "@/features/appointments/wall-time";
 import { requireUser } from "@/features/auth/current-user";
 import { sessionCookieHeader } from "@/features/patients/session";
 import { getAppointment, getCareSession, listCarePlans, type CarePlan } from "@/lib/api/client";
+import { isForbidden, isNotFound, type ApiError } from "@/lib/api/errors";
 
 export const dynamic = "force-dynamic";
 
@@ -108,9 +109,9 @@ function empty(
 
 function failure(
   appointmentId: string,
-  error: { kind: string; status?: number },
+  error: ApiError,
 ): Omit<CareSessionScreenProps, "notice"> {
-  if (error.kind === "api" && error.status === 403) return empty(appointmentId, "forbidden");
-  if (error.kind === "api" && error.status === 404) return empty(appointmentId, "not-found");
+  if (isForbidden(error)) return empty(appointmentId, "forbidden");
+  if (isNotFound(error)) return empty(appointmentId, "not-found");
   return empty(appointmentId, "error");
 }

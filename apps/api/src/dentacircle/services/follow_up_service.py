@@ -9,10 +9,11 @@ from uuid import UUID, uuid4
 from zoneinfo import ZoneInfo
 
 from psycopg.errors import UniqueViolation
-from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from dentacircle.domain.due_timing import due_timing
+from dentacircle.domain.field_error import FieldError
 from dentacircle.domain.follow_up import (
     BOOKABLE_STATUSES,
     CANCELLABLE_STATUSES,
@@ -21,7 +22,6 @@ from dentacircle.domain.follow_up import (
     OPEN_FOLLOW_UP_STATUSES,
     due_date,
     due_on_problem,
-    follow_up_timing,
     needs_follow_up,
 )
 from dentacircle.domain.patient import display_id
@@ -43,16 +43,11 @@ if TYPE_CHECKING:
     from dentacircle.services.appointment_service import AppointmentView
 
 
-class FollowUpFieldError(Exception):
+class FollowUpFieldError(FieldError):
     """One field failed a rule. `code` is a validation name and carries no submitted value."""
 
-    def __init__(self, field: str, code: str) -> None:
-        self.field = field
-        self.code = code
-        super().__init__(code)
 
-
-class PatientInactiveError(Exception):
+class FollowUpPatientInactiveError(Exception):
     """A follow-up cannot be created or updated for an inactive patient."""
 
 
@@ -258,7 +253,7 @@ def create_manual_follow_up(
     if problem is not None:
         raise FollowUpFieldError("due_on", problem)
     if patient.status != "active":
-        raise PatientInactiveError
+        raise FollowUpPatientInactiveError
     repository = FollowUpRepository(session, clinic_id)
     if repository.get_open(patient.id) is not None:
         raise FollowUpOpenError
@@ -407,7 +402,7 @@ def cancel_follow_up(
     """Lock the patient, then the follow-up, and cancel an open row. The visit stays."""
     row, patient = _locked_row(session, clinic_id, follow_up_id)
     if patient.status != "active":
-        raise PatientInactiveError
+        raise FollowUpPatientInactiveError
     if row.status not in CANCELLABLE_STATUSES:
         raise FollowUpInvalidStatusError
     row.status = "cancelled"
@@ -477,7 +472,7 @@ def mark_contacted(
     """Lock the patient, then the follow-up, and move scheduled to contacted."""
     row, patient = _locked_row(session, clinic_id, follow_up_id)
     if patient.status != "active":
-        raise PatientInactiveError
+        raise FollowUpPatientInactiveError
     if row.status not in CONTACTABLE_STATUSES:
         raise FollowUpInvalidStatusError
     row.status = "contacted"
@@ -519,7 +514,7 @@ def book_follow_up(
     row, patient = _locked_row(session, clinic_id, follow_up_id)
     require_patient(session, actor_user_id, clinic_id, patient.id)
     if patient.status != "active":
-        raise PatientInactiveError
+        raise FollowUpPatientInactiveError
     if row.status not in BOOKABLE_STATUSES:
         raise FollowUpInvalidStatusError
     appointment = book_appointment(
@@ -561,17 +556,14 @@ def _locked_row(session: Session, clinic_id: UUID, follow_up_id: UUID) -> tuple[
     The first read is the patient id only, so the session does not cache a stale
     follow-up row that would hide a concurrent status change.
     """
-    patient_id = session.scalar(
-        select(FollowUp.patient_id).where(
-            FollowUp.clinic_id == clinic_id, FollowUp.id == follow_up_id
-        )
-    )
+    repository = FollowUpRepository(session, clinic_id)
+    patient_id = repository.patient_id_for(follow_up_id)
     if patient_id is None:
         raise FollowUpNotFoundError
     patient = PatientRepository(session, clinic_id).get(patient_id, lock=True)
     if patient is None:
         raise RuntimeError("follow-up points at a missing patient")
-    row = FollowUpRepository(session, clinic_id).get(follow_up_id, lock=True)
+    row = repository.get(follow_up_id, lock=True)
     if row is None:
         raise FollowUpNotFoundError
     return row, patient
@@ -593,7 +585,7 @@ def _queue_item(row: FollowUp, patient: Patient, today: date) -> FollowUpQueueIt
         id=row.id,
         status=row.status,
         due_on=row.due_on,
-        timing=follow_up_timing(row.due_on, today),
+        timing=due_timing(row.due_on, today),
         patient=FollowUpPatientView(
             id=patient.id,
             display_id=display_id(patient.patient_number),

@@ -1,6 +1,5 @@
 """POST /follow-ups/{id}/contacted: scheduled to contacted, no undo, audit, roles."""
 
-from collections.abc import Iterator
 from datetime import UTC, datetime
 from uuid import UUID, uuid4
 from zoneinfo import ZoneInfo
@@ -18,19 +17,14 @@ from dentacircle.models.follow_up import FollowUp
 from dentacircle.repositories.audit_repository import AuditRepository
 from dentacircle.services.audit_service import record as record_audit
 from dentacircle.services.follow_up_service import mark_contacted
-from dentacircle.services.patient_service import register_patient, set_patient_status
+from dentacircle.services.patient_service import register_patient
 from dentacircle.services.provisioning_service import create_user, get_or_create_clinic
-from tests.patient_harness import login, patient_api
+from tests.patient_harness import login
+from tests.support import set_follow_up_status, set_patient_inactive
 
 _ZONE = ZoneInfo("Asia/Kolkata")
 _QUEUE_FIELDS = {"id", "status", "due_on", "timing", "patient"}
 _MARKER = "contacted-marker-value"
-
-
-@pytest.fixture
-def api(throwaway_database_url: str, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
-    with patient_api(throwaway_database_url, monkeypatch) as client:
-        yield client
 
 
 def test_scheduled_becomes_contacted_and_the_button_shape_is_the_list_item(
@@ -55,7 +49,7 @@ def test_contacted_or_booked_is_409_and_writes_nothing(api: TestClient) -> None:
     cookies = _cookie(api)
     for status in ("contacted", "booked"):
         follow_up_id, _patient_id = _scheduled(api, name=f"Sample {status}", phone=_phone(status))
-        _set_status(UUID(follow_up_id), status)
+        set_follow_up_status(UUID(follow_up_id), status)
         before = _snapshot()
         response = api.post(f"/follow-ups/{follow_up_id}/contacted", cookies=cookies)
         assert response.status_code == 409
@@ -66,7 +60,7 @@ def test_contacted_or_booked_is_409_and_writes_nothing(api: TestClient) -> None:
 
 def test_inactive_patient_is_409_and_writes_nothing(api: TestClient) -> None:
     follow_up_id, patient_id = _scheduled(api)
-    _set_inactive(UUID(patient_id))
+    set_patient_inactive(UUID(patient_id))
     before = _snapshot()
     response = api.post(f"/follow-ups/{follow_up_id}/contacted", cookies=_cookie(api))
     assert response.status_code == 409
@@ -168,22 +162,6 @@ def _patient(api: TestClient, name: str, phone: str) -> str:
     )
     assert response.status_code == 201
     return str(response.json()["id"])
-
-
-def _set_status(follow_up_id: UUID, status: str) -> None:
-    with Session(get_engine()) as session:
-        session.execute(
-            text("UPDATE follow_up SET status = :status WHERE id = :id"),
-            {"status": status, "id": follow_up_id},
-        )
-        session.commit()
-
-
-def _set_inactive(patient_id: UUID) -> None:
-    with Session(get_engine()) as session:
-        actor = session.scalars(select(AppUser).where(AppUser.email == "clinician@x.test")).one()
-        set_patient_status(session, actor.clinic_id, actor.id, patient_id, "inactive")
-        session.commit()
 
 
 def _other_clinic_follow_up() -> str:

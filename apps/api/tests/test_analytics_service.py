@@ -3,7 +3,8 @@ from uuid import uuid4
 
 import pytest
 
-from dentacircle.services.analytics_service import Visit, build_report, validate_range
+from dentacircle.domain.report_range import validate_range
+from dentacircle.services.analytics_service import Visit, build_report
 
 
 def test_report_counts_and_bucket_attendance() -> None:

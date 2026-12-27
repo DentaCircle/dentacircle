@@ -65,6 +65,24 @@ function isErrorShape(body: unknown): body is ErrorShape {
   );
 }
 
+/** Reads the message of a 422, which the API writes as "body.name: missing; body.unit: too_long". */
+export function validationErrors(message: string): { location: string; code: string }[] {
+  const errors: { location: string; code: string }[] = [];
+  for (const part of message.split("; ")) {
+    const [location, code] = part.split(": ");
+    if (location !== undefined && code !== undefined) errors.push({ location, code });
+  }
+  return errors;
+}
+
 export function isTimeoutError(error: unknown): boolean {
   return error instanceof DOMException && (error.name === "TimeoutError" || error.name === "AbortError");
+}
+
+export function isForbidden(error: ApiError): boolean {
+  return error.kind === "api" && error.status === 403;
+}
+
+export function isNotFound(error: ApiError): boolean {
+  return error.kind === "api" && error.status === 404;
 }

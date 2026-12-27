@@ -1,7 +1,6 @@
 import { wallDate, wallTime } from "@/features/appointments/wall-time";
 import { PatientWorkspace } from "@/features/patients/patient-workspace";
 import { requireUser } from "@/features/auth/current-user";
-import { formatDueOn } from "@/features/care/follow-up-line";
 import { canUseDocuments } from "@/features/documents/access";
 import { DocumentsScreen, type DocumentsScreenProps } from "@/features/documents/documents-screen";
 import { type DocumentContext } from "@/features/documents/links";
@@ -15,6 +14,8 @@ import {
   listDocuments,
   type DocumentItem,
 } from "@/lib/api/client";
+import { isForbidden, isNotFound, type ApiError } from "@/lib/api/errors";
+import { formatDueOn } from "@/lib/dates";
 import { pageFromQuery } from "@/lib/page-from-query";
 
 export const dynamic = "force-dynamic";
@@ -118,12 +119,12 @@ async function contextHeading(
 }
 
 function failureProps(
-  error: { kind: string; status?: number },
+  error: ApiError,
   patientId: string,
   page: number,
 ): DocumentsScreenProps {
-  if (error.kind === "api" && error.status === 403) return blankProps("forbidden", patientId, page);
-  if (error.kind === "api" && error.status === 404) return blankProps("not-found", patientId, page);
+  if (isForbidden(error)) return blankProps("forbidden", patientId, page);
+  if (isNotFound(error)) return blankProps("not-found", patientId, page);
   return blankProps("error", patientId, page);
 }
 

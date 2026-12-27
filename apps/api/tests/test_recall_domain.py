@@ -3,11 +3,11 @@
 from datetime import date, datetime
 from zoneinfo import ZoneInfo
 
+from dentacircle.domain.due_timing import due_timing
 from dentacircle.domain.recall import (
     add_months,
     recall_due_on,
     recall_months_problem,
-    recall_timing,
 )
 
 _KOLKATA = ZoneInfo("Asia/Kolkata")
@@ -32,9 +32,9 @@ def test_the_due_date_uses_the_clinic_local_day_not_the_utc_day() -> None:
 
 def test_timing_compares_the_stored_date_with_today() -> None:
     today = date(2026, 10, 20)
-    assert recall_timing(date(2026, 10, 19), today) == "overdue"
-    assert recall_timing(today, today) == "due_today"
-    assert recall_timing(date(2026, 10, 21), today) == "upcoming"
+    assert due_timing(date(2026, 10, 19), today) == "overdue"
+    assert due_timing(today, today) == "due_today"
+    assert due_timing(date(2026, 10, 21), today) == "upcoming"
 
 
 def test_only_empty_or_one_to_sixty_months_are_allowed() -> None:

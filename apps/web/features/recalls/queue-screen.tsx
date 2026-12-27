@@ -1,11 +1,12 @@
 import Link from "next/link";
 
+import { Pagination } from "@/components/pagination";
 import { Badge } from "@/components/ui/badge";
-import { formatDueOn } from "@/features/care/follow-up-line";
 import { CancelButton } from "@/features/recalls/cancel-button";
 import { ContactedButton } from "@/features/recalls/contacted-button";
 import { noticeText, recallsHref, type QueueNotice } from "@/features/recalls/links";
 import type { RecallQueueView, RecallStatus, RecallTiming } from "@/lib/api/client";
+import { formatDueOn } from "@/lib/dates";
 
 export type QueueRow = {
   id: string;
@@ -127,18 +128,12 @@ export function QueueScreen({
               ))}
             </tbody>
           </table>
-          <nav aria-label="Pages" className="flex gap-3">
-            {page > 1 ? (
-              <Link href={recallsHref(view, page - 1)}>Previous</Link>
-            ) : (
-              <span>Previous</span>
-            )}
-            {page * pageSize < total ? (
-              <Link href={recallsHref(view, page + 1)}>Next</Link>
-            ) : (
-              <span>Next</span>
-            )}
-          </nav>
+          <Pagination
+            page={page}
+            pageSize={pageSize}
+            total={total}
+            hrefFor={(target) => recallsHref(view, target)}
+          />
         </>
       ) : null}
     </section>

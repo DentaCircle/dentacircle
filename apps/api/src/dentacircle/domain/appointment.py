@@ -9,6 +9,8 @@ from dataclasses import dataclass
 from datetime import UTC, date, datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
+from dentacircle.domain.field_error import FieldError
+
 APPOINTMENT_STATUSES = (
     "scheduled",
     "arrived",
@@ -47,13 +49,8 @@ STATUS_TARGET_ROLES: dict[str, frozenset[str]] = {
 }
 
 
-class AppointmentFieldError(Exception):
+class AppointmentFieldError(FieldError):
     """One field failed a rule. `code` is a validation name and carries no submitted value."""
-
-    def __init__(self, field: str, code: str) -> None:
-        self.field = field
-        self.code = code
-        super().__init__(code)
 
 
 @dataclass(frozen=True)

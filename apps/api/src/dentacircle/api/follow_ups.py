@@ -7,7 +7,11 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from pydantic import BaseModel, ConfigDict
 
-from dentacircle.api.appointments import AppointmentResponse, appointment_response
+from dentacircle.api.appointments import (
+    AppointmentResponse,
+    appointment_response,
+    booking_conflict,
+)
 from dentacircle.api.shared import MAX_PAGE, ErrorResponse, OffsetDatetime, body_field_error
 from dentacircle.core.access import SessionDep, require_roles
 from dentacircle.core.errors import CodedHttpError
@@ -29,9 +33,9 @@ from dentacircle.services.follow_up_service import (
     FollowUpInvalidStatusError,
     FollowUpNotFoundError,
     FollowUpOpenError,
+    FollowUpPatientInactiveError,
     FollowUpQueueItemView,
     FollowUpView,
-    PatientInactiveError,
     book_follow_up,
     cancel_follow_up,
     create_manual_follow_up,
@@ -199,7 +203,7 @@ def post_contacted(
         raise HTTPException(status_code=404) from None
     except ClinicNotFoundError:
         raise HTTPException(status_code=404) from None
-    except PatientInactiveError:
+    except FollowUpPatientInactiveError:
         raise CodedHttpError(409, "patient_inactive", "This patient is inactive.") from None
     except FollowUpInvalidStatusError:
         raise CodedHttpError(409, "invalid_status", "This follow-up has already changed.") from None
@@ -231,16 +235,12 @@ def post_book(
         raise HTTPException(status_code=404) from None
     except ClinicNotFoundError:
         raise HTTPException(status_code=404) from None
-    except PatientInactiveError:
+    except FollowUpPatientInactiveError:
         raise CodedHttpError(409, "patient_inactive", "This patient is inactive.") from None
     except FollowUpInvalidStatusError:
         raise CodedHttpError(409, "invalid_status", "This follow-up has already changed.") from None
-    except SlotTakenError:
-        raise CodedHttpError(409, "slot_taken", "That time was just taken.") from None
-    except PatientBusyError:
-        raise CodedHttpError(
-            409, "patient_busy", "That patient already has an appointment then."
-        ) from None
+    except (SlotTakenError, PatientBusyError) as exc:
+        raise booking_conflict(exc) from None
     session.commit()
     return appointment_response(created)
 
@@ -268,7 +268,7 @@ def post_cancel(
         cancel_follow_up(session, user.clinic.id, user.id, follow_up_id)
     except FollowUpNotFoundError:
         raise HTTPException(status_code=404) from None
-    except PatientInactiveError:
+    except FollowUpPatientInactiveError:
         raise CodedHttpError(409, "patient_inactive", "This patient is inactive.") from None
     except FollowUpInvalidStatusError:
         raise CodedHttpError(409, "invalid_status", "This follow-up has already changed.") from None
@@ -315,7 +315,7 @@ def post_follow_up(
         raise HTTPException(status_code=404) from None
     except ClinicNotFoundError:
         raise HTTPException(status_code=404) from None
-    except PatientInactiveError:
+    except FollowUpPatientInactiveError:
         raise CodedHttpError(409, "patient_inactive", "This patient is inactive.") from None
     except FollowUpOpenError:
         raise CodedHttpError(409, "follow_up_open", "Already has an open follow-up.") from None

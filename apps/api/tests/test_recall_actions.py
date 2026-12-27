@@ -15,8 +15,8 @@ from dentacircle.models.app_user import AppUser
 from dentacircle.models.appointment import Appointment
 from dentacircle.models.recall import Recall
 from dentacircle.repositories.audit_repository import AuditRepository
-from dentacircle.services.patient_service import set_patient_status
 from tests.patient_harness import login, patient_api
+from tests.support import set_patient_inactive
 
 _ZONE = ZoneInfo("Asia/Kolkata")
 _MARKER = "recall-action-marker"
@@ -66,7 +66,7 @@ def test_the_wrong_status_and_an_inactive_patient_are_409(api: TestClient) -> No
     assert booked.json()["error"]["code"] == "invalid_status"
 
     open_id, _open_visit = _recall(api, name="Sample Cyd", phone="9000000003")
-    _set_inactive(_patient_of(open_id))
+    set_patient_inactive(_patient_of(open_id))
     for path, body in (
         (f"/recalls/{open_id}/contacted", None),
         (f"/recalls/{open_id}/book", _book_body(api)),
@@ -293,13 +293,6 @@ def _set_status(recall_id: UUID, status: str) -> None:
         row = session.get(Recall, recall_id)
         assert row is not None
         row.status = status
-        session.commit()
-
-
-def _set_inactive(patient_id: UUID) -> None:
-    with Session(get_engine()) as session:
-        actor = session.scalars(select(AppUser).where(AppUser.email == "clinician@x.test")).one()
-        set_patient_status(session, actor.clinic_id, actor.id, patient_id, "inactive")
         session.commit()
 
 

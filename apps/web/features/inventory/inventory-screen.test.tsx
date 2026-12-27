@@ -33,6 +33,7 @@ vi.mock("@/lib/api/client", () => ({
 const gloves: InventoryRow = {
   id: "item-1",
   name: "Gloves M",
+  categoryId: "cat-1",
   categoryName: "Consumables",
   unit: "box",
   threshold: 2,

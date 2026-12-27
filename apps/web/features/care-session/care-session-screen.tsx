@@ -4,15 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { SESSION_NOTICES, type SessionNotice } from "@/features/care-session/notices";
 import { SessionForm, type OpenCarePlan } from "@/features/care-session/session-form";
 import type { CareSession } from "@/lib/api/client";
-
-const VISIT_LABELS: Record<string, string> = {
-  scheduled: "Scheduled",
-  arrived: "Arrived",
-  in_progress: "In progress",
-  completed: "Completed",
-  cancelled: "Cancelled",
-  no_show: "No-show",
-};
+import { visitStatusLabel } from "@/lib/visit-status";
 
 const ITEM_LABELS = { started: "Started", completed: "Completed" } as const;
 
@@ -72,12 +64,11 @@ function formKey(plans: OpenCarePlan[]): string {
 }
 
 function Visit({ visit }: { visit: VisitSummary }) {
-  const label = VISIT_LABELS[visit.status] ?? visit.status;
   return (
     <p className="flex flex-wrap items-center gap-2">
       <Link href={`/patients/${visit.patientId}`}>{visit.patientName}</Link>
       <span>{visit.timeRange}</span>
-      <Badge variant="secondary">{label}</Badge>
+      <Badge variant="secondary">{visitStatusLabel(visit.status)}</Badge>
     </p>
   );
 }

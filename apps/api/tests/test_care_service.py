@@ -3,15 +3,14 @@
 from uuid import UUID
 
 import pytest
-from alembic import command
 from sqlalchemy.orm import Session
 
-from dentacircle.core.database import clear_engine, get_engine
+from dentacircle.core.database import get_engine
 from dentacircle.domain.care import CareFieldError
 from dentacircle.services.care_service import (
+    CareInvalidStatusError,
     CareNotFoundError,
-    InvalidStatusError,
-    PatientInactiveError,
+    CarePatientInactiveError,
     add_item,
     change_item_status,
     create_plan,
@@ -21,7 +20,6 @@ from dentacircle.services.care_service import (
 )
 from dentacircle.services.patient_service import register_patient, set_patient_status
 from dentacircle.services.provisioning_service import create_user, get_or_create_clinic
-from tests.test_migrations import _config
 
 _TITLE = "Sample plan"
 _NAME = "Sample service"
@@ -34,14 +32,6 @@ _ALLOWED = {
     ("started", "cancelled"),
 }
 _STATUSES = ("planned", "started", "completed", "cancelled")
-
-
-@pytest.fixture
-def database(throwaway_database_url: str, monkeypatch: pytest.MonkeyPatch) -> str:
-    monkeypatch.setenv("DATABASE_URL", throwaway_database_url)
-    command.upgrade(_config(), "head")
-    clear_engine()
-    return throwaway_database_url
 
 
 def test_a_new_plan_is_trimmed_and_not_open(database: str) -> None:
@@ -181,7 +171,7 @@ def test_a_finished_item_cannot_be_renamed(database: str, status: str) -> None:
         change_item_status(session, clinic_id, actor_id, item_id, status)
         session.commit()
     with Session(get_engine()) as session:
-        with pytest.raises(InvalidStatusError):
+        with pytest.raises(CareInvalidStatusError):
             rename_item(session, clinic_id, actor_id, item_id, "Changed")
         plans = list_plans(session, clinic_id, patient_id)
     assert plans[0].items[0].name == _NAME
@@ -199,7 +189,7 @@ def test_every_status_pair(database: str) -> None:
                     session.commit()
                     assert moved.status == target
                 else:
-                    with pytest.raises(InvalidStatusError):
+                    with pytest.raises(CareInvalidStatusError):
                         change_item_status(session, clinic_id, actor_id, item_id, target)
                     plans = list_plans(session, clinic_id, patient_id)
                     found = next(
@@ -215,9 +205,9 @@ def test_an_inactive_patient_gets_no_new_care_but_open_items_can_finish(database
         set_patient_status(session, clinic_id, actor_id, patient_id, "inactive")
         session.commit()
     with Session(get_engine()) as session:
-        with pytest.raises(PatientInactiveError):
+        with pytest.raises(CarePatientInactiveError):
             create_plan(session, clinic_id, actor_id, patient_id, "Another")
-        with pytest.raises(PatientInactiveError):
+        with pytest.raises(CarePatientInactiveError):
             add_item(session, clinic_id, actor_id, plan_id, "Another")
         plans = list_plans(session, clinic_id, patient_id)
         assert len(plans) == 1

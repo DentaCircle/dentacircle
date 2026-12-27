@@ -4,6 +4,7 @@ import { documentRow } from "@/features/documents/rows";
 import { ViewerScreen, type ViewerScreenProps } from "@/features/documents/viewer-screen";
 import { sessionCookieHeader } from "@/features/patients/session";
 import { getDocument } from "@/lib/api/client";
+import { isForbidden, isNotFound, type ApiError } from "@/lib/api/errors";
 
 export const dynamic = "force-dynamic";
 
@@ -22,9 +23,9 @@ export default async function ViewerPage({ params }: ViewerPageProps) {
   return <ViewerScreen status="ready" patientId={id} row={documentRow(id, found.data)} />;
 }
 
-function failure(error: { kind: string; status?: number }, patientId: string): ViewerScreenProps {
-  if (error.kind === "api" && error.status === 403) return blank("forbidden", patientId);
-  if (error.kind === "api" && error.status === 404) return blank("not-found", patientId);
+function failure(error: ApiError, patientId: string): ViewerScreenProps {
+  if (isForbidden(error)) return blank("forbidden", patientId);
+  if (isNotFound(error)) return blank("not-found", patientId);
   return blank("error", patientId);
 }
 

@@ -13,13 +13,12 @@ from dentacircle.models.messaging import Message
 from dentacircle.models.whatsapp_booking_session import WhatsAppBookingSession
 from dentacircle.repositories.messaging_repository import MessagingRepository
 from dentacircle.services.appointment_service import book_appointment
-from dentacircle.services.messaging_service import link_contact, receive_message
+from dentacircle.services.messaging_service import link_contact
 from dentacircle.services.whatsapp_actor import resolve_actor
 from dentacircle.services.whatsapp_booking_service import process_action
+from tests.support import receive_message
 from tests.test_whatsapp_actor import authority
 from tests.timeline_support import ZONE, world
-
-pytest_plugins = ["tests.timeline_support"]
 
 
 def test_quoted_prompt_must_match_current_contact_and_version(database: str) -> None:
@@ -487,7 +486,7 @@ def test_patient_confirms_once_after_selecting_an_earliest_slot(database: str) -
         assert booking.state == "booked" and booking.booked_appointment_id is not None
         assert session.scalar(select(func.count()).select_from(Appointment)) == 1
         from dentacircle.services.appointment_service import cancel_appointment
-        from dentacircle.services.whatsapp_booking_service import render_queued_reply
+        from dentacircle.services.whatsapp_booking_result import render_queued_reply
 
         cancel_appointment(
             session,
@@ -507,7 +506,7 @@ def test_patient_confirms_once_after_selecting_an_earliest_slot(database: str) -
 
 def test_queued_menu_is_suppressed_when_contact_is_paused(database: str) -> None:
     from dentacircle.services.whatsapp_automation_service import set_staff_automation
-    from dentacircle.services.whatsapp_booking_service import render_queued_reply
+    from dentacircle.services.whatsapp_booking_result import render_queued_reply
 
     clinic = world()
     number = "+15551234567"
@@ -766,7 +765,7 @@ def test_cancelled_acknowledged_visit_is_shown_before_fresh_choice(database: str
 
 def test_welcome_is_not_sent_after_staff_takeover(database: str) -> None:
     from dentacircle.services.whatsapp_automation_service import set_staff_automation
-    from dentacircle.services.whatsapp_booking_service import render_queued_reply
+    from dentacircle.services.whatsapp_booking_result import render_queued_reply
 
     clinic = world()
     number = "+15551234567"

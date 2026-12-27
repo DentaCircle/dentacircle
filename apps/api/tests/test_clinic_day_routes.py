@@ -4,8 +4,6 @@ from collections.abc import Iterator
 
 import pytest
 from alembic import command
-from fastapi import FastAPI
-from fastapi.routing import APIRoute
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
@@ -13,8 +11,8 @@ from dentacircle.core.database import clear_engine, get_engine
 from dentacircle.domain.roles import ROLES
 from dentacircle.main import create_app
 from dentacircle.services.provisioning_service import create_user, get_or_create_clinic
-from tests.test_access import iter_api_routes
-from tests.test_migrations import _config
+from tests.support import alembic_config
+from tests.test_access import route_roles
 
 _PASSWORD = "synthetic-password-marker"
 _USERS = {
@@ -45,7 +43,7 @@ def _body(
 def api(throwaway_database_url: str, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
     monkeypatch.setenv("DATABASE_URL", throwaway_database_url)
     monkeypatch.setenv("COOKIE_SECURE", "false")
-    command.upgrade(_config(), "head")
+    command.upgrade(alembic_config(), "head")
     clear_engine()
     with Session(get_engine()) as session:
         clinic = get_or_create_clinic(session, "Synthetic Clinic")
@@ -169,7 +167,7 @@ def test_day_routes_list_their_roles(monkeypatch: pytest.MonkeyPatch) -> None:
         "DATABASE_URL",
         "postgresql://dentacircle:dentacircle@127.0.0.1:5432/dentacircle",
     )
-    roles = _roles(create_app())
+    roles = route_roles(create_app())
     assert roles[("GET", "/clinic/day")] == set(ROLES)
     assert roles[("PUT", "/clinic/day")] == {"clinic_admin"}
 
@@ -178,20 +176,3 @@ def _login(client: TestClient, email: str) -> str:
     response = client.post("/auth/login", json={"email": email, "password": _PASSWORD})
     assert response.status_code == 200
     return str(response.cookies["dc_session"])
-
-
-def _roles(application: FastAPI) -> dict[tuple[str, str], set[str]]:
-    found: dict[tuple[str, str], set[str]] = {}
-    for route in iter_api_routes(application):
-        if not isinstance(route, APIRoute):
-            continue
-        allowed: set[str] = set()
-        for dep in route.dependant.dependencies:
-            listed = getattr(dep.call, "allowed_roles", None)
-            if listed:
-                allowed.update(listed)
-        for method in route.methods or ():
-            if method == "HEAD":
-                continue
-            found[(method, route.path)] = allowed
-    return found

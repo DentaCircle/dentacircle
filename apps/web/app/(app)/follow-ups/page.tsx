@@ -7,6 +7,7 @@ import {
 import { QueueScreen, type QueueScreenProps } from "@/features/follow-ups/queue-screen";
 import { sessionCookieHeader } from "@/features/patients/session";
 import { listFollowUps } from "@/lib/api/client";
+import { isForbidden } from "@/lib/api/errors";
 import { pageFromQuery } from "@/lib/page-from-query";
 
 export const dynamic = "force-dynamic";
@@ -35,7 +36,7 @@ function viewProps(
   notice: QueueScreenProps["notice"],
 ): QueueScreenProps {
   if (!result.ok) {
-    const forbidden = result.error.kind === "api" && result.error.status === 403;
+    const forbidden = isForbidden(result.error);
     return emptyProps(forbidden ? "forbidden" : "error", view, page, notice);
   }
   if (result.data.total === 0) {

@@ -5,12 +5,11 @@ from datetime import date, timedelta
 from uuid import UUID, uuid4
 
 import pytest
-from alembic import command
 from sqlalchemy import create_engine, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from dentacircle.core.database import clear_engine, get_engine, to_sqlalchemy_url
+from dentacircle.core.database import get_engine, to_sqlalchemy_url
 from dentacircle.domain.patient import (
     PatientFieldError,
     check_date_of_birth,
@@ -21,7 +20,6 @@ from dentacircle.domain.patient import (
 from dentacircle.models.patient import Patient
 from dentacircle.services.patient_service import list_patients, register_patient
 from dentacircle.services.provisioning_service import create_user, get_or_create_clinic
-from tests.test_migrations import _config
 
 _PHONE = "9000000001"
 _TODAY = date(2026, 10, 8)
@@ -71,14 +69,6 @@ def test_date_of_birth_allows_1900_through_today() -> None:
     with pytest.raises(PatientFieldError) as future:
         check_date_of_birth(_TODAY + timedelta(days=1), _TODAY)
     assert future.value.code == "date_future"
-
-
-@pytest.fixture
-def database(throwaway_database_url: str, monkeypatch: pytest.MonkeyPatch) -> str:
-    monkeypatch.setenv("DATABASE_URL", throwaway_database_url)
-    command.upgrade(_config(), "head")
-    clear_engine()
-    return throwaway_database_url
 
 
 def test_numbers_start_at_one_and_each_clinic_has_its_own(database: str) -> None:

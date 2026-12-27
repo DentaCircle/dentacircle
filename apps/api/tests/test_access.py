@@ -17,7 +17,7 @@ from dentacircle.core.errors import register_exception_handlers
 from dentacircle.core.request_context import RequestContextMiddleware
 from dentacircle.services.auth_service import CurrentUser
 from dentacircle.services.provisioning_service import create_user, get_or_create_clinic
-from tests.test_migrations import _config
+from tests.support import alembic_config
 
 _PASSWORD = "synthetic-password-marker"
 
@@ -26,7 +26,7 @@ _PASSWORD = "synthetic-password-marker"
 def client(throwaway_database_url: str, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
     monkeypatch.setenv("DATABASE_URL", throwaway_database_url)
     monkeypatch.setenv("COOKIE_SECURE", "false")
-    command.upgrade(_config(), "head")
+    command.upgrade(alembic_config(), "head")
     clear_engine()
     with Session(get_engine()) as session:
         clinic = get_or_create_clinic(session, "Synthetic Clinic")
@@ -143,6 +143,23 @@ def iter_api_routes(application: FastAPI) -> Iterator[APIRoute]:
     each route onto the app, so a walk of app.routes alone would miss them.
     """
     yield from _walk_routes(application.routes)
+
+
+def route_roles(application: FastAPI) -> dict[tuple[str, str], set[str]]:
+    found: dict[tuple[str, str], set[str]] = {}
+    for route in iter_api_routes(application):
+        if not isinstance(route, APIRoute):
+            continue
+        allowed: set[str] = set()
+        for dep in route.dependant.dependencies:
+            listed = getattr(dep.call, "allowed_roles", None)
+            if listed:
+                allowed.update(listed)
+        for method in route.methods or ():
+            if method == "HEAD":
+                continue
+            found[(method, route.path)] = allowed
+    return found
 
 
 def _walk_routes(routes: Iterable[object]) -> Iterator[APIRoute]:

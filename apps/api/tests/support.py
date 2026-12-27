@@ -1,21 +1,35 @@
-"""Database helpers shared by the test harness, and visit helpers shared by loop tests."""
+"""Database, visit and messaging helpers shared by several test files."""
 
 from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 from urllib.parse import urlsplit, urlunsplit
 from uuid import UUID, uuid4
 from zoneinfo import ZoneInfo
 
 import psycopg
+from alembic.config import Config
 from fastapi.testclient import TestClient
 from psycopg import sql
-from sqlalchemy import create_engine, text
+from sqlalchemy import create_engine, select, text
+from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session
 
 from dentacircle.core.database import get_engine, to_psycopg_url, to_sqlalchemy_url
+from dentacircle.integrations.messaging.base import IncomingText
+from dentacircle.models.app_user import AppUser
+from dentacircle.repositories.messaging_repository import MessagingRepository
+from dentacircle.services.patient_service import set_patient_status
 
+API_ROOT = Path(__file__).resolve().parents[1]
 CLINIC_ZONE = ZoneInfo("Asia/Kolkata")
+
+
+def alembic_config() -> Config:
+    config = Config(str(API_ROOT / "alembic.ini"))
+    config.set_main_option("script_location", str(API_ROOT / "migrations"))
+    return config
 
 
 def create_throwaway_database(database_url: str) -> str:
@@ -52,6 +66,25 @@ def rollback_session(database_url: str) -> Iterator[Session]:
             transaction.rollback()
         connection.close()
         engine.dispose()
+
+
+def two_connection_engine(database: str) -> Engine:
+    return create_engine(
+        to_sqlalchemy_url(database),
+        pool_size=2,
+        max_overflow=0,
+        connect_args={"connect_timeout": 5},
+    )
+
+
+def table_columns(database_url: str, table: str) -> set[str]:
+    with psycopg.connect(to_psycopg_url(database_url), connect_timeout=5) as connection:
+        rows = connection.execute(
+            "SELECT column_name FROM information_schema.columns"
+            " WHERE table_schema = 'public' AND table_name = %s",
+            (table,),
+        ).fetchall()
+    return {row[0] for row in rows}
 
 
 def next_open_slot(
@@ -109,6 +142,31 @@ def post_visit_status(
     response = api.post(f"/appointments/{visit_id}/status", cookies=cookies, json=body)
     assert response.status_code == 200
     assert response.json()["status"] == status
+
+
+def set_follow_up_status(follow_up_id: UUID, status: str) -> None:
+    with Session(get_engine()) as session:
+        session.execute(
+            text("UPDATE follow_up SET status = :status WHERE id = :id"),
+            {"status": status, "id": follow_up_id},
+        )
+        session.commit()
+
+
+def set_patient_inactive(patient_id: UUID) -> None:
+    with Session(get_engine()) as session:
+        actor = session.scalars(select(AppUser).where(AppUser.email == "clinician@x.test")).one()
+        set_patient_status(session, actor.clinic_id, actor.id, patient_id, "inactive")
+        session.commit()
+
+
+def receive_message(session: Session, clinic_id: UUID, event: IncomingText) -> None:
+    repository = MessagingRepository(session, clinic_id)
+    contact = repository.contact_for_number(event.account_key, event.number)
+    if contact is None:
+        return
+    repository.add_incoming(contact, event)
+    session.commit()
 
 
 def _with_database(database_url: str, name: str) -> str:

@@ -17,12 +17,12 @@ from dentacircle.integrations.messaging.contact_fence import contact_fence
 from dentacircle.models.messaging import Message
 from dentacircle.services.automatic_dispatch import dispatch_one
 from dentacircle.services.automatic_reply_service import queue_reply
-from dentacircle.services.messaging_service import link_contact, receive_message
+from dentacircle.services.messaging_service import link_contact
 from dentacircle.services.whatsapp_actor import resolve_actor
+from tests.support import receive_message
 from tests.test_whatsapp_actor import authority
 from tests.timeline_support import world
 
-pytest_plugins = ["tests.timeline_support"]
 NUMBER = "+15551234567"
 # HangingProvider signals that a send is in flight and holds it until the test releases it,
 # so no check races a clock. These are only upper bounds for a run that has gone wrong. The

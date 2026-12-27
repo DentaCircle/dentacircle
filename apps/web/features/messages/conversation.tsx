@@ -80,11 +80,7 @@ export function Conversation({ patientId, timezone, clinicName }: { patientId: s
     setBusy(true);
     setError("");
     try {
-      const response = await fetchWithTimeout(`${root}/messaging-contact`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ number }),
-      });
+      const response = await sendJson("PUT", `${root}/messaging-contact`, { number });
       if (!response.ok) {
         setError("Number could not be linked. Check the number and test-phone allowlist.");
       } else {
@@ -124,11 +120,11 @@ export function Conversation({ patientId, timezone, clinicName }: { patientId: s
     setBusy(true);
     setError("");
     try {
-      const response = await fetchWithTimeout(`${root}/messages`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ body: attempt.current.body, request_id: attempt.current.id, purpose: attempt.current.purpose }),
-      }, undefined, GATEWAY_TIMEOUT_MS);
+      const response = await sendJson("POST", `${root}/messages`, {
+        body: attempt.current.body,
+        request_id: attempt.current.id,
+        purpose: attempt.current.purpose,
+      }, GATEWAY_TIMEOUT_MS);
       if (response.ok) {
         const message = await response.json() as Message;
         if (message.state === "sending" || message.state === "unknown") {
@@ -163,10 +159,7 @@ export function Conversation({ patientId, timezone, clinicName }: { patientId: s
     setBusy(true);
     setError("");
     try {
-      const response = await fetchWithTimeout(`${root}/messaging-automation`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" }, body: JSON.stringify({ state }),
-      });
+      const response = await sendJson("PUT", `${root}/messaging-automation`, { state });
       if (!response.ok) setError("Handling could not be changed. Refresh and check the patient status.");
       else setContact(await response.json() as Contact);
     } catch {
@@ -242,6 +235,20 @@ export function Conversation({ patientId, timezone, clinicName }: { patientId: s
       </section>
     </PatientWorkspace>
   );
+}
+
+/** Sends one JSON write. Without a timeout of its own it uses the shared one. */
+function sendJson(
+  method: "POST" | "PUT",
+  path: string,
+  body: Record<string, string>,
+  timeoutMs?: number,
+): Promise<Response> {
+  return fetchWithTimeout(path, {
+    method,
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  }, undefined, timeoutMs);
 }
 
 function MessageRow({ message, timezone }: { message: Message; timezone: string }) {

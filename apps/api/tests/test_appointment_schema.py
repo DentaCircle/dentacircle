@@ -11,7 +11,8 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from dentacircle.core.database import to_psycopg_url, to_sqlalchemy_url
-from tests.test_migrations import _config, _public_tables, _version
+from tests.support import alembic_config
+from tests.test_migrations import _public_tables, _version
 
 _CLINIC = "11111111-1111-1111-1111-111111111111"
 _OTHER = "22222222-2222-2222-2222-222222222222"
@@ -27,18 +28,11 @@ def _at(hour: int, minute: int) -> datetime:
     return datetime(2026, 10, 12, hour, minute, tzinfo=_ZONE)
 
 
-@pytest.fixture
-def migrated(throwaway_database_url: str, monkeypatch: pytest.MonkeyPatch) -> str:
-    monkeypatch.setenv("DATABASE_URL", throwaway_database_url)
-    command.upgrade(_config(), "head")
-    return throwaway_database_url
-
-
 def test_upgrade_downgrade_upgrade(
     throwaway_database_url: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setenv("DATABASE_URL", throwaway_database_url)
-    config = _config()
+    config = alembic_config()
     command.upgrade(config, "head")
     assert _version(throwaway_database_url) == "0024_reminders"
     assert "appointment" in _public_tables(throwaway_database_url)
@@ -56,7 +50,7 @@ def test_existing_patient_overlaps_stop_the_migration(
     throwaway_database_url: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setenv("DATABASE_URL", throwaway_database_url)
-    config = _config()
+    config = alembic_config()
     command.upgrade(config, "0006_appointments")
     left = "dddddddd-dddd-dddd-dddd-dddddddddddd"
     right = "eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee"
@@ -79,7 +73,7 @@ def test_a_cancelled_overlap_does_not_stop_the_migration(
     throwaway_database_url: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setenv("DATABASE_URL", throwaway_database_url)
-    config = _config()
+    config = alembic_config()
     command.upgrade(config, "0006_appointments")
     engine = create_engine(to_sqlalchemy_url(throwaway_database_url))
     with Session(engine) as session:

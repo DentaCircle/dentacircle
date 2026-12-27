@@ -5,6 +5,7 @@ import { PatientWorkspace } from "@/features/patients/patient-workspace";
 import { requireUser } from "@/features/auth/current-user";
 import { sessionCookieHeader } from "@/features/patients/session";
 import { getFollowUp, getPatient, listCarePlans } from "@/lib/api/client";
+import { isForbidden, isNotFound, type ApiError } from "@/lib/api/errors";
 
 export const dynamic = "force-dynamic";
 
@@ -67,12 +68,9 @@ function followUpLoad(
   return { status: "ready", followUp: result.data.follow_up };
 }
 
-function failureProps(error: {
-  kind: string;
-  status?: number;
-}): Pick<CareScreenProps, "status" | "plans" | "canWrite"> {
-  const forbidden = error.kind === "api" && error.status === 403;
-  const missing = error.kind === "api" && error.status === 404;
+function failureProps(error: ApiError): Pick<CareScreenProps, "status" | "plans" | "canWrite"> {
+  const forbidden = isForbidden(error);
+  const missing = isNotFound(error);
   if (forbidden) return { status: "forbidden", plans: [], canWrite: false };
   if (missing) return { status: "not-found", plans: [], canWrite: false };
   return { status: "error", plans: [], canWrite: false };

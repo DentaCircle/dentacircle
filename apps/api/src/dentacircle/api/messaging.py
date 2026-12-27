@@ -13,7 +13,7 @@ from dentacircle.core.access import SessionDep, require_roles
 from dentacircle.core.config import Settings, get_settings
 from dentacircle.core.errors import CodedHttpError
 from dentacircle.domain.patient import display_id
-from dentacircle.integrations.messaging.base import MessagingProvider
+from dentacircle.integrations.messaging.base import MalformedEvent, MessagingProvider
 from dentacircle.integrations.messaging.bounded_provider import BoundedMessagingProvider
 from dentacircle.integrations.messaging.openwa import OpenWaMessagingProvider
 from dentacircle.services.auth_service import CurrentUser
@@ -47,6 +47,8 @@ from dentacircle.services.whatsapp_booking_service import process_action
 router = APIRouter()
 roles = require_roles("receptionist", "clinician", "clinic_admin")
 UserDep = Annotated[CurrentUser, Depends(roles)]
+# One lower than MAX_PAGE in api/shared.py. It is part of the published contract.
+_MAX_MESSAGE_PAGE = (2**63 - 1) // 100
 
 
 class ContactInput(BaseModel):
@@ -188,7 +190,7 @@ def connection(user: UserDep) -> ConnectionBody:
 def inbox(
     user: UserDep,
     session: SessionDep,
-    page: Annotated[int, Query(ge=1, le=92233720368547758)] = 1,
+    page: Annotated[int, Query(ge=1, le=_MAX_MESSAGE_PAGE)] = 1,
     page_size: Annotated[int, Query(ge=1, le=100)] = 20,
 ) -> InboxPage:
     rows, total = list_inbox(session, user.clinic.id, page, page_size)
@@ -286,7 +288,7 @@ def history(
     patient_id: UUID,
     user: UserDep,
     session: SessionDep,
-    page: Annotated[int, Query(ge=1, le=92233720368547758)] = 1,
+    page: Annotated[int, Query(ge=1, le=_MAX_MESSAGE_PAGE)] = 1,
     page_size: Annotated[int, Query(ge=1, le=100)] = 20,
 ) -> HistoryPage:
     try:
@@ -353,12 +355,16 @@ async def callback(
     settings = get_settings()
     try:
         payload = await request.json()
-        if not isinstance(payload, dict):
-            raise ValueError("Malformed event")
+    except ValueError:
+        raise HTTPException(422) from None
+    if not isinstance(payload, dict):
+        raise HTTPException(422)
+    try:
         await run_in_threadpool(
             receive_event, session, authority, provider(settings), payload, process_action
         )
-    except ValueError:
+    except (MalformedEvent, UnicodeEncodeError):
+        # Text with half of a surrogate pair is valid JSON, and only the database driver refuses it.
         raise HTTPException(422) from None
     except SQLAlchemyError:
         await run_in_threadpool(session.rollback)

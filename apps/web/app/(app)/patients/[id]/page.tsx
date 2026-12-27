@@ -10,6 +10,7 @@ import {
 } from "@/features/patients/patient-detail";
 import { sessionCookieHeader } from "@/features/patients/session";
 import { getPatient, listUpcomingAppointments } from "@/lib/api/client";
+import { isForbidden, isNotFound, type ApiError } from "@/lib/api/errors";
 
 export const dynamic = "force-dynamic";
 
@@ -66,10 +67,10 @@ export default async function PatientDetailPage({ params, searchParams }: Patien
 }
 
 function failureProps(
-  error: { kind: string; status?: number },
+  error: ApiError,
 ): Pick<PatientDetailProps, "status" | "patient" | "canEdit" | "canBook" | "upcomingItems"> {
-  const forbidden = error.kind === "api" && error.status === 403;
-  const missing = error.kind === "api" && error.status === 404;
+  const forbidden = isForbidden(error);
+  const missing = isNotFound(error);
   const base = { patient: null, canEdit: false, canBook: false, upcomingItems: null } as const;
   if (forbidden) return { status: "forbidden", ...base };
   if (missing) return { status: "not-found", ...base };

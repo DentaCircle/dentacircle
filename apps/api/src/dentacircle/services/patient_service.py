@@ -3,7 +3,6 @@
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from uuid import UUID, uuid4
-from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from sqlalchemy.orm import Session
 
@@ -18,10 +17,9 @@ from dentacircle.domain.patient import (
     parse_search,
 )
 from dentacircle.models.patient import Patient
-from dentacircle.repositories.clinic_day_repository import ClinicDayRepository
 from dentacircle.repositories.patient_repository import PatientRepository
 from dentacircle.services.audit_service import record
-from dentacircle.services.clinic_day_service import ClinicNotFoundError
+from dentacircle.services.clinic_day_service import clinic_zone
 from dentacircle.services.timeline_service import record as record_timeline
 
 DEFAULT_PAGE_SIZE = 20
@@ -222,14 +220,7 @@ def _edited_values(
 
 
 def _clinic_today(session: Session, clinic_id: UUID) -> date:
-    clinic = ClinicDayRepository(session, clinic_id).get_clinic()
-    if clinic is None:
-        raise ClinicNotFoundError
-    try:
-        zone = ZoneInfo(clinic.timezone)
-    except ZoneInfoNotFoundError:
-        raise ClinicNotFoundError from None
-    return datetime.now(zone).date()
+    return datetime.now(clinic_zone(session, clinic_id)).date()
 
 
 def _view(row: Patient) -> PatientView:

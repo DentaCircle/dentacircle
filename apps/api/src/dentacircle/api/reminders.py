@@ -5,12 +5,12 @@ from typing import Annotated, Any, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
-from pydantic import BaseModel, ConfigDict, field_validator
-from pydantic_core import PydanticCustomError
+from pydantic import BaseModel, ConfigDict
 
-from dentacircle.api.shared import ErrorResponse
+from dentacircle.api.shared import ErrorResponse, OffsetDatetime
 from dentacircle.core.access import SessionDep, require_roles
 from dentacircle.core.errors import CodedHttpError
+from dentacircle.repositories.reminder_repository import REMINDER_PAGE_SIZE
 from dentacircle.services.auth_service import CurrentUser
 from dentacircle.services.reminder_service import (
     ReminderConflictError,
@@ -27,14 +27,7 @@ can_use = require_roles("receptionist", "clinician", "clinic_admin")
 
 class ScheduleBody(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    due_at: datetime | None = None
-
-    @field_validator("due_at")
-    @classmethod
-    def require_offset(cls, value: datetime | None) -> datetime | None:
-        if value is not None and (value.tzinfo is None or value.utcoffset() is None):
-            raise PydanticCustomError("timezone_naive", "invalid")
-        return value
+    due_at: OffsetDatetime | None = None
 
 
 class ReminderBody(BaseModel):
@@ -98,7 +91,7 @@ def get_reminders(
     user: Annotated[CurrentUser, Depends(can_use)],
     session: SessionDep,
     view: Literal["due", "pending"] = "due",
-    page: Annotated[int, Query(ge=1, le=(2**63 - 1) // 20)] = 1,
+    page: Annotated[int, Query(ge=1, le=(2**63 - 1) // REMINDER_PAGE_SIZE)] = 1,
 ) -> ReminderList:
     rows, total = list_reminders(session, user.clinic.id, datetime.now(UTC), view == "due", page)
     return ReminderList(
@@ -116,7 +109,7 @@ def get_reminders(
         ],
         total=total,
         page=page,
-        page_size=20,
+        page_size=REMINDER_PAGE_SIZE,
     )
 
 

@@ -16,8 +16,6 @@ from dentacircle.services.follow_up_service import (
 )
 from tests.timeline_support import AT_START, NOW, World, book, kinds, later, move, world
 
-pytest_plugins = ["tests.timeline_support"]
-
 
 def test_a_manual_follow_up_records_follow_up_created(database: str) -> None:
     clinic = world()

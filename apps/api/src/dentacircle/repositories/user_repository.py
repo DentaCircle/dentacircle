@@ -29,6 +29,15 @@ class UserRepository:
         statement = scoped_select(AppUser, self._clinic_id).where(AppUser.id == user_id)
         return self._session.scalars(statement).one_or_none()
 
+    def names_for(self, user_ids: set[UUID]) -> dict[UUID, str]:
+        """Names for these users, including deactivated ones."""
+        if not user_ids:
+            return {}
+        rows = self._session.scalars(
+            scoped_select(AppUser, self._clinic_id).where(AppUser.id.in_(user_ids))
+        )
+        return {row.id: row.full_name for row in rows}
+
     def list_clinicians(self) -> list[AppUser]:
         """Active users in this clinic who hold the clinician role, ordered by name."""
         statement = (

@@ -1,13 +1,10 @@
 """POST /appointments/{id}/status: body, check order, roles, and tenancy."""
 
-from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta, tzinfo
 from uuid import UUID, uuid4
 from zoneinfo import ZoneInfo
 
 import pytest
-from fastapi import FastAPI
-from fastapi.routing import APIRoute
 from fastapi.testclient import TestClient
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -21,8 +18,8 @@ from dentacircle.models.appointment_type import AppointmentType
 from dentacircle.models.audit_event import AuditEvent
 from dentacircle.repositories.appointment_repository import AppointmentRepository
 from dentacircle.services.provisioning_service import create_user, get_or_create_clinic
-from tests.patient_harness import login, patient_api
-from tests.test_access import iter_api_routes
+from tests.patient_harness import login
+from tests.test_access import route_roles
 
 _ZONE = ZoneInfo("Asia/Kolkata")
 _FIXED = datetime(2026, 10, 15, 10, 0, tzinfo=_ZONE)
@@ -55,12 +52,6 @@ class _FrozenDateTime:
         if tz is None:
             return _FIXED.astimezone(UTC).replace(tzinfo=None)
         return _FIXED.astimezone(tz)
-
-
-@pytest.fixture
-def api(throwaway_database_url: str, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
-    with patient_api(throwaway_database_url, monkeypatch) as client:
-        yield client
 
 
 @pytest.fixture
@@ -242,7 +233,7 @@ def test_the_route_names_the_booking_roles(monkeypatch: pytest.MonkeyPatch) -> N
         "DATABASE_URL",
         "postgresql://dentacircle:dentacircle@127.0.0.1:5432/dentacircle",
     )
-    roles = _route_roles(create_app())
+    roles = route_roles(create_app())
     assert roles[("POST", "/appointments/{appointment_id}/status")] == set(APPOINTMENT_ROLES)
 
 
@@ -308,20 +299,3 @@ def _counts() -> tuple[int, int]:
             .where(AuditEvent.entity_type == "appointment")
         )
     return int(rows or 0), int(audits or 0)
-
-
-def _route_roles(application: FastAPI) -> dict[tuple[str, str], set[str]]:
-    found: dict[tuple[str, str], set[str]] = {}
-    for route in iter_api_routes(application):
-        if not isinstance(route, APIRoute):
-            continue
-        allowed: set[str] = set()
-        for dep in route.dependant.dependencies:
-            listed = getattr(dep.call, "allowed_roles", None)
-            if listed:
-                allowed.update(listed)
-        for method in route.methods or ():
-            if method == "HEAD":
-                continue
-            found[(method, route.path)] = allowed
-    return found

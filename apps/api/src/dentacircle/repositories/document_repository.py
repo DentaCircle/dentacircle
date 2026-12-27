@@ -1,6 +1,6 @@
 """Reads and writes for one clinic's documents. Every query filters by that clinic."""
 
-from datetime import date, datetime
+from datetime import date
 from typing import cast
 from uuid import UUID
 
@@ -8,9 +8,6 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from dentacircle.core.tenancy import scoped_select
-from dentacircle.models.app_user import AppUser
-from dentacircle.models.appointment import Appointment
-from dentacircle.models.appointment_type import AppointmentType
 from dentacircle.models.document import Document
 from dentacircle.models.follow_up import FollowUp
 from dentacircle.models.lab_work import LabWork
@@ -60,27 +57,6 @@ class DocumentRepository:
         )
         return list(self._session.scalars(statement)), int(total or 0)
 
-    def appointment_links(self, appointment_ids: set[UUID]) -> dict[UUID, tuple[datetime, str]]:
-        """Start and current type name, read live, for this clinic only."""
-        if not appointment_ids:
-            return {}
-        statement = (
-            select(Appointment.id, Appointment.starts_at, AppointmentType.name)
-            .join(
-                AppointmentType,
-                (AppointmentType.id == Appointment.appointment_type_id)
-                & (AppointmentType.clinic_id == Appointment.clinic_id),
-            )
-            .where(
-                Appointment.clinic_id == self._clinic_id,
-                Appointment.id.in_(appointment_ids),
-            )
-        )
-        found: dict[UUID, tuple[datetime, str]] = {}
-        for appointment_id, starts_at, type_name in self._session.execute(statement):
-            found[appointment_id] = (starts_at, type_name)
-        return found
-
     def follow_up_links(self, follow_up_ids: set[UUID]) -> dict[UUID, date]:
         """Current due date, read live, for this clinic only."""
         if not follow_up_ids:
@@ -104,12 +80,3 @@ class DocumentRepository:
             )
         )
         return {lab_work_id: (title, status) for lab_work_id, title, status in rows}
-
-    def uploader_names(self, user_ids: set[UUID]) -> dict[UUID, str]:
-        """Names for these users, including deactivated ones."""
-        if not user_ids:
-            return {}
-        rows = self._session.scalars(
-            scoped_select(AppUser, self._clinic_id).where(AppUser.id.in_(user_ids))
-        )
-        return {row.id: row.full_name for row in rows}

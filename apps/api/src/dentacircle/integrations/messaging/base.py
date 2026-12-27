@@ -30,6 +30,10 @@ class IncomingText:
     quoted_stanza_id: str | None = None
 
 
+class MalformedEvent(ValueError):
+    """An incoming event does not have the shape the provider promises."""
+
+
 class MessagingProvider(Protocol):
     def connection(self) -> Connection: ...
 

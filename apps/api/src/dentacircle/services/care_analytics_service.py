@@ -12,12 +12,12 @@ from zoneinfo import ZoneInfo
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
+from dentacircle.domain.report_range import Group, bucket_edges, validate_range
 from dentacircle.repositories.care_analytics_repository import (
     clinic_timezone,
     count_open_care,
     count_steps,
 )
-from dentacircle.services.analytics_service import Group, bucket_edges, validate_range
 
 # Timeline kind -> the count it adds to. Kinds not listed here are not counted:
 # follow_up_updated (due date or visit link) and every recall step.

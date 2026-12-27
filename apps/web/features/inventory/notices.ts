@@ -1,4 +1,4 @@
-import type { ApiError } from "@/lib/api/errors";
+import { validationErrors, type ApiError } from "@/lib/api/errors";
 
 export type InventoryNotice =
   | "category-added"
@@ -114,9 +114,7 @@ export function inventoryFailure(error: ApiError): FieldMessages {
 
 function fieldMessages(message: string): FieldMessages {
   const fields: Record<string, string> = {};
-  for (const part of message.split("; ")) {
-    const [location, code] = part.split(": ");
-    if (location === undefined || code === undefined) continue;
+  for (const { location, code } of validationErrors(message)) {
     const text = FIELD_TEXT[`${location}:${code}`];
     const name = location.startsWith("body.") ? location.slice("body.".length) : "";
     if (text !== undefined && name !== "") fields[name] = text;

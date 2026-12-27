@@ -9,8 +9,6 @@ from dentacircle.services.care_service import add_item, change_item_status, crea
 from dentacircle.services.care_session_service import record_session
 from tests.timeline_support import AT_START, NOW, World, book, kinds, move, world
 
-pytest_plugins = ["tests.timeline_support"]
-
 
 def test_adding_an_item_records_care_item_added(database: str) -> None:
     clinic = world()

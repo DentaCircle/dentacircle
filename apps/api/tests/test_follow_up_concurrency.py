@@ -6,13 +6,11 @@ from datetime import datetime, timedelta
 from uuid import UUID
 from zoneinfo import ZoneInfo
 
-import pytest
-from alembic import command
-from sqlalchemy import create_engine, event, func, select
+from sqlalchemy import event, func, select
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session
 
-from dentacircle.core.database import clear_engine, get_engine, to_sqlalchemy_url
+from dentacircle.core.database import get_engine
 from dentacircle.models.appointment import Appointment
 from dentacircle.models.appointment_type import AppointmentType
 from dentacircle.models.follow_up import FollowUp
@@ -21,7 +19,7 @@ from dentacircle.services.care_service import add_item, create_plan
 from dentacircle.services.follow_up_service import FollowUpOpenError, create_manual_follow_up
 from dentacircle.services.patient_service import register_patient
 from dentacircle.services.provisioning_service import create_user, get_or_create_clinic
-from tests.test_migrations import _config
+from tests.support import two_connection_engine
 
 _ZONE = ZoneInfo("Asia/Kolkata")
 _FIRST = datetime(2026, 10, 17, 10, 0, tzinfo=_ZONE)
@@ -29,17 +27,9 @@ _SECOND = datetime(2026, 10, 17, 11, 0, tzinfo=_ZONE)
 _ROLES = ["clinician"]
 
 
-@pytest.fixture
-def database(throwaway_database_url: str, monkeypatch: pytest.MonkeyPatch) -> str:
-    monkeypatch.setenv("DATABASE_URL", throwaway_database_url)
-    command.upgrade(_config(), "head")
-    clear_engine()
-    return throwaway_database_url
-
-
 def test_two_completes_at_once_leave_one_follow_up(database: str) -> None:
     clinic_id, actor_id, patient_id, type_id, first_id, second_id = _world()
-    engine = _engine(database)
+    engine = two_connection_engine(database)
     patient_locked, stop = _patient_lock_gate(engine, needed=2)
 
     def once(visit_id: UUID, now: datetime) -> str:
@@ -74,7 +64,7 @@ def test_two_completes_at_once_leave_one_follow_up(database: str) -> None:
 
 def test_two_manual_creates_at_once_leave_one_follow_up(database: str) -> None:
     clinic_id, actor_id, patient_id = _clinic_patient()
-    engine = _engine(database)
+    engine = two_connection_engine(database)
     patient_locked, stop = _patient_lock_gate(engine, needed=2)
     due_on = _FIRST.date()
 
@@ -107,7 +97,7 @@ def test_two_manual_creates_at_once_leave_one_follow_up(database: str) -> None:
 
 def test_a_manual_create_racing_a_completion_leaves_one_follow_up(database: str) -> None:
     clinic_id, actor_id, patient_id, _type_id, visit_id, _second = _world()
-    engine = _engine(database)
+    engine = two_connection_engine(database)
     patient_locked, stop = _patient_lock_gate(engine, needed=2)
     due_on = _FIRST.date()
 
@@ -192,15 +182,6 @@ def _patient_lock_gate(
         event.remove(engine, "before_cursor_execute", before_cursor_execute)
 
     return ready, stop
-
-
-def _engine(database: str) -> Engine:
-    return create_engine(
-        to_sqlalchemy_url(database),
-        pool_size=2,
-        max_overflow=0,
-        connect_args={"connect_timeout": 5},
-    )
 
 
 def _world() -> tuple[UUID, UUID, UUID, UUID, UUID, UUID]:

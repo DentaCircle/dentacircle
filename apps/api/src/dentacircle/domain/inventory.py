@@ -14,6 +14,8 @@ from datetime import date, datetime, timedelta
 from uuid import UUID
 from zoneinfo import ZoneInfo
 
+from dentacircle.domain.field_error import FieldError
+
 MAX_CATEGORY_NAME_LENGTH = 80
 MAX_ITEM_NAME_LENGTH = 120
 MAX_UNIT_LENGTH = 30
@@ -37,13 +39,8 @@ ITEM_AUDIT_FIELDS = ("name", "category_id", "unit", "low_stock_threshold")
 BATCH_AUDIT_FIELDS = ("batch_number", "expiry_on")
 
 
-class InventoryFieldError(Exception):
+class InventoryFieldError(FieldError):
     """One field failed a rule. `code` is a validation name and carries no submitted value."""
-
-    def __init__(self, field: str, code: str) -> None:
-        self.field = field
-        self.code = code
-        super().__init__(code)
 
 
 def clean_category_name(value: str) -> str:

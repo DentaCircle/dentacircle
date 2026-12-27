@@ -6,7 +6,7 @@ from contextlib import contextmanager
 from typing import Any, cast
 from uuid import UUID
 
-from sqlalchemy import and_, false, func, select, text
+from sqlalchemy import and_, false, func, or_, select, text
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session
 from sqlalchemy.sql.elements import ColumnElement
@@ -14,6 +14,7 @@ from sqlalchemy.sql.elements import ColumnElement
 from dentacircle.core.tenancy import scoped_select
 from dentacircle.domain.patient import SearchFilter
 from dentacircle.models.patient import Patient
+from dentacircle.repositories.like import contains_pattern
 
 
 def _status_gate_key(clinic_id: UUID, patient_id: UUID) -> int:
@@ -102,11 +103,17 @@ def _clause(search_filter: SearchFilter) -> ColumnElement[bool] | None:
         return Patient.patient_number == search_filter.patient_number
     if search_filter.mode == "phone":
         return _contains(Patient.phone_digits, search_filter.phone_digits)
+    # casefold() turns "ß" into "ss" and PostgreSQL lower() keeps it, so either form may match.
+    lowered = func.lower(Patient.full_name)
     return and_(
-        *(_contains(func.lower(Patient.full_name), word) for word in search_filter.name_words)
+        *(
+            or_(_contains(lowered, folded), _contains(lowered, lower))
+            for folded, lower in zip(
+                search_filter.name_words, search_filter.name_words_lower, strict=True
+            )
+        )
     )
 
 
 def _contains(column: Any, value: str) -> ColumnElement[bool]:
-    escaped = value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
-    return cast(ColumnElement[bool], column.like(f"%{escaped}%", escape="\\"))
+    return cast(ColumnElement[bool], column.like(contains_pattern(value), escape="\\"))

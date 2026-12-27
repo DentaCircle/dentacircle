@@ -5,32 +5,21 @@ from datetime import datetime
 from uuid import UUID
 from zoneinfo import ZoneInfo
 
-import pytest
-from alembic import command
 from psycopg.errors import DeadlockDetected
 from sqlalchemy import create_engine, func, select
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
 
-from dentacircle.core.database import clear_engine, get_engine, to_sqlalchemy_url
+from dentacircle.core.database import get_engine, to_sqlalchemy_url
 from dentacircle.models.appointment import Appointment
 from dentacircle.models.appointment_type import AppointmentType
 from dentacircle.services.appointment_service import SlotTakenError, book_appointment
 from dentacircle.services.patient_service import register_patient
 from dentacircle.services.provisioning_service import create_user, get_or_create_clinic
-from tests.test_migrations import _config
 
 _ZONE = ZoneInfo("Asia/Kolkata")
 _NOW = datetime(2026, 10, 12, 8, 0, tzinfo=_ZONE)
 _START = datetime(2026, 10, 13, 10, 0, tzinfo=_ZONE)
-
-
-@pytest.fixture
-def database(throwaway_database_url: str, monkeypatch: pytest.MonkeyPatch) -> str:
-    monkeypatch.setenv("DATABASE_URL", throwaway_database_url)
-    command.upgrade(_config(), "head")
-    clear_engine()
-    return throwaway_database_url
 
 
 def test_two_bookings_of_one_slot_yield_one_row(database: str) -> None:

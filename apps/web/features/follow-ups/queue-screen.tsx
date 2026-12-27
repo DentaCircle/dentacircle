@@ -1,11 +1,12 @@
 import Link from "next/link";
 
+import { Pagination } from "@/components/pagination";
 import { Badge } from "@/components/ui/badge";
 import { CancelButton } from "@/features/follow-ups/cancel-button";
 import { ContactedButton } from "@/features/follow-ups/contacted-button";
 import { followUpsHref, noticeText, type QueueNotice } from "@/features/follow-ups/links";
-import { formatDueOn } from "@/features/care/follow-up-line";
 import type { FollowUpQueueView, FollowUpStatus, FollowUpTiming } from "@/lib/api/client";
+import { formatDueOn } from "@/lib/dates";
 
 export type QueueRow = {
   id: string;
@@ -126,18 +127,12 @@ export function QueueScreen({
               ))}
             </tbody>
           </table>
-          <nav aria-label="Pages" className="flex gap-3">
-            {page > 1 ? (
-              <Link href={followUpsHref(view, page - 1)}>Previous</Link>
-            ) : (
-              <span>Previous</span>
-            )}
-            {page * pageSize < total ? (
-              <Link href={followUpsHref(view, page + 1)}>Next</Link>
-            ) : (
-              <span>Next</span>
-            )}
-          </nav>
+          <Pagination
+            page={page}
+            pageSize={pageSize}
+            total={total}
+            hrefFor={(target) => followUpsHref(view, target)}
+          />
         </>
       ) : null}
     </section>

@@ -16,6 +16,7 @@ from dentacircle.models.inventory_category import InventoryCategory
 from dentacircle.models.inventory_item import InventoryItem
 from dentacircle.models.inventory_transaction import InventoryTransaction
 from dentacircle.models.procedure_resource_rule import ProcedureResourceRule
+from dentacircle.repositories.like import contains_pattern
 
 
 class InventoryRepository:
@@ -113,6 +114,17 @@ class InventoryRepository:
         )
         rows = self._session.execute(statement).all()
         return [(category, int(count)) for category, count in rows]
+
+    def count_items(self, category_id: UUID) -> int:
+        total = self._session.scalar(
+            select(func.count())
+            .select_from(InventoryItem)
+            .where(
+                InventoryItem.clinic_id == self._clinic_id,
+                InventoryItem.category_id == category_id,
+            )
+        )
+        return int(total or 0)
 
     def get_item(self, item_id: UUID, *, lock: bool = False) -> InventoryItem | None:
         statement = scoped_select(InventoryItem, self._clinic_id).where(InventoryItem.id == item_id)
@@ -225,7 +237,7 @@ class InventoryRepository:
         if category_id is not None:
             filters.append(InventoryItem.category_id == category_id)
         if query is not None:
-            filters.append(InventoryItem.name.ilike(_contains(query), escape="\\"))
+            filters.append(InventoryItem.name.ilike(contains_pattern(query), escape="\\"))
         if alert == "attention":
             filters.append(or_(*alert_filters.values()))
         elif alert is not None:
@@ -402,8 +414,3 @@ def _same_clinic_rule_item() -> ColumnElement[bool]:
     return (InventoryItem.id == ProcedureResourceRule.item_id) & (
         InventoryItem.clinic_id == ProcedureResourceRule.clinic_id
     )
-
-
-def _contains(query: str) -> str:
-    escaped = query.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
-    return f"%{escaped}%"

@@ -151,7 +151,7 @@ def _require_visit(
 ) -> UUID:
     """404 before the body is read, so a missing visit is not a validation error."""
     try:
-        get_appointment(session, user.clinic.id, appointment_id, datetime.now(UTC))
+        get_appointment(session, user.clinic.id, appointment_id)
     except AppointmentNotFoundError:
         raise HTTPException(status_code=404) from None
     except ClinicNotFoundError:
@@ -196,6 +196,12 @@ def appointment_response(item: AppointmentView) -> AppointmentResponse:
             id=item.appointment_type.id, name=item.appointment_type.name
         ),
     )
+
+
+def booking_conflict(exc: SlotTakenError | PatientBusyError) -> CodedHttpError:
+    if isinstance(exc, SlotTakenError):
+        return CodedHttpError(409, "slot_taken", "That time was just taken.")
+    return CodedHttpError(409, "patient_busy", "That patient already has an appointment then.")
 
 
 def _status(value: str) -> AppointmentStatus:
@@ -285,12 +291,8 @@ def post_appointment(
         )
     except AppointmentFieldError as exc:
         raise _field_error(exc, "body") from None
-    except SlotTakenError:
-        raise CodedHttpError(409, "slot_taken", "That time was just taken.") from None
-    except PatientBusyError:
-        raise CodedHttpError(
-            409, "patient_busy", "That patient already has an appointment then."
-        ) from None
+    except (SlotTakenError, PatientBusyError) as exc:
+        raise booking_conflict(exc) from None
     except ClinicNotFoundError:
         raise HTTPException(status_code=404) from None
     session.commit()
@@ -304,7 +306,7 @@ def get_one_appointment(
     session: SessionDep,
 ) -> CalendarItemResponse:
     try:
-        found = get_appointment(session, user.clinic.id, appointment_id, datetime.now(UTC))
+        found = get_appointment(session, user.clinic.id, appointment_id)
     except AppointmentNotFoundError:
         raise HTTPException(status_code=404) from None
     except ClinicNotFoundError:
@@ -397,12 +399,8 @@ def post_reschedule_appointment(
         raise CodedHttpError(
             409, "invalid_status", "This appointment can no longer be moved."
         ) from None
-    except SlotTakenError:
-        raise CodedHttpError(409, "slot_taken", "That time was just taken.") from None
-    except PatientBusyError:
-        raise CodedHttpError(
-            409, "patient_busy", "That patient already has an appointment then."
-        ) from None
+    except (SlotTakenError, PatientBusyError) as exc:
+        raise booking_conflict(exc) from None
     except ClinicNotFoundError:
         raise HTTPException(status_code=404) from None
     session.commit()

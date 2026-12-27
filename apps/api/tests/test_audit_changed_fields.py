@@ -27,7 +27,7 @@ from tests.audit_field_guard import (
     UnknownAuditFieldError,
     check_changed_fields,
 )
-from tests.test_migrations import _config
+from tests.support import alembic_config
 
 SOURCE = Path(__file__).resolve().parents[1] / "src" / "dentacircle"
 
@@ -105,7 +105,7 @@ def test_a_value_is_refused_without_being_echoed() -> None:
 @pytest.fixture
 def migrated(throwaway_database_url: str, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("DATABASE_URL", throwaway_database_url)
-    command.upgrade(_config(), "head")
+    command.upgrade(alembic_config(), "head")
 
 
 def test_the_guard_stops_a_value_reaching_the_database(migrated: None, db_session: Session) -> None:

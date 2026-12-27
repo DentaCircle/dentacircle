@@ -12,8 +12,6 @@ from dentacircle.services.follow_up_service import book_follow_up, create_manual
 from dentacircle.services.recall_service import book_recall
 from tests.timeline_support import AT_START, NOW, World, book, kinds, later, move, world
 
-pytest_plugins = ["tests.timeline_support"]
-
 
 def test_registration_records_patient_registered(database: str) -> None:
     clinic = world()

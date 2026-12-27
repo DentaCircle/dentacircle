@@ -5,36 +5,26 @@ from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from uuid import UUID
 
-import pytest
-from alembic import command
-from sqlalchemy import create_engine, event, func, select
+from sqlalchemy import event, func, select
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session
 
-from dentacircle.core.database import clear_engine, get_engine, to_sqlalchemy_url
+from dentacircle.core.database import get_engine
 from dentacircle.models.care_item import CareItem
 from dentacircle.services.care_service import (
-    InvalidStatusError,
+    CareInvalidStatusError,
     add_item,
     change_item_status,
     create_plan,
 )
 from dentacircle.services.patient_service import register_patient
 from dentacircle.services.provisioning_service import create_user, get_or_create_clinic
-from tests.test_migrations import _config
-
-
-@pytest.fixture
-def database(throwaway_database_url: str, monkeypatch: pytest.MonkeyPatch) -> str:
-    monkeypatch.setenv("DATABASE_URL", throwaway_database_url)
-    command.upgrade(_config(), "head")
-    clear_engine()
-    return throwaway_database_url
+from tests.support import two_connection_engine
 
 
 def test_two_of_the_same_move_yield_one_success(database: str) -> None:
     clinic_id, actor_id, item_id = _world()
-    engine = _engine(database)
+    engine = two_connection_engine(database)
     both_waiting, stop = _for_update_gate(engine, needed=3)
 
     def once(_worker: int) -> str:
@@ -43,7 +33,7 @@ def test_two_of_the_same_move_yield_one_success(database: str) -> None:
                 change_item_status(session, clinic_id, actor_id, item_id, "started")
                 assert both_waiting.wait(timeout=5)
                 session.commit()
-            except InvalidStatusError:
+            except CareInvalidStatusError:
                 return "invalid"
             return "changed"
 
@@ -62,7 +52,7 @@ def test_two_of_the_same_move_yield_one_success(database: str) -> None:
 
 def test_two_adds_to_one_plan_both_succeed(database: str) -> None:
     clinic_id, actor_id, plan_id = _plan_only()
-    engine = _engine(database)
+    engine = two_connection_engine(database)
     barrier = threading.Barrier(2)
 
     def once(name: str) -> str:
@@ -107,15 +97,6 @@ def _for_update_gate(engine: Engine, *, needed: int) -> tuple[threading.Event, C
         event.remove(engine, "before_cursor_execute", before_cursor_execute)
 
     return ready, stop
-
-
-def _engine(database: str) -> Engine:
-    return create_engine(
-        to_sqlalchemy_url(database),
-        pool_size=2,
-        max_overflow=0,
-        connect_args={"connect_timeout": 5},
-    )
 
 
 def _world() -> tuple[UUID, UUID, UUID]:

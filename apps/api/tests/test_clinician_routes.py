@@ -1,10 +1,6 @@
 """GET /clinicians: active clinicians in the caller's clinic, and nobody else."""
 
-from collections.abc import Iterator
-
 import pytest
-from fastapi import FastAPI
-from fastapi.routing import APIRoute
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -14,14 +10,8 @@ from dentacircle.domain.appointment import APPOINTMENT_ROLES
 from dentacircle.main import create_app
 from dentacircle.models.app_user import AppUser
 from dentacircle.services.provisioning_service import create_user, get_or_create_clinic
-from tests.patient_harness import PASSWORD, login, patient_api
-from tests.test_access import iter_api_routes
-
-
-@pytest.fixture
-def api(throwaway_database_url: str, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
-    with patient_api(throwaway_database_url, monkeypatch) as client:
-        yield client
+from tests.patient_harness import PASSWORD, login
+from tests.test_access import route_roles
 
 
 def test_the_list_is_active_clinicians_sorted_by_name(api: TestClient) -> None:
@@ -75,27 +65,10 @@ def test_the_route_lists_its_roles(monkeypatch: pytest.MonkeyPatch) -> None:
         "DATABASE_URL",
         "postgresql://dentacircle:dentacircle@127.0.0.1:5432/dentacircle",
     )
-    roles = _roles(create_app())
+    roles = route_roles(create_app())
     assert roles[("GET", "/clinicians")] == set(APPOINTMENT_ROLES)
     assert "inventory_admin" not in roles[("GET", "/clinicians")]
 
 
 def _cookie(api: TestClient, email: str) -> dict[str, str]:
     return {"dc_session": login(api, email)}
-
-
-def _roles(application: FastAPI) -> dict[tuple[str, str], set[str]]:
-    found: dict[tuple[str, str], set[str]] = {}
-    for route in iter_api_routes(application):
-        if not isinstance(route, APIRoute):
-            continue
-        allowed: set[str] = set()
-        for dep in route.dependant.dependencies:
-            listed = getattr(dep.call, "allowed_roles", None)
-            if listed:
-                allowed.update(listed)
-        for method in route.methods or ():
-            if method == "HEAD":
-                continue
-            found[(method, route.path)] = allowed
-    return found

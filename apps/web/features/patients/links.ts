@@ -17,8 +17,3 @@ export function statusFromQuery(value: string | undefined): PatientStatusFilter 
   if (value === "active" || value === "inactive") return value;
   return "invalid";
 }
-
-export function createdDisplayId(value: string | undefined): string | null {
-  if (value === undefined || !/^P-\d{4,}$/.test(value)) return null;
-  return value;
-}

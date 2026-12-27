@@ -1,5 +1,6 @@
 import { apiBaseUrl } from "@/lib/api/client";
 import { fetchWithTimeout, readJson } from "@/lib/api/transport";
+import { isObject } from "@/lib/is-object";
 
 export type Filters = { from?: string; to?: string; group_by?: string };
 export type ReportResult<T> = { kind: "ok"; report: T } | { kind: "invalid" } | { kind: "unavailable" };
@@ -57,8 +58,4 @@ export function hasCounts(value: unknown, keys: readonly string[]): boolean {
 
 export function isCount(value: unknown): boolean {
   return Number.isSafeInteger(value) && (value as number) >= 0;
-}
-
-export function isObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }

@@ -1,12 +1,9 @@
 """GET /patients/{id}/timeline: shape, check order, roles, and no write route."""
 
-from collections.abc import Iterator
 from typing import get_args
 from uuid import UUID, uuid4
 
 import pytest
-from fastapi import FastAPI
-from fastapi.routing import APIRoute
 from fastapi.testclient import TestClient
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -17,8 +14,8 @@ from dentacircle.domain.timeline import TIMELINE_KINDS, TIMELINE_READ_ROLES
 from dentacircle.main import create_app
 from dentacircle.models.audit_event import AuditEvent
 from dentacircle.models.timeline_event import TimelineEvent
-from tests.patient_harness import login, patient_api
-from tests.test_access import iter_api_routes, unmarked_routes
+from tests.patient_harness import login
+from tests.test_access import route_roles, unmarked_routes
 
 _ROLES = ("receptionist", "clinician", "clinic_admin", "inventory_admin")
 _EMAILS = {
@@ -27,12 +24,6 @@ _EMAILS = {
     "clinic_admin": "admin@x.test",
     "inventory_admin": "inventory@x.test",
 }
-
-
-@pytest.fixture
-def api(throwaway_database_url: str, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
-    with patient_api(throwaway_database_url, monkeypatch) as client:
-        yield client
 
 
 def test_response_kinds_match_domain() -> None:
@@ -109,7 +100,7 @@ def test_there_is_no_route_that_writes_a_timeline_event(monkeypatch: pytest.Monk
     )
     application = create_app()
     assert unmarked_routes(application) == []
-    found = _route_roles(application)
+    found = route_roles(application)
     assert found[("GET", "/patients/{patient_id}/timeline")] == set(TIMELINE_READ_ROLES)
     writers = [(method, path) for method, path in found if "timeline" in path and method != "GET"]
     assert writers == []
@@ -149,20 +140,3 @@ def _event_count() -> int:
 
 def _cookie(api: TestClient, email: str = "receptionist@x.test") -> dict[str, str]:
     return {"dc_session": login(api, email)}
-
-
-def _route_roles(application: FastAPI) -> dict[tuple[str, str], set[str]]:
-    found: dict[tuple[str, str], set[str]] = {}
-    for route in iter_api_routes(application):
-        if not isinstance(route, APIRoute):
-            continue
-        allowed: set[str] = set()
-        for dep in route.dependant.dependencies:
-            listed = getattr(dep.call, "allowed_roles", None)
-            if listed:
-                allowed.update(listed)
-        for method in route.methods or ():
-            if method == "HEAD":
-                continue
-            found[(method, route.path)] = allowed
-    return found

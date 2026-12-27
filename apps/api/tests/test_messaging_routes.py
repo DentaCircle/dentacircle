@@ -1,15 +1,109 @@
 """Messaging endpoints enforce staff roles and callback credentials."""
 
+import json
+from collections.abc import Iterator
 from typing import Any
 from uuid import uuid4
 
 import pytest
-from sqlalchemy import select
+from fastapi.testclient import TestClient
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from dentacircle.core.database import get_engine
 from dentacircle.models.clinic import Clinic
+from dentacircle.models.messaging import Message
 from tests.patient_harness import login, patient_api
+
+EVENTS_PATH = "/integrations/messaging/openwa/events"
+CALLBACK_HEADERS = {"X-Webhook-Secret": "synthetic-secret", "Content-Type": "application/json"}
+
+
+@pytest.fixture
+def callback_api(
+    throwaway_database_url: str, monkeypatch: pytest.MonkeyPatch
+) -> Iterator[TestClient]:
+    """An API with the callback configured and one patient linked to +15551234567."""
+    with patient_api(throwaway_database_url, monkeypatch) as api:
+        with Session(get_engine()) as session:
+            clinic = session.scalar(select(Clinic))
+            assert clinic is not None
+            monkeypatch.setenv("MESSAGING_CLINIC_ID", str(clinic.id))
+        monkeypatch.setenv("MESSAGING_ACCOUNT", "demo")
+        monkeypatch.setenv("MESSAGING_CALLBACK_SECRET", "synthetic-secret")
+        monkeypatch.setenv("MESSAGING_ALLOWLIST", "+15551234567")
+        desk = {"dc_session": login(api, "receptionist@x.test")}
+        created = api.post(
+            "/patients",
+            cookies=desk,
+            json={"full_name": "Synthetic Example", "phone": "9000000001"},
+        )
+        assert created.status_code == 201
+        linked = api.put(
+            f"/patients/{created.json()['id']}/messaging-contact",
+            cookies=desk,
+            json={"number": "+15551234567"},
+        )
+        assert linked.status_code == 200
+        yield api
+
+
+def _event(number: str = "15551234567", **data: object) -> str:
+    """The event as JSON text. Half of a surrogate pair stays an escape, as OpenWA sends it."""
+    return json.dumps(
+        {
+            "sessionId": "demo",
+            "event": "onMessage",
+            "data": {
+                "id": "synthetic-id",
+                "from": f"{number}@c.us",
+                "body": "Hello",
+                "type": "chat",
+                "fromMe": False,
+                "isGroupMsg": False,
+                **data,
+            },
+        }
+    )
+
+
+def test_an_internal_value_error_is_not_reported_as_a_malformed_event(
+    callback_api: TestClient, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    def broken_action(*args: object) -> None:
+        raise ValueError("detail must not leak")
+
+    monkeypatch.setattr("dentacircle.api.messaging.process_action", broken_action)
+    client = TestClient(callback_api.app, raise_server_exceptions=False)
+    response = client.post(EVENTS_PATH, headers=CALLBACK_HEADERS, content=_event())
+    assert response.status_code == 500
+    assert "detail must not leak" not in response.text
+    assert "exception_class=ValueError" in caplog.text
+    with Session(get_engine()) as session:
+        assert session.scalar(select(func.count()).select_from(Message)) == 0
+
+
+@pytest.mark.parametrize(
+    "content",
+    [
+        pytest.param("{", id="bad json"),
+        pytest.param(b'{"sessionId": "\xff"}', id="bad utf-8"),
+        pytest.param("[]", id="json list"),
+        pytest.param("{}", id="missing fields"),
+        pytest.param(_event(body="\ud800"), id="half a surrogate pair in the body"),
+        pytest.param(_event(id="\ud800"), id="half a surrogate pair in the id"),
+    ],
+)
+def test_a_malformed_event_is_rejected(callback_api: TestClient, content: str | bytes) -> None:
+    response = callback_api.post(EVENTS_PATH, headers=CALLBACK_HEADERS, content=content)
+    assert response.status_code == 422
+
+
+def test_an_unknown_sender_is_ignored_before_its_text_is_checked(callback_api: TestClient) -> None:
+    response = callback_api.post(
+        EVENTS_PATH, headers=CALLBACK_HEADERS, content=_event("15550000000", body="\ud800")
+    )
+    assert response.status_code == 204
 
 
 def test_routes_and_callback(

@@ -1,15 +1,12 @@
 """GET /patients/{id}/follow-up: one open row, check order, roles, and tenancy."""
 
-from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
 from uuid import UUID, uuid4
 from zoneinfo import ZoneInfo
 
 import pytest
-from fastapi import FastAPI
-from fastapi.routing import APIRoute
 from fastapi.testclient import TestClient
-from sqlalchemy import func, select, text
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from dentacircle.core.database import get_engine
@@ -30,8 +27,9 @@ from dentacircle.repositories.appointment_repository import AppointmentRepositor
 from dentacircle.services.care_service import add_item, create_plan
 from dentacircle.services.patient_service import register_patient
 from dentacircle.services.provisioning_service import create_user, get_or_create_clinic
-from tests.patient_harness import login, patient_api
-from tests.test_access import iter_api_routes, unmarked_routes
+from tests.patient_harness import login
+from tests.support import set_follow_up_status
+from tests.test_access import route_roles, unmarked_routes
 
 _ZONE = ZoneInfo("Asia/Kolkata")
 _START = datetime(2026, 10, 17, 10, 0, tzinfo=_ZONE)
@@ -53,12 +51,6 @@ _VISIT_FIELDS = {
     "clinician",
     "appointment_type",
 }
-
-
-@pytest.fixture
-def api(throwaway_database_url: str, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
-    with patient_api(throwaway_database_url, monkeypatch) as client:
-        yield client
 
 
 def test_get_returns_the_open_follow_up_or_null(api: TestClient) -> None:
@@ -94,11 +86,11 @@ def test_get_returns_the_open_follow_up_or_null(api: TestClient) -> None:
     assert due_on == _expected_due()
     assert _MARKER not in found.text
 
-    _set_status(UUID(row["id"]), "completed")
+    set_follow_up_status(UUID(row["id"]), "completed")
     closed = api.get(f"/patients/{patient_id}/follow-up", cookies=cookies)
     assert closed.status_code == 200
     assert closed.json() == {"follow_up": None}
-    _set_status(UUID(row["id"]), "cancelled")
+    set_follow_up_status(UUID(row["id"]), "cancelled")
     cancelled = api.get(f"/patients/{patient_id}/follow-up", cookies=cookies)
     assert cancelled.json() == {"follow_up": None}
 
@@ -181,7 +173,7 @@ def test_follow_up_routes_declare_their_roles(monkeypatch: pytest.MonkeyPatch) -
     )
     application = create_app()
     assert unmarked_routes(application) == []
-    found = _route_roles(application)
+    found = route_roles(application)
     assert found[("GET", "/patients/{patient_id}/follow-up")] == set(FOLLOW_UP_READ_ROLES)
     assert found[("POST", "/patients/{patient_id}/follow-up")] == set(FOLLOW_UP_CREATE_ROLES)
     assert found[("GET", "/follow-ups")] == set(FOLLOW_UP_QUEUE_ROLES)
@@ -318,15 +310,6 @@ def _other_patient() -> str:
         return str(patient.id)
 
 
-def _set_status(follow_up_id: UUID, status: str) -> None:
-    with Session(get_engine()) as session:
-        session.execute(
-            text("UPDATE follow_up SET status = :status WHERE id = :id"),
-            {"status": status, "id": follow_up_id},
-        )
-        session.commit()
-
-
 def _snapshot() -> tuple[list[tuple[str, str, str, str]], int]:
     with Session(get_engine()) as session:
         rows = [
@@ -339,20 +322,3 @@ def _snapshot() -> tuple[list[tuple[str, str, str, str]], int]:
 
 def _cookie(api: TestClient, email: str = "receptionist@x.test") -> dict[str, str]:
     return {"dc_session": login(api, email)}
-
-
-def _route_roles(application: FastAPI) -> dict[tuple[str, str], set[str]]:
-    found: dict[tuple[str, str], set[str]] = {}
-    for route in iter_api_routes(application):
-        if not isinstance(route, APIRoute):
-            continue
-        allowed: set[str] = set()
-        for dep in route.dependant.dependencies:
-            listed = getattr(dep.call, "allowed_roles", None)
-            if listed:
-                allowed.update(listed)
-        for method in route.methods or ():
-            if method == "HEAD":
-                continue
-            found[(method, route.path)] = allowed
-    return found

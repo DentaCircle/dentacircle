@@ -1,6 +1,7 @@
+import { noticeFromQuery, type QueueNotice } from "@/features/queues/notices";
 import type { FollowUpQueueView } from "@/lib/api/client";
 
-export type QueueNotice = "contacted" | "booked" | "changed" | "cancelled";
+export { noticeFromQuery, type QueueNotice };
 
 const NOTICES: Record<QueueNotice, string> = {
   contacted: "Marked contacted.",
@@ -8,8 +9,6 @@ const NOTICES: Record<QueueNotice, string> = {
   changed: "This follow-up has already changed.",
   cancelled: "Follow-up cancelled.",
 };
-
-const NOTICE_NAMES: readonly QueueNotice[] = ["contacted", "booked", "changed", "cancelled"];
 
 export function followUpsHref(
   view: FollowUpQueueView,
@@ -26,12 +25,6 @@ export function followUpsHref(
 export function viewFromQuery(value: string | undefined): FollowUpQueueView {
   if (value === "all") return "all";
   return "due";
-}
-
-export function noticeFromQuery(value: string | undefined): QueueNotice | null {
-  if (value === undefined) return null;
-  const match = NOTICE_NAMES.find((notice) => notice === value);
-  return match ?? null;
 }
 
 export function noticeText(notice: QueueNotice): string {

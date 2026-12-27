@@ -24,8 +24,6 @@ from dentacircle.services.timeline_service import (
 )
 from tests.timeline_support import AT_START, NOW, book, kinds, later, move, world
 
-pytest_plugins = ["tests.timeline_support"]
-
 
 def test_newest_first_and_paging(database: str) -> None:
     clinic = world()

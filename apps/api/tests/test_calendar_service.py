@@ -5,11 +5,10 @@ from uuid import UUID, uuid4
 from zoneinfo import ZoneInfo
 
 import pytest
-from alembic import command
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from dentacircle.core.database import clear_engine, get_engine
+from dentacircle.core.database import get_engine
 from dentacircle.domain.appointment import AppointmentFieldError, calendar_range_problem
 from dentacircle.models.appointment import Appointment
 from dentacircle.models.appointment_type import AppointmentType
@@ -19,20 +18,11 @@ from dentacircle.repositories.appointment_repository import AppointmentRepositor
 from dentacircle.services.appointment_service import list_calendar
 from dentacircle.services.patient_service import register_patient, set_patient_status
 from dentacircle.services.provisioning_service import create_user, get_or_create_clinic
-from tests.test_migrations import _config
 
 _ZONE = ZoneInfo("Asia/Kolkata")
 _LONDON = ZoneInfo("Europe/London")
 _NOW = datetime(2026, 10, 14, 8, 0, tzinfo=_ZONE)
 _TODAY = date(2026, 10, 14)
-
-
-@pytest.fixture
-def database(throwaway_database_url: str, monkeypatch: pytest.MonkeyPatch) -> str:
-    monkeypatch.setenv("DATABASE_URL", throwaway_database_url)
-    command.upgrade(_config(), "head")
-    clear_engine()
-    return throwaway_database_url
 
 
 def test_a_week_is_allowed_and_longer_or_backwards_ranges_are_not() -> None:

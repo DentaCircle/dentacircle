@@ -30,7 +30,7 @@ from dentacircle.services.patient_service import (
     set_patient_status,
 )
 from dentacircle.services.provisioning_service import create_user, get_or_create_clinic
-from tests.test_migrations import _config
+from tests.support import alembic_config, set_follow_up_status
 
 _ZONE = ZoneInfo("Asia/Kolkata")
 _ORIGIN = datetime(2026, 10, 17, 10, 0, tzinfo=_ZONE)
@@ -56,7 +56,7 @@ _CLOSED_FOLLOW_UPS = ("completed", "cancelled")
 @pytest.fixture
 def database(throwaway_database_url: str, monkeypatch: pytest.MonkeyPatch) -> str:
     monkeypatch.setenv("DATABASE_URL", throwaway_database_url)
-    command.upgrade(_config(), "head")
+    command.upgrade(alembic_config(), "head")
     clear_engine()
     _SLOT["n"] = 0
     _PHONE["n"] = 1
@@ -145,7 +145,7 @@ def test_an_open_follow_up_is_updated_and_a_closed_one_is_left_alone(database: s
         kept = _complete(clinic_id, actor_id, patient_id, type_id)
         original = _only_for(patient_id)
         if status != "scheduled":
-            _set_status(original.id, status)
+            set_follow_up_status(original.id, status)
         again = _complete(clinic_id, actor_id, patient_id, type_id)
         rows = _rows_for(patient_id)
         assert len(rows) == 1
@@ -160,7 +160,7 @@ def test_an_open_follow_up_is_updated_and_a_closed_one_is_left_alone(database: s
         _item(clinic_id, actor_id, patient_id, "started")
         closed_visit = _complete(clinic_id, actor_id, patient_id, type_id)
         closed = _only_for(patient_id)
-        _set_status(closed.id, status)
+        set_follow_up_status(closed.id, status)
         opened = _complete(clinic_id, actor_id, patient_id, type_id)
         rows = _rows_for(patient_id)
         assert len(rows) == 2
@@ -412,15 +412,6 @@ def _count(clinic_id: UUID) -> int:
             select(func.count()).select_from(FollowUp).where(FollowUp.clinic_id == clinic_id)
         )
     return int(found or 0)
-
-
-def _set_status(follow_up_id: UUID, status: str) -> None:
-    with Session(get_engine()) as session:
-        session.execute(
-            text("UPDATE follow_up SET status = :status WHERE id = :id"),
-            {"status": status, "id": follow_up_id},
-        )
-        session.commit()
 
 
 def _audit_count() -> int:

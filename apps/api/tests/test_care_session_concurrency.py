@@ -7,13 +7,10 @@ from datetime import datetime, timedelta
 from uuid import UUID
 from zoneinfo import ZoneInfo
 
-import pytest
-from alembic import command
 from sqlalchemy import create_engine, event, select, text
-from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session
 
-from dentacircle.core.database import clear_engine, get_engine, to_sqlalchemy_url
+from dentacircle.core.database import get_engine, to_sqlalchemy_url
 from dentacircle.models.appointment import Appointment
 from dentacircle.models.appointment_type import AppointmentType
 from dentacircle.models.care_item import CareItem
@@ -27,7 +24,7 @@ from dentacircle.services.appointment_service import (
     change_status,
 )
 from dentacircle.services.care_service import (
-    InvalidStatusError,
+    CareInvalidStatusError,
     add_item,
     change_item_status,
     create_plan,
@@ -39,19 +36,11 @@ from dentacircle.services.care_session_service import (
 )
 from dentacircle.services.patient_service import register_patient
 from dentacircle.services.provisioning_service import create_user, get_or_create_clinic
-from tests.test_migrations import _config
+from tests.support import two_connection_engine
 
 _ZONE = ZoneInfo("Asia/Kolkata")
 _START = datetime(2026, 10, 17, 10, 0, tzinfo=_ZONE)
 _ROLES = ["clinician"]
-
-
-@pytest.fixture
-def database(throwaway_database_url: str, monkeypatch: pytest.MonkeyPatch) -> str:
-    monkeypatch.setenv("DATABASE_URL", throwaway_database_url)
-    command.upgrade(_config(), "head")
-    clear_engine()
-    return throwaway_database_url
 
 
 def test_two_sessions_for_one_visit_yield_one_success(database: str) -> None:
@@ -82,7 +71,7 @@ def test_a_session_and_a_manual_move_yield_one_success(database: str) -> None:
             session, clinic_id, actor_id, visit_id, [(item_id, "completed")]
         ),
         lambda session: change_item_status(session, clinic_id, actor_id, item_id, "started"),
-        InvalidStatusError,
+        CareInvalidStatusError,
     )
     assert sorted(outcome) == ["other-invalid", "saved"]
     with Session(get_engine()) as session:
@@ -183,7 +172,7 @@ def _race_paused(
 
     Both must commit. A deadlock makes Postgres abort one of them, and its error is raised here.
     """
-    engine = _engine(database)
+    engine = two_connection_engine(database)
     lead_locked = threading.Event()
     competitor_waiting, stop = _for_update_gate(database, needed=1, after=lead_locked)
 
@@ -245,7 +234,7 @@ def _race(
     *,
     session_first: bool,
 ) -> list[str]:
-    engine = _engine(database)
+    engine = two_connection_engine(database)
     holding = threading.Event()
     # The visit-completing request must see the session blocked on the patient row.
     relation = None if session_first else "patient"
@@ -339,15 +328,6 @@ def _for_update_gate(
         checker.dispose()
 
     return ready, stop
-
-
-def _engine(database: str) -> Engine:
-    return create_engine(
-        to_sqlalchemy_url(database),
-        pool_size=2,
-        max_overflow=0,
-        connect_args={"connect_timeout": 5},
-    )
 
 
 def _world(status: str) -> tuple[UUID, UUID, UUID, UUID]:

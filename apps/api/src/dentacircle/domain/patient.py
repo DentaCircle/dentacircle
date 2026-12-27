@@ -20,6 +20,8 @@ from dataclasses import dataclass
 from datetime import date
 from typing import Literal
 
+from dentacircle.domain.field_error import FieldError
+
 MAX_NAME_LENGTH = 200
 MAX_PHONE_LENGTH = 30
 MIN_PHONE_DIGITS = 7
@@ -38,19 +40,15 @@ PATIENT_STATUSES = ("active", "inactive")
 PATIENT_AUDIT_FIELDS = ("full_name", "phone", "date_of_birth", "status")
 
 
-class PatientFieldError(Exception):
+class PatientFieldError(FieldError):
     """One field failed a rule. `code` is a validation name and carries no submitted value."""
-
-    def __init__(self, field: str, code: str) -> None:
-        self.field = field
-        self.code = code
-        super().__init__(code)
 
 
 @dataclass(frozen=True)
 class SearchFilter:
     mode: Literal["all", "none", "name", "phone", "number"]
     name_words: tuple[str, ...] = ()
+    name_words_lower: tuple[str, ...] = ()
     phone_digits: str = ""
     patient_number: int | None = None
 
@@ -140,10 +138,14 @@ def parse_search(raw: str | None) -> SearchFilter:
     if _is_phone_text(trimmed):
         digits = "".join(char for char in trimmed if char.isdigit())
         return SearchFilter("phone", phone_digits=digits)
-    words = tuple(word.casefold() for word in trimmed.split() if word)
+    words = trimmed.split()
     if not words:
         return SearchFilter("none")
-    return SearchFilter("name", name_words=words)
+    return SearchFilter(
+        "name",
+        name_words=tuple(word.casefold() for word in words),
+        name_words_lower=tuple(word.lower() for word in words),
+    )
 
 
 def _prefixed_id(trimmed: str) -> int | None:

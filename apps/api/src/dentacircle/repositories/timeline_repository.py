@@ -43,15 +43,6 @@ class TimelineRepository:
         )
         return list(self._session.scalars(statement)), int(total or 0)
 
-    def actor_names(self, user_ids: set[UUID]) -> dict[UUID, str]:
-        """Names for these users, including deactivated ones."""
-        if not user_ids:
-            return {}
-        rows = self._session.scalars(
-            scoped_select(AppUser, self._clinic_id).where(AppUser.id.in_(user_ids))
-        )
-        return {row.id: row.full_name for row in rows}
-
     def visits(self, appointment_ids: set[UUID]) -> dict[UUID, tuple[str, str, datetime]]:
         """Type name, clinician name and start, read live."""
         if not appointment_ids:

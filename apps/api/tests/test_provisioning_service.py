@@ -18,7 +18,7 @@ from dentacircle.services.provisioning_service import (
     create_user,
     get_or_create_clinic,
 )
-from tests.test_migrations import _config
+from tests.support import alembic_config
 
 _PASSWORD = "synthetic-password-marker"
 
@@ -26,7 +26,7 @@ _PASSWORD = "synthetic-password-marker"
 @pytest.fixture
 def migrated(throwaway_database_url: str, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("DATABASE_URL", throwaway_database_url)
-    command.upgrade(_config(), "head")
+    command.upgrade(alembic_config(), "head")
 
 
 def test_get_or_create_clinic_returns_the_existing_one(migrated: None, db_session: Session) -> None:

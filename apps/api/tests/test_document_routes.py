@@ -32,8 +32,7 @@ from dentacircle.models.document import Document
 from dentacircle.models.patient import Patient
 from dentacircle.services.provisioning_service import create_user, get_or_create_clinic
 from tests.patient_harness import PASSWORD, login, patient_api
-from tests.test_access import iter_api_routes, unmarked_routes
-from tests.test_timeline_routes import _route_roles
+from tests.test_access import iter_api_routes, route_roles, unmarked_routes
 
 _PDF = b"%PDF-1.7\nsynthetic body"
 _PNG = b"\x89PNG\r\n\x1a\nsynthetic body"
@@ -922,7 +921,7 @@ def test_every_document_route_names_its_roles(monkeypatch: pytest.MonkeyPatch) -
     )
     application = create_app()
     assert unmarked_routes(application) == []
-    found = _route_roles(application)
+    found = route_roles(application)
     assert found[("POST", "/patients/{patient_id}/documents")] == set(DOCUMENT_WRITE_ROLES)
     assert found[("GET", "/patients/{patient_id}/documents")] == set(DOCUMENT_READ_ROLES)
     assert found[("GET", "/patients/{patient_id}/documents/{document_id}/file")] == set(

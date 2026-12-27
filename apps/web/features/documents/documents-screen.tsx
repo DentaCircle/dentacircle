@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { Pagination } from "@/components/pagination";
 import { DocumentRow } from "@/features/documents/document-row";
 import { LinkExisting } from "@/features/documents/link-button";
 import { documentsHref, type DocumentContext } from "@/features/documents/links";
@@ -77,18 +78,12 @@ export function DocumentsScreen({
         </ul>
       ) : null}
       {status === "ready" ? (
-        <nav aria-label="Pages" className="flex gap-3">
-          {page > 1 ? (
-            <Link href={documentsHref(patientId, page - 1, undefined, context)}>Previous</Link>
-          ) : (
-            <span>Previous</span>
-          )}
-          {page * pageSize < total ? (
-            <Link href={documentsHref(patientId, page + 1, undefined, context)}>Next</Link>
-          ) : (
-            <span>Next</span>
-          )}
-        </nav>
+        <Pagination
+          page={page}
+          pageSize={pageSize}
+          total={total}
+          hrefFor={(target) => documentsHref(patientId, target, undefined, context)}
+        />
       ) : null}
     </section>
   );

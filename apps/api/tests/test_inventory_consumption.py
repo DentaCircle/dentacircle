@@ -39,8 +39,6 @@ from dentacircle.services.inventory_service import (
 from dentacircle.services.provisioning_service import create_user, get_or_create_clinic
 from tests.timeline_support import NOW, World, book, kinds, later, move, world
 
-pytest_plugins = ["tests.timeline_support"]
-
 _TODAY = date(2026, 10, 12)
 _SOON = date(2026, 11, 1)
 _LATER = date(2026, 12, 1)

@@ -1,7 +1,7 @@
 import { addCalendarDays } from "@/features/appointments/wall-time";
+import { MONTHS } from "@/lib/dates";
 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"] as const;
 
 export function mondayOfWeek(isoDate: string): string {
   const parts = isoParts(isoDate);

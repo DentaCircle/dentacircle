@@ -1,15 +1,16 @@
 import { requireUser } from "@/features/auth/current-user";
 import { canRegisterPatients } from "@/features/patients/access";
-import { createdDisplayId, statusFromQuery } from "@/features/patients/links";
+import { statusFromQuery } from "@/features/patients/links";
 import { PatientList, type PatientListProps } from "@/features/patients/patient-list";
 import { sessionCookieHeader } from "@/features/patients/session";
 import { listPatients } from "@/lib/api/client";
+import { isForbidden } from "@/lib/api/errors";
 import { pageFromQuery } from "@/lib/page-from-query";
 
 export const dynamic = "force-dynamic";
 
 type PatientsPageProps = {
-  searchParams: Promise<{ q?: string; page?: string; created?: string; status?: string }>;
+  searchParams: Promise<{ q?: string; page?: string; status?: string }>;
 };
 
 const FORBIDDEN: PatientListProps = {
@@ -21,7 +22,6 @@ const FORBIDDEN: PatientListProps = {
   pageSize: 20,
   statusFilter: "all",
   canCreate: false,
-  createdDisplayId: null,
 };
 
 export default async function PatientsPage({ searchParams }: PatientsPageProps) {
@@ -45,7 +45,6 @@ export default async function PatientsPage({ searchParams }: PatientsPageProps) 
         page,
         parsedStatus === "invalid" ? "all" : parsedStatus,
         canRegisterPatients(user.roles),
-        createdDisplayId(params.created),
       )}
     />
   );
@@ -57,7 +56,6 @@ function viewProps(
   page: number,
   statusFilter: PatientListProps["statusFilter"],
   canCreate: boolean,
-  savedId: string | null,
 ): PatientListProps {
   const shared = {
     query,
@@ -65,12 +63,11 @@ function viewProps(
     pageSize: 20,
     statusFilter,
     canCreate,
-    createdDisplayId: savedId,
     items: [],
     total: 0,
   };
   if (!result.ok) {
-    const forbidden = result.error.kind === "api" && result.error.status === 403;
+    const forbidden = isForbidden(result.error);
     return { ...shared, status: forbidden ? "forbidden" : "error", canCreate: forbidden ? false : canCreate };
   }
   const items = result.data.items.map((patient) => ({

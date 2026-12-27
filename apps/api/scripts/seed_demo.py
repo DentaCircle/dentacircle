@@ -342,9 +342,7 @@ def _book_open_follow_up(
 
 
 def _arrive_and_start(demo: _Demo, visit: UUID) -> datetime:
-    view = appointment_service.get_appointment(
-        demo.session, demo.clinic_id, visit, datetime.now(UTC)
-    )
+    view = appointment_service.get_appointment(demo.session, demo.clinic_id, visit)
     start = view.starts_at
     appointment_service.change_status(
         demo.session, demo.clinic_id, demo.desk, ["receptionist"], visit, "arrived", start

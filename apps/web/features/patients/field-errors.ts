@@ -1,3 +1,5 @@
+import { validationErrors } from "@/lib/api/errors";
+
 const FIELD_TEXT: Record<string, string> = {
   "full_name:string_too_short": "Enter a name.",
   "full_name:string_too_long": "Use 200 characters or fewer.",
@@ -8,15 +10,16 @@ const FIELD_TEXT: Record<string, string> = {
   "date_of_birth:date_before_min": "Date of birth cannot be before 1900.",
 };
 
-export type PatientField = "full_name" | "phone" | "date_of_birth";
+const FIELDS = ["full_name", "phone", "date_of_birth"] as const;
+
+export type PatientField = (typeof FIELDS)[number];
 
 export function fieldErrors(message: string): Partial<Record<PatientField, string>> {
   const errors: Partial<Record<PatientField, string>> = {};
-  for (const part of message.split("; ")) {
-    const match = /^body\.(full_name|phone|date_of_birth): ([a-z0-9_]+)$/.exec(part);
-    if (match === null) continue;
-    const field = match[1] as PatientField;
-    errors[field] = FIELD_TEXT[`${field}:${match[2]}`] ?? "Check this field.";
+  for (const { location, code } of validationErrors(message)) {
+    const field = FIELDS.find((name) => location === `body.${name}`);
+    if (field === undefined) continue;
+    errors[field] = FIELD_TEXT[`${field}:${code}`] ?? "Check this field.";
   }
   return errors;
 }

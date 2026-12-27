@@ -10,6 +10,8 @@ from dentacircle.models.appointment import Appointment
 from dentacircle.models.patient import Patient
 from dentacircle.models.reminder import Reminder
 
+REMINDER_PAGE_SIZE = 20
+
 
 class ReminderRepository:
     def __init__(self, session: Session, clinic_id: UUID) -> None:
@@ -73,6 +75,8 @@ class ReminderRepository:
             query = query.where(Reminder.due_at <= now)
         total = self.session.scalar(select(func.count()).select_from(query.subquery())) or 0
         rows = self.session.execute(
-            query.order_by(Reminder.due_at, Reminder.id).offset((page - 1) * 20).limit(20)
+            query.order_by(Reminder.due_at, Reminder.id)
+            .offset((page - 1) * REMINDER_PAGE_SIZE)
+            .limit(REMINDER_PAGE_SIZE)
         ).all()
         return [(reminder, appointment, patient) for reminder, appointment, patient in rows], total

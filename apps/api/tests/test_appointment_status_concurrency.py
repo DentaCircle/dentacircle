@@ -7,13 +7,11 @@ from datetime import datetime
 from uuid import UUID
 from zoneinfo import ZoneInfo
 
-import pytest
-from alembic import command
-from sqlalchemy import create_engine, event, select
+from sqlalchemy import event, select
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session
 
-from dentacircle.core.database import clear_engine, get_engine, to_sqlalchemy_url
+from dentacircle.core.database import get_engine
 from dentacircle.models.appointment import Appointment
 from dentacircle.models.appointment_type import AppointmentType
 from dentacircle.services.appointment_service import (
@@ -25,7 +23,7 @@ from dentacircle.services.appointment_service import (
 )
 from dentacircle.services.patient_service import register_patient
 from dentacircle.services.provisioning_service import create_user, get_or_create_clinic
-from tests.test_migrations import _config
+from tests.support import two_connection_engine
 
 _ZONE = ZoneInfo("Asia/Kolkata")
 _BOOK_NOW = datetime(2026, 10, 14, 8, 0, tzinfo=_ZONE)
@@ -35,17 +33,9 @@ _LATER = datetime(2026, 10, 15, 11, 0, tzinfo=_ZONE)
 _ROLES = ["clinician"]
 
 
-@pytest.fixture
-def database(throwaway_database_url: str, monkeypatch: pytest.MonkeyPatch) -> str:
-    monkeypatch.setenv("DATABASE_URL", throwaway_database_url)
-    command.upgrade(_config(), "head")
-    clear_engine()
-    return throwaway_database_url
-
-
 def test_two_of_the_same_move_yield_one_success(database: str) -> None:
     clinic_id, actor_id, appointment_id = _world()
-    engine = _engine(database)
+    engine = two_connection_engine(database)
     both_waiting, stop = _for_update_gate(engine, needed=2)
 
     def once(_worker: int) -> str:
@@ -99,7 +89,7 @@ def _race(
     appointment_id: UUID,
     other: str,
 ) -> list[str]:
-    engine = _engine(database)
+    engine = two_connection_engine(database)
     holding = threading.Event()
     competitor_waiting, stop = _for_update_gate(engine, needed=1, after=holding)
 
@@ -167,15 +157,6 @@ def _for_update_gate(
         event.remove(engine, "before_cursor_execute", before_cursor_execute)
 
     return ready, stop
-
-
-def _engine(database: str) -> Engine:
-    return create_engine(
-        to_sqlalchemy_url(database),
-        pool_size=2,
-        max_overflow=0,
-        connect_args={"connect_timeout": 5},
-    )
 
 
 def _world() -> tuple[UUID, UUID, UUID]:

@@ -8,9 +8,9 @@ from typing import TYPE_CHECKING
 from uuid import UUID, uuid4
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from dentacircle.domain.due_timing import due_timing
 from dentacircle.domain.patient import display_id
 from dentacircle.domain.recall import (
     BOOKABLE_STATUSES,
@@ -20,7 +20,6 @@ from dentacircle.domain.recall import (
     MOVABLE_RECALL_STATUSES,
     OPEN_RECALL_STATUSES,
     recall_due_on,
-    recall_timing,
 )
 from dentacircle.domain.timeline import RECALL_MOVE_KIND
 from dentacircle.models.appointment import Appointment
@@ -183,7 +182,7 @@ class RecallInvalidStatusError(Exception):
     """The recall is not in a status this action allows."""
 
 
-class PatientInactiveError(Exception):
+class RecallPatientInactiveError(Exception):
     """The patient is inactive, so the recall cannot be changed."""
 
 
@@ -284,7 +283,7 @@ def mark_contacted(
     """Lock the patient, then the recall, and move scheduled to contacted."""
     row, _patient = _locked_row(session, clinic_id, recall_id)
     if _patient.status != "active":
-        raise PatientInactiveError
+        raise RecallPatientInactiveError
     if row.status not in CONTACTABLE_STATUSES:
         raise RecallInvalidStatusError
     row.status = "contacted"
@@ -325,7 +324,7 @@ def book_recall(
     row, patient = _locked_row(session, clinic_id, recall_id)
     require_patient(session, actor_user_id, clinic_id, patient.id)
     if patient.status != "active":
-        raise PatientInactiveError
+        raise RecallPatientInactiveError
     if row.status not in BOOKABLE_STATUSES:
         raise RecallInvalidStatusError
     appointment = book_appointment(
@@ -370,7 +369,7 @@ def cancel_recall(
     """Lock the patient, then the recall, and cancel an open row. The visit stays."""
     row, patient = _locked_row(session, clinic_id, recall_id)
     if patient.status != "active":
-        raise PatientInactiveError
+        raise RecallPatientInactiveError
     if row.status not in CANCELLABLE_STATUSES:
         raise RecallInvalidStatusError
     row.status = "cancelled"
@@ -395,15 +394,14 @@ def cancel_recall(
 
 def _locked_row(session: Session, clinic_id: UUID, recall_id: UUID) -> tuple[Recall, Patient]:
     """Patient row first, then the recall, the same lock order as a follow-up."""
-    patient_id = session.scalar(
-        select(Recall.patient_id).where(Recall.clinic_id == clinic_id, Recall.id == recall_id)
-    )
+    repository = RecallRepository(session, clinic_id)
+    patient_id = repository.patient_id_for(recall_id)
     if patient_id is None:
         raise RecallNotFoundError
     patient = PatientRepository(session, clinic_id).get(patient_id, lock=True)
     if patient is None:
         raise RuntimeError("recall points at a missing patient")
-    row = RecallRepository(session, clinic_id).get(recall_id, lock=True)
+    row = repository.get(recall_id, lock=True)
     if row is None:
         raise RecallNotFoundError
     return row, patient
@@ -433,7 +431,7 @@ def _list_item(
         id=recall.id,
         status=recall.status,
         due_on=recall.due_on,
-        timing=recall_timing(recall.due_on, today),
+        timing=due_timing(recall.due_on, today),
         last_visit_on=starts_at.astimezone(zone).date(),
         recall_type=RecallTypeView(id=appointment_type.id, name=appointment_type.name),
         patient=RecallPatientView(

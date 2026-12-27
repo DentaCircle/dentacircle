@@ -1,11 +1,9 @@
 "use client";
 
-import { useRef, useState, type FormEvent, type ReactNode } from "react";
-import { useRouter } from "next/navigation";
-
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import type { FieldMessages } from "@/features/inventory/notices";
+import { SaveForm } from "@/features/inventory/save-form";
 import type { ApiError } from "@/lib/api/errors";
 import { removeResourceRule, saveResourceRule } from "@/lib/api/client";
 
@@ -25,7 +23,7 @@ export function AddRuleForm({
   items: RuleItemOption[];
 }) {
   return (
-    <RuleForm
+    <SaveForm
       label={`Add a rule for ${typeName}`}
       button="Add rule"
       afterSave="/inventory/rules?notice=rule-saved"
@@ -82,7 +80,7 @@ export function ChangeRuleForm({
   quantity: number;
 }) {
   return (
-    <RuleForm
+    <SaveForm
       label={`Change ${itemName}`}
       button="Save"
       afterSave="/inventory/rules?notice=rule-saved"
@@ -114,7 +112,7 @@ export function RemoveRuleForm({
   itemName: string;
 }) {
   return (
-    <RuleForm
+    <SaveForm
       label={`Remove ${itemName}`}
       button="Remove"
       afterSave="/inventory/rules?notice=rule-removed"
@@ -144,87 +142,13 @@ function QuantityField({ id, defaultValue }: { id: string; defaultValue?: string
   );
 }
 
-function RuleForm({
-  label,
-  button,
-  fields,
-  validate,
-  onSave,
-  afterSave,
-}: {
-  label: string;
-  button: string;
-  fields: ReactNode;
-  validate: (data: FormData) => Record<string, string> | null;
-  onSave: (data: FormData) => Promise<"saved" | { form: string | null; fields: Record<string, string> }>;
-  afterSave: string;
-}) {
-  const router = useRouter();
-  const isSubmittingRef = useRef(false);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [formMessage, setFormMessage] = useState<string | null>(null);
-  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
-
-  async function onSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (isSubmittingRef.current) return;
-    const form = event.currentTarget;
-    const data = new FormData(form);
-    const local = validate(data);
-    if (local !== null) {
-      setFieldErrors(local);
-      setFormMessage(null);
-      return;
-    }
-    isSubmittingRef.current = true;
-    setIsSubmitting(true);
-    setFormMessage(null);
-    setFieldErrors({});
-    try {
-      const result = await onSave(data);
-      if (result !== "saved") {
-        setFormMessage(result.form);
-        setFieldErrors(result.fields);
-        return;
-      }
-      form.reset();
-      router.push(afterSave);
-      router.refresh();
-    } catch {
-      setFormMessage("The change could not reach the server. Try again.");
-    } finally {
-      isSubmittingRef.current = false;
-      setIsSubmitting(false);
-    }
-  }
-
-  return (
-    <form onSubmit={onSubmit} aria-label={label} className="flex flex-wrap items-end gap-2">
-      {fields}
-      <Button type="submit" disabled={isSubmitting}>
-        {button}
-      </Button>
-      {Object.values(fieldErrors).map((message) => (
-        <p key={message} role="alert" className="text-sm text-destructive">
-          {message}
-        </p>
-      ))}
-      {formMessage === null ? null : (
-        <p role="alert" className="text-sm text-destructive">
-          {formMessage}
-        </p>
-      )}
-    </form>
-  );
-}
-
 function ruleQuantityError(value: string): string | null {
   if (!/^[1-9]\d*$/.test(value)) return ENTER_A_RULE_QUANTITY;
   if (Number(value) > 1000) return ENTER_A_RULE_QUANTITY;
   return null;
 }
 
-function ruleFailure(error: ApiError): { form: string | null; fields: Record<string, string> } {
+function ruleFailure(error: ApiError): FieldMessages {
   if (error.kind === "timeout") return { form: "The change took too long. Try again.", fields: {} };
   if (error.kind === "network") {
     return { form: "The change could not reach the server. Try again.", fields: {} };

@@ -14,10 +14,11 @@ from dentacircle.core.database import get_engine
 from dentacircle.models.app_user import AppUser
 from dentacircle.models.appointment import Appointment
 from dentacircle.services.follow_up_service import list_follow_ups
-from dentacircle.services.patient_service import register_patient, set_patient_status
+from dentacircle.services.patient_service import register_patient
 from dentacircle.services.provisioning_service import create_user, get_or_create_clinic
 from dentacircle.services.recall_service import list_recalls
 from tests.patient_harness import login, patient_api
+from tests.support import set_patient_inactive
 
 _ZONE = ZoneInfo("Asia/Kolkata")
 _ROLES = ("receptionist", "clinician", "clinic_admin", "inventory_admin")
@@ -138,7 +139,7 @@ def test_another_clinic_and_inactive_patients_are_left_out(api: TestClient) -> N
     own, _own_visit = _recall(api, "Sample Ada", "9000000001", today)
     inactive_patient = _patient(api, "Sample Bea", "9000000002")
     hidden, _hidden_visit = _recall_for(api, inactive_patient, today)
-    _set_inactive(UUID(inactive_patient))
+    set_patient_inactive(UUID(inactive_patient))
     other = _other_clinic_recall(today)
 
     listed = api.get("/recalls", cookies=_cookie(api), params={"view": "all"})
@@ -311,13 +312,6 @@ def _patient(api: TestClient, name: str, phone: str) -> str:
     )
     assert response.status_code == 201
     return str(response.json()["id"])
-
-
-def _set_inactive(patient_id: UUID) -> None:
-    with Session(get_engine()) as session:
-        actor = session.scalars(select(AppUser).where(AppUser.email == "clinician@x.test")).one()
-        set_patient_status(session, actor.clinic_id, actor.id, patient_id, "inactive")
-        session.commit()
 
 
 def _other_clinic_recall(due_on: date) -> str:

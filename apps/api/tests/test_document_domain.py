@@ -10,9 +10,9 @@ from dentacircle.domain.document import (
     PNG,
     DocumentFieldError,
     UnsupportedMediaTypeError,
-    attachment_disposition,
     check_upload,
     clean_filename,
+    content_disposition,
     sniff_content_type,
 )
 
@@ -121,12 +121,12 @@ def test_cleaning_twice_changes_nothing() -> None:
 
 
 def test_the_download_header_is_an_attachment_with_a_safe_name() -> None:
-    header = attachment_disposition("report.pdf")
+    header = content_disposition("attachment", "report.pdf")
     assert header == "attachment; filename=\"report.pdf\"; filename*=UTF-8''report.pdf"
 
 
 def test_the_download_header_cannot_be_broken_by_the_name() -> None:
-    header = attachment_disposition('a"b\\c%d\r\ne;f.pdf')
+    header = content_disposition("attachment", 'a"b\\c%d\r\ne;f.pdf')
     assert header.startswith('attachment; filename="a_b_c_d__e;f.pdf"')
     assert "\r" not in header
     assert "\n" not in header
@@ -138,6 +138,6 @@ def test_the_download_header_cannot_be_broken_by_the_name() -> None:
 
 
 def test_a_non_ascii_name_has_an_ascii_fallback() -> None:
-    header = attachment_disposition("r\u00e9sum\u00e9.pdf")
+    header = content_disposition("attachment", "r\u00e9sum\u00e9.pdf")
     assert 'filename="r_sum_.pdf"' in header
     assert "filename*=UTF-8''r%C3%A9sum%C3%A9.pdf" in header

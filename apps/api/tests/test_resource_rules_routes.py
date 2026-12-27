@@ -1,6 +1,5 @@
 """Resource rule routes: roles, check order, tenancy, audit, and no echo."""
 
-from collections.abc import Iterator
 from datetime import date, datetime, timedelta
 from uuid import UUID, uuid4
 
@@ -17,9 +16,8 @@ from dentacircle.models.appointment import Appointment
 from dentacircle.models.appointment_type import AppointmentType
 from dentacircle.models.audit_event import AuditEvent
 from dentacircle.repositories.appointment_repository import AppointmentRepository
-from tests.patient_harness import login, patient_api
-from tests.test_access import iter_api_routes, unmarked_routes
-from tests.test_timeline_routes import _route_roles
+from tests.patient_harness import login
+from tests.test_access import iter_api_routes, route_roles, unmarked_routes
 
 _MARKER = "distinctive-rule-marker"
 _READ = {("GET", "/appointment-types/{type_id}/resource-rules")}
@@ -27,12 +25,6 @@ _WRITE = {
     ("PUT", "/appointment-types/{type_id}/resource-rules/{item_id}"),
     ("DELETE", "/appointment-types/{type_id}/resource-rules/{item_id}"),
 }
-
-
-@pytest.fixture
-def api(throwaway_database_url: str, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
-    with patient_api(throwaway_database_url, monkeypatch) as client:
-        yield client
 
 
 def test_a_rule_is_created_replaced_and_listed_by_item_name(api: TestClient) -> None:
@@ -298,7 +290,7 @@ def test_every_rule_route_names_its_roles(monkeypatch: pytest.MonkeyPatch) -> No
     )
     application = create_app()
     assert unmarked_routes(application) == []
-    found = _route_roles(application)
+    found = route_roles(application)
     rules = {
         key for key in found if key[1].endswith("/resource-rules") or "/resource-rules/" in key[1]
     }

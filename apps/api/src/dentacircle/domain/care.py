@@ -5,6 +5,8 @@ A plan is open while any item is planned or started. There is no stored plan sta
 
 from collections.abc import Sequence
 
+from dentacircle.domain.field_error import FieldError
+
 MAX_LABEL_LENGTH = 200
 CARE_ITEM_STATUSES = ("planned", "started", "completed", "cancelled")
 # Targets of POST /care-items/{id}/status. `planned` is only the starting status.
@@ -22,13 +24,8 @@ CARE_READ_ROLES = ("clinician", "receptionist", "clinic_admin")
 CARE_WRITE_ROLES = ("clinician", "clinic_admin")
 
 
-class CareFieldError(Exception):
+class CareFieldError(FieldError):
     """One field failed a rule. `code` is a validation name and carries no submitted value."""
-
-    def __init__(self, field: str, code: str) -> None:
-        self.field = field
-        self.code = code
-        super().__init__(code)
 
 
 def clean_label(value: str, field: str) -> str:

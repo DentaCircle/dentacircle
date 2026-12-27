@@ -18,10 +18,10 @@ from dentacircle.domain.audit import (
     AUDIT_ENTITY_TYPES,
     AUDIT_PAGE_SIZE,
 )
+from dentacircle.domain.report_range import validate_range
 from dentacircle.models.audit_event import AuditEvent
 from dentacircle.repositories.audit_repository import AuditRepository
 from dentacircle.repositories.clinic_day_repository import ClinicDayRepository
-from dentacircle.services.analytics_service import validate_range
 from dentacircle.services.whatsapp_actor import WhatsAppActor
 
 

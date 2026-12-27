@@ -4,13 +4,12 @@ from datetime import UTC, datetime
 from typing import Literal
 from uuid import UUID
 
-from sqlalchemy import update
 from sqlalchemy.orm import Session
 
 from dentacircle.models.messaging import MessagingContact
-from dentacircle.models.whatsapp_booking_session import WhatsAppBookingSession
 from dentacircle.repositories.messaging_repository import MessagingRepository
 from dentacircle.repositories.patient_repository import PatientRepository
+from dentacircle.repositories.whatsapp_booking_repository import WhatsAppBookingRepository
 from dentacircle.services.audit_service import record
 from dentacircle.services.patient_service import PatientNotFoundError
 from dentacircle.services.whatsapp_actor import WhatsAppActor
@@ -31,16 +30,8 @@ def transition(
     contact.automation_state = state
     contact.automation_version += 1
     contact.automation_changed_at = datetime.now(UTC)
-    session.execute(
-        update(WhatsAppBookingSession)
-        .where(
-            WhatsAppBookingSession.clinic_id == clinic_id,
-            WhatsAppBookingSession.contact_id == contact.id,
-            WhatsAppBookingSession.state.in_(
-                ("resume_challenge", "visits", "source", "type", "slots", "confirmation")
-            ),
-        )
-        .values(state="stopped", updated_at=contact.automation_changed_at)
+    WhatsAppBookingRepository(session, clinic_id).stop_active(
+        contact.id, contact.automation_changed_at
     )
     record(
         session, clinic_id, actor, "messaging_contact", contact.id, "update", ["automation_state"]

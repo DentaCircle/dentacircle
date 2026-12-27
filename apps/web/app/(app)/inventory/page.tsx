@@ -6,6 +6,7 @@ import { isInventoryNotice } from "@/features/inventory/notices";
 import { inventoryRow } from "@/features/inventory/rows";
 import { sessionCookieHeader } from "@/features/patients/session";
 import { listInventoryCategories, listInventoryItems } from "@/lib/api/client";
+import { isForbidden } from "@/lib/api/errors";
 import { pageFromQuery } from "@/lib/page-from-query";
 
 export const dynamic = "force-dynamic";
@@ -42,8 +43,8 @@ export default async function InventoryPage({ searchParams }: InventoryPageProps
   ]);
   if (!categories.ok || !items.ok) {
     const forbidden =
-      (categories.ok === false && categories.error.kind === "api" && categories.error.status === 403) ||
-      (items.ok === false && items.error.kind === "api" && items.error.status === 403);
+      (categories.ok === false && isForbidden(categories.error)) ||
+      (items.ok === false && isForbidden(items.error));
     return (
       <InventoryListScreen
         {...blank(forbidden ? "forbidden" : "error", filter, page, notice, canWriteInventory(user.roles))}

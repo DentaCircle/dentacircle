@@ -5,7 +5,6 @@ from datetime import date, datetime
 from uuid import UUID, uuid4
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from dentacircle.domain.lab_work import (
@@ -23,6 +22,7 @@ from dentacircle.models.patient import Patient
 from dentacircle.repositories.appointment_repository import AppointmentRepository
 from dentacircle.repositories.lab_work_repository import LabWorkRepository
 from dentacircle.repositories.patient_repository import PatientRepository
+from dentacircle.repositories.user_repository import UserRepository
 from dentacircle.services.audit_service import record
 from dentacircle.services.clinic_day_service import clinic_zone
 from dentacircle.services.follow_up_service import place_follow_up_for_ready_lab
@@ -249,15 +249,14 @@ def _locked(session: Session, clinic_id: UUID, lab_work_id: UUID) -> tuple[LabWo
     The first read is the patient id only, so the session does not cache a stale
     lab row that would hide a concurrent status change.
     """
-    patient_id = session.scalar(
-        select(LabWork.patient_id).where(LabWork.clinic_id == clinic_id, LabWork.id == lab_work_id)
-    )
+    repository = LabWorkRepository(session, clinic_id)
+    patient_id = repository.patient_id_for(lab_work_id)
     if patient_id is None:
         raise LabWorkNotFoundError
     patient = PatientRepository(session, clinic_id).get(patient_id, lock=True)
     if patient is None:
         raise RuntimeError("lab work points at a missing patient")
-    lab_work = LabWorkRepository(session, clinic_id).get(lab_work_id, lock=True)
+    lab_work = repository.get(lab_work_id, lock=True)
     if lab_work is None:
         raise LabWorkNotFoundError
     return lab_work, patient
@@ -271,9 +270,10 @@ def _views(
     now: datetime,
 ) -> list[LabWorkView]:
     today = now.astimezone(zone).date()
-    repository = LabWorkRepository(session, clinic_id)
-    names = repository.creator_names({lab_work.created_by_user_id for lab_work, _patient in rows})
-    appointments = repository.appointment_links(
+    names = UserRepository(session, clinic_id).names_for(
+        {lab_work.created_by_user_id for lab_work, _patient in rows}
+    )
+    appointments = AppointmentRepository(session, clinic_id).appointment_links(
         {
             lab_work.appointment_id
             for lab_work, _patient in rows

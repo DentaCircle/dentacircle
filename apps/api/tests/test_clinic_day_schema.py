@@ -16,7 +16,8 @@ from dentacircle.domain.clinic_day import (
     DEFAULT_TIMEZONE,
     DEFAULT_WORKING_HOURS,
 )
-from tests.test_migrations import _config, _public_tables, _version
+from tests.support import alembic_config
+from tests.test_migrations import _public_tables, _version
 
 _CLINIC = "11111111-1111-1111-1111-111111111111"
 _OTHER = "22222222-2222-2222-2222-222222222222"
@@ -32,18 +33,11 @@ _DAY_TABLES = [
 ]
 
 
-@pytest.fixture
-def migrated(throwaway_database_url: str, monkeypatch: pytest.MonkeyPatch) -> str:
-    monkeypatch.setenv("DATABASE_URL", throwaway_database_url)
-    command.upgrade(_config(), "head")
-    return throwaway_database_url
-
-
 def test_upgrade_downgrade_upgrade_seeds_an_existing_clinic(
     throwaway_database_url: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setenv("DATABASE_URL", throwaway_database_url)
-    config = _config()
+    config = alembic_config()
     command.upgrade(config, "0002_auth")
     _insert_clinic(throwaway_database_url, _CLINIC)
 

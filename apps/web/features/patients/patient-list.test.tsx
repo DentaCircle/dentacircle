@@ -23,11 +23,9 @@ test("shows the list, search, a new-patient link and page links", () => {
       query="ada"
       statusFilter="all"
       canCreate
-      createdDisplayId="P-0001"
     />,
   );
 
-  expect(screen.getByRole("status")).toHaveTextContent("Saved P-0001.");
   expect(screen.getByRole("link", { name: "New patient" })).toHaveAttribute("href", "/patients/new");
   expect(screen.getByRole("searchbox", { name: "Search" })).toHaveValue("ada");
   expect(screen.getByRole("link", { name: "P-0001" })).toHaveAttribute(
@@ -60,7 +58,6 @@ test("hides the new-patient link when the role cannot create", () => {
       query=""
       statusFilter="all"
       canCreate={false}
-      createdDisplayId={null}
     />,
   );
 
@@ -80,7 +77,6 @@ test("shows an empty state", () => {
       query=""
       statusFilter="all"
       canCreate
-      createdDisplayId={null}
     />,
   );
 
@@ -99,7 +95,6 @@ test("shows a no-match state", () => {
       query="nobody"
       statusFilter="all"
       canCreate
-      createdDisplayId={null}
     />,
   );
 
@@ -117,7 +112,6 @@ test("shows a forbidden state without the create link", () => {
       query=""
       statusFilter="all"
       canCreate={false}
-      createdDisplayId={null}
     />,
   );
 
@@ -137,7 +131,6 @@ test("shows a generic error state", () => {
       query=""
       statusFilter="all"
       canCreate
-      createdDisplayId={null}
     />,
   );
 
@@ -155,7 +148,6 @@ test("links an inactive patient and keeps the status filter in the url", () => {
       query="ada"
       statusFilter="inactive"
       canCreate
-      createdDisplayId={null}
     />,
   );
 

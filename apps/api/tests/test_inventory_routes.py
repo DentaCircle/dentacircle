@@ -1,7 +1,6 @@
 """Inventory routes: roles, check order, tenancy, filters, paging and no echo."""
 
 import logging
-from collections.abc import Iterator
 from datetime import date, datetime, timedelta
 from uuid import uuid4
 from zoneinfo import ZoneInfo
@@ -13,9 +12,8 @@ from sqlalchemy.orm import Session
 from dentacircle.core.database import get_engine
 from dentacircle.domain.inventory import INVENTORY_READ_ROLES, INVENTORY_WRITE_ROLES
 from dentacircle.main import create_app
-from tests.patient_harness import login, patient_api
-from tests.test_access import iter_api_routes, unmarked_routes
-from tests.test_timeline_routes import _route_roles
+from tests.patient_harness import login
+from tests.test_access import iter_api_routes, route_roles, unmarked_routes
 
 _ZONE = ZoneInfo("Asia/Kolkata")
 _MARKER = "distinctive-glove-marker"
@@ -36,12 +34,6 @@ _WRITE_ROUTES = {
     ("POST", "/inventory/batches/{batch_id}/restock"),
     ("POST", "/inventory/batches/{batch_id}/adjustments"),
 }
-
-
-@pytest.fixture
-def api(throwaway_database_url: str, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
-    with patient_api(throwaway_database_url, monkeypatch) as client:
-        yield client
 
 
 def test_create_category_and_item_return_the_setup_shape(api: TestClient) -> None:
@@ -339,7 +331,7 @@ def test_every_inventory_route_names_its_roles(monkeypatch: pytest.MonkeyPatch) 
     )
     application = create_app()
     assert unmarked_routes(application) == []
-    found = _route_roles(application)
+    found = route_roles(application)
     inventory = {key for key in found if key[1].startswith("/inventory")}
     assert inventory == _READ_ROUTES | _WRITE_ROUTES
     assert all(found[key] == set(INVENTORY_READ_ROLES) for key in _READ_ROUTES)

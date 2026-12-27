@@ -3,19 +3,18 @@
 from uuid import UUID, uuid4
 
 import pytest
-from alembic import command
 from sqlalchemy import func, select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from dentacircle.core.database import clear_engine, get_engine
+from dentacircle.core.database import get_engine
 from dentacircle.models.audit_event import AuditEvent
 from dentacircle.models.care_item import CareItem
 from dentacircle.models.care_plan import CarePlan
 from dentacircle.repositories.audit_repository import AuditRepository
 from dentacircle.services.care_service import (
-    InvalidStatusError,
-    PatientInactiveError,
+    CareInvalidStatusError,
+    CarePatientInactiveError,
     add_item,
     change_item_status,
     create_plan,
@@ -24,18 +23,9 @@ from dentacircle.services.care_service import (
 )
 from dentacircle.services.patient_service import register_patient, set_patient_status
 from dentacircle.services.provisioning_service import create_user, get_or_create_clinic
-from tests.test_migrations import _config
 
 _TITLE = "Sample plan"
 _NAME = "Sample service"
-
-
-@pytest.fixture
-def database(throwaway_database_url: str, monkeypatch: pytest.MonkeyPatch) -> str:
-    monkeypatch.setenv("DATABASE_URL", throwaway_database_url)
-    command.upgrade(_config(), "head")
-    clear_engine()
-    return throwaway_database_url
 
 
 def test_create_records_the_action_and_not_the_title(database: str) -> None:
@@ -102,11 +92,11 @@ def test_a_rejected_request_writes_nothing(database: str) -> None:
         session.commit()
         before = session.scalar(select(func.count()).select_from(AuditEvent))
     with Session(get_engine()) as session:
-        with pytest.raises(InvalidStatusError):
+        with pytest.raises(CareInvalidStatusError):
             change_item_status(session, clinic_id, actor_id, item_id, "started")
-        with pytest.raises(InvalidStatusError):
+        with pytest.raises(CareInvalidStatusError):
             rename_item(session, clinic_id, actor_id, item_id, "Nope")
-        with pytest.raises(PatientInactiveError):
+        with pytest.raises(CarePatientInactiveError):
             add_item(session, clinic_id, actor_id, plan_id, "Nope")
     with Session(get_engine()) as session:
         assert session.scalar(select(func.count()).select_from(AuditEvent)) == before

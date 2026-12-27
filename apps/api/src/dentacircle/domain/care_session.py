@@ -6,6 +6,8 @@ A session is one save. It does not complete the visit, and it cannot be edited.
 from collections.abc import Sequence
 from uuid import UUID
 
+from dentacircle.domain.field_error import FieldError
+
 MAX_SESSION_ITEMS = 20
 SESSION_VISIT_STATUSES = frozenset(("arrived", "in_progress"))
 SESSION_RESULT_STATUSES = ("started", "completed")
@@ -13,13 +15,8 @@ CARE_SESSION_READ_ROLES = ("clinician", "receptionist", "clinic_admin")
 CARE_SESSION_WRITE_ROLES = ("clinician", "clinic_admin")
 
 
-class SessionFieldError(Exception):
+class SessionFieldError(FieldError):
     """The item list failed a shape rule. `code` carries no submitted value."""
-
-    def __init__(self, field: str, code: str) -> None:
-        self.field = field
-        self.code = code
-        super().__init__(code)
 
 
 def clean_entries(entries: Sequence[tuple[UUID, str]]) -> list[tuple[UUID, str]]:
