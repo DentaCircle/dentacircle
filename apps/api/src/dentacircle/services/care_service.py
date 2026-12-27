@@ -133,23 +133,25 @@ def rename_plan(
     plan_id: UUID,
     title: str,
 ) -> CarePlanView:
+    """Saving the same title writes no audit event."""
     cleaned = clean_label(title, "title")
     repository = CareRepository(session, clinic_id)
     plan = repository.get_plan(plan_id)
     if plan is None:
         raise CareNotFoundError
-    plan.title = cleaned
-    record(
-        session,
-        clinic_id,
-        actor_user_id,
-        "care_plan",
-        plan.id,
-        "update",
-        changed_fields=["title"],
-    )
-    session.flush()
-    session.refresh(plan)
+    if plan.title != cleaned:
+        plan.title = cleaned
+        record(
+            session,
+            clinic_id,
+            actor_user_id,
+            "care_plan",
+            plan.id,
+            "update",
+            changed_fields=["title"],
+        )
+        session.flush()
+        session.refresh(plan)
     items = repository.list_items([plan.id])
     return _plan_view(plan, items)
 
@@ -161,24 +163,26 @@ def rename_item(
     item_id: UUID,
     name: str,
 ) -> CareItemView:
+    """Saving the same name writes no audit event."""
     cleaned = clean_label(name, "name")
     row = CareRepository(session, clinic_id).get_item_for_update(item_id)
     if row is None:
         raise CareNotFoundError
     if not can_rename(row.status):
         raise CareInvalidStatusError
-    row.name = cleaned
-    record(
-        session,
-        clinic_id,
-        actor_user_id,
-        "care_item",
-        row.id,
-        "update",
-        changed_fields=["name"],
-    )
-    session.flush()
-    session.refresh(row)
+    if row.name != cleaned:
+        row.name = cleaned
+        record(
+            session,
+            clinic_id,
+            actor_user_id,
+            "care_item",
+            row.id,
+            "update",
+            changed_fields=["name"],
+        )
+        session.flush()
+        session.refresh(row)
     return _item_view(row)
 
 
